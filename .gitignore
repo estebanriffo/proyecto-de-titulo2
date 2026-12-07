@@ -10,6 +10,10 @@ htmlcov/
 .pytest_cache/
 staticfiles/
 media/
+private/
+# Nuevas copias instaladas o cargadas; no altera los archivos ya versionados.
+/godotactividades/
+godot/adaptive-activities/.godot/
 *.log
 
 # Material académico y diagramas

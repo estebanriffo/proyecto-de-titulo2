@@ -1,0 +1,30 @@
+{% extends "activities/base.html" %}{% load static %}
+{% block title %}Editar borrador · Aprendo a mi Ritmo{% endblock %}
+{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'adaptations/adaptations.css' %}"><link rel="stylesheet" href="{% static 'adaptations/editor.css' %}">{% endblock %}
+{% block main %}
+<div class="page-heading"><h1>Editar borrador</h1><p>Revisión guardada: {{ draft.revision }}. Compara la propuesta con el material y comprueba sus soluciones antes de publicarla.</p></div>
+<p>Los cambios de contenido o apoyos dejan sin efecto la revisión pedagógica anterior. Guardar no publica la actividad.</p>
+<div class="editor-layout">
+<aside aria-labelledby="source-title" class="source-comparison"><h2 id="source-title">Material de referencia</h2>
+<h3>Objetivo de referencia</h3><p>{{ reference_objective }}</p>
+<details open><summary>Contenido educativo revisado para la generación</summary><div class="source-text">{{ reviewed_text|default:source_text }}</div></details>
+<details><summary>Texto del material original</summary><div class="source-text">{{ source_text }}</div></details>
+<p><a href="{% url 'adaptations:source_original' draft.source_id %}">Descargar original</a></p>
+{% if draft.source.kind == 'godot_zip' %}<p><a href="{% url 'adaptations:source_preview' draft.source_id %}" target="_blank" rel="noopener">Comparar actividad original en otra pestaña</a></p>{% endif %}
+</aside>
+<section aria-labelledby="proposal-title"><h2 id="proposal-title">Propuesta editable</h2>
+<p>Formato: {{ draft.get_activity_type_display }}. Los ejercicios y elementos actuales conservan su estructura. Puedes editar sus textos y soluciones y añadir hasta tres pistas por ejercicio.</p>
+<form method="post" id="draft-editor" data-unsaved="{{ has_unsaved_changes|yesno:'true,false' }}">{% csrf_token %}{{ form.revision }}{{ form.revision.errors }}
+{% if form.errors %}<div role="alert" tabindex="-1" id="editor-errors"><h3>No se guardaron los cambios</h3>{{ form.non_field_errors }}<p>Revisa los campos señalados. El contenido enviado permanece en este formulario.</p></div>{% endif %}
+{% for field in form.top_fields %}<div class="editor-field">{% if field.use_fieldset %}<fieldset><legend>{{ field.label }}</legend>{{ field.errors }}{{ field }}</fieldset>{% else %}{{ field.label_tag }}{{ field.errors }}{{ field }}{% endif %}</div>{% endfor %}
+{% for section in form.sections %}<fieldset class="editor-exercise"><legend>Ejercicio {{ section.number }}</legend>
+{% for field in section.fields %}<div class="editor-field">{{ field.label_tag }}{{ field.errors }}{{ field }}</div>{% endfor %}</fieldset>{% endfor %}
+<button type="submit">Guardar borrador</button><p id="save-status" role="status">{% if has_unsaved_changes %}Hay cambios sin guardar.{% else %}Los cambios que hagas aquí se guardan al pulsar Guardar borrador.{% endif %}</p>
+</form>
+<p><a href="{% url 'adaptations:editor' draft.pk %}" target="_blank" rel="noopener">Abrir versión guardada en otra pestaña</a></p>
+<p><a href="{% url 'adaptations:draft_preview' draft.pk %}">Probar última versión guardada</a></p>
+<p><a href="{% url 'adaptations:publish' draft.pk %}">Preparar portada, destinatarios y publicación</a></p>
+</section></div>
+<p><a href="{% url 'adaptations:list' %}">Volver a materiales</a></p>
+<script src="{% static 'adaptations/editor.js' %}" defer></script>
+{% endblock %}

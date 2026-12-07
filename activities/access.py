@@ -24,3 +24,11 @@ def visible_activities(user):
     if is_student(user):
         return activities.filter(students=user, is_active=True)
     return activities.none()
+
+
+def with_recording_support(activities):
+    from django.db.models import Exists, OuterRef
+    from adaptations.models import ActivityAdaptation
+    return activities.annotate(records_results=Exists(ActivityAdaptation.objects.filter(
+        activity_id=OuterRef("pk"), status="published",
+    ).exclude(template_version="")))

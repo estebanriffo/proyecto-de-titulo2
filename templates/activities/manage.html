@@ -6,5 +6,6 @@
         <div><h1>Gestionar actividades</h1><p>Publica actividades de Godot y elige qué alumnos pueden abrirlas.</p></div>
         <a class="action-link" href="{% url 'activities:upload' %}">Subir actividad</a>
     </div>
+    <nav aria-label="Herramientas docentes"><a href="{% url 'adaptations:list' %}">Adaptar actividades</a> · <a href="{% url 'learning:results' %}">Revisar resultados</a></nav>
     {% include "activities/grid.html" %}
 {% endblock %}

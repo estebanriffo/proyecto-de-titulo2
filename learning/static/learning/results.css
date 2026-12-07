@@ -1,0 +1,7 @@
+main { overflow-wrap: anywhere; }
+main section, main fieldset { min-width: 0; }
+main dt { font-weight: 650; }
+main dd { margin-inline-start: 1rem; margin-block-end: .5rem; }
+main input[type="checkbox"] { display: inline-block; width: 1.25rem; height: 1.25rem; margin-inline-end: .5rem; }
+main [id^="evidence-"] { scroll-margin-block-start: 1rem; }
+@media (max-width: 32rem) { main dd { margin-inline-start: 0; } }

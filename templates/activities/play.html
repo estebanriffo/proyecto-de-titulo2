@@ -4,6 +4,7 @@
 {% block main %}
     <a class="back-link" href="{% if educational_role == 'estudiante' %}{% url 'activities:list' %}{% else %}{% url 'activities:manage' %}{% endif %}">Volver a actividades</a>
     <div class="page-heading"><h1>{{ activity.title }}</h1><p>{{ activity.description }}</p></div>
+    <p>Esta actividad no es compatible con el registro de resultados. No se guardan intentos, pistas ni informes de esta actividad.</p>
     <iframe class="activity-player" title="{{ activity.title }}" src="{{ game_url }}" sandbox="allow-scripts allow-pointer-lock" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>
     <p class="player-help">La actividad puede tardar unos segundos en cargar. Si ves una pantalla negra, pulsa dentro del recuadro para comenzar.</p>
     {% if can_publish_activity and not activity.is_active %}

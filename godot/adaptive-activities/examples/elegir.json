@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "activity_type": "elegir",
+  "title": "Elige el grupo de la oveja",
+  "description": "Actividad ficticia para probar el contrato de contenido.",
+  "learning_objective": "Reconocer la categoría de los animales.",
+  "instructions": "Lee la consigna y responde a tu ritmo.",
+  "worked_example": "Una vaca pertenece al grupo de los animales.",
+  "supports": {
+    "brief_instructions": false,
+    "worked_examples": false,
+    "graded_hints": false,
+    "one_task_per_screen": false,
+    "unlimited_retries": false,
+    "optional_read_aloud": false
+  },
+  "items": [
+    {
+      "id": "ejercicio_1",
+      "prompt": "¿A qué grupo pertenece la oveja?",
+      "hints": [
+        "Busca qué tienen en común."
+      ],
+      "feedback_correct": "Bien, reconociste la relación.",
+      "feedback_incorrect": "Observa el ejemplo y vuelve a intentarlo.",
+      "options": [
+        {
+          "id": "animales",
+          "label": "Animales"
+        },
+        {
+          "id": "frutas",
+          "label": "Frutas"
+        }
+      ],
+      "correct_option_id": "animales"
+    }
+  ]
+}

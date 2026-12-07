@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "activity_type": "ordenar",
+  "title": "Sembrar una semilla",
+  "description": "Actividad ficticia para probar el contrato de contenido.",
+  "learning_objective": "Ordenar tres pasos de una tarea cotidiana.",
+  "instructions": "Lee la consigna y responde a tu ritmo.",
+  "worked_example": "",
+  "supports": {
+    "brief_instructions": false,
+    "worked_examples": false,
+    "graded_hints": false,
+    "one_task_per_screen": false,
+    "unlimited_retries": false,
+    "optional_read_aloud": false
+  },
+  "items": [
+    {
+      "id": "ejercicio_1",
+      "prompt": "Ordena los pasos para sembrar una semilla.",
+      "hints": [
+        "Busca qué tienen en común."
+      ],
+      "feedback_correct": "Bien, ordenaste los pasos para sembrar.",
+      "feedback_incorrect": "Piensa qué necesitas preparar antes de sembrar.",
+      "elements": [
+        {
+          "id": "paso_3",
+          "label": "Regar"
+        },
+        {
+          "id": "paso_1",
+          "label": "Preparar la tierra"
+        },
+        {
+          "id": "paso_2",
+          "label": "Sembrar"
+        }
+      ],
+      "correct_order": [
+        "paso_1",
+        "paso_2",
+        "paso_3"
+      ]
+    }
+  ]
+}

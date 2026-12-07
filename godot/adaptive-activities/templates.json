@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "default_version": "1.0.2",
+  "templates": {
+    "relacionar": {
+      "1.0.2": {
+        "directory": "aprendo-1.0.2",
+        "entrypoint": "index.html",
+        "files": {
+          "bridge.js": "4d73d8068a008abbe90175c298c3df1add7132ecaaee27d35dd32ca8e480ec47",
+          "index.apple-touch-icon.png": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
+          "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+          "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+          "index.html": "7dca28156dfbf71beab097ea604aadc369e1068da063ed402d4ab7c39c33e5c1",
+          "index.icon.png": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
+          "index.js": "5bec4fc6181e0bf885704c6ff903362289925185283622fc1b51e5a7f6ab6396",
+          "index.pck": "0873872c449e1e11da89312136c114e2291c39d6d09f39a72001ac2b172ba742",
+          "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+          "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+        }
+      }
+    },
+    "clasificar": {
+      "1.0.2": {
+        "directory": "aprendo-1.0.2",
+        "entrypoint": "index.html",
+        "files": {
+          "bridge.js": "4d73d8068a008abbe90175c298c3df1add7132ecaaee27d35dd32ca8e480ec47",
+          "index.apple-touch-icon.png": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
+          "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+          "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+          "index.html": "7dca28156dfbf71beab097ea604aadc369e1068da063ed402d4ab7c39c33e5c1",
+          "index.icon.png": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
+          "index.js": "5bec4fc6181e0bf885704c6ff903362289925185283622fc1b51e5a7f6ab6396",
+          "index.pck": "0873872c449e1e11da89312136c114e2291c39d6d09f39a72001ac2b172ba742",
+          "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+          "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+        }
+      }
+    },
+    "elegir": {
+      "1.0.2": {
+        "directory": "aprendo-1.0.2",
+        "entrypoint": "index.html",
+        "files": {
+          "bridge.js": "4d73d8068a008abbe90175c298c3df1add7132ecaaee27d35dd32ca8e480ec47",
+          "index.apple-touch-icon.png": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
+          "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+          "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+          "index.html": "7dca28156dfbf71beab097ea604aadc369e1068da063ed402d4ab7c39c33e5c1",
+          "index.icon.png": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
+          "index.js": "5bec4fc6181e0bf885704c6ff903362289925185283622fc1b51e5a7f6ab6396",
+          "index.pck": "0873872c449e1e11da89312136c114e2291c39d6d09f39a72001ac2b172ba742",
+          "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+          "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+        }
+      }
+    },
+    "ordenar": {
+      "1.0.2": {
+        "directory": "aprendo-1.0.2",
+        "entrypoint": "index.html",
+        "files": {
+          "bridge.js": "4d73d8068a008abbe90175c298c3df1add7132ecaaee27d35dd32ca8e480ec47",
+          "index.apple-touch-icon.png": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5",
+          "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+          "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+          "index.html": "7dca28156dfbf71beab097ea604aadc369e1068da063ed402d4ab7c39c33e5c1",
+          "index.icon.png": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5",
+          "index.js": "5bec4fc6181e0bf885704c6ff903362289925185283622fc1b51e5a7f6ab6396",
+          "index.pck": "0873872c449e1e11da89312136c114e2291c39d6d09f39a72001ac2b172ba742",
+          "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+          "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{% extends "learning/base.html" %}
+
+{% block title %}Resultados de estudiantes · Aprendo a mi Ritmo{% endblock %}
+{% block main %}
+    <div class="page-heading">
+        <h1>Resultados de estudiantes</h1>
+        <p>Resultados de actividades compatibles con asignación vigente. Se conservan hasta 90 días.</p>
+    </div>
+    {% if selected_activity %}<h2>Actividad: {{ selected_activity.title }}</h2>{% if not selected_activity.records_results %}<p>No compatible con el registro de resultados. No se generan métricas ni informes para esta actividad.</p>{% endif %}<p><a href="{% url 'learning:results' %}">Ver todas las actividades</a></p>{% endif %}
+    <h2>Últimas ejecuciones</h2>
+    <ul>{% for run in page %}<li><a href="{% url 'learning:student_history' run.student_id %}">{{ run.student.email }}</a> — {{ run.activity.title }} · {{ run.get_status_display }} · {{ run.created_at|date:"d/m/Y H:i" }}</li>{% empty %}<li>Todavía no hay resultados disponibles.</li>{% endfor %}</ul>
+    {% include "learning/pagination.html" %}
+    <h2>Últimos informes</h2>{% include "learning/report_list.html" %}
+    <a href="{% url 'activities:manage' %}">Volver a gestionar actividades</a>
+{% endblock %}

@@ -41,6 +41,9 @@ INSTALLED_APPS = [
     "allauth.account",
     "accounts.apps.AccountsConfig",
     "activities.apps.ActivitiesConfig",
+    "rest_framework",
+    "adaptations.apps.AdaptationsConfig",
+    "learning.apps.LearningConfig",
 ]
 
 MIDDLEWARE = [
@@ -116,6 +119,38 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = BASE_DIR / "media"
 GODOT_ACTIVITIES_ROOT = BASE_DIR / "godotactividades"
 # Los paquetes se sirven mediante las vistas autorizadas de activities.
+
+ADAPTATION_STORAGE_ROOT = BASE_DIR / env.str(
+    "ADAPTATION_STORAGE_ROOT", default="private/adaptations"
+)
+GODOT_TEMPLATE_ROOT = BASE_DIR / env.str(
+    "GODOT_TEMPLATE_ROOT", default="private/godot-templates"
+)
+
+GEMINI_ENABLED = env.bool("GEMINI_ENABLED", default=False)
+ADAPTATION_ALLOW_SIMULATED_PROVIDER = env.bool("ADAPTATION_ALLOW_SIMULATED_PROVIDER", default=DEBUG)
+GEMINI_BACKEND = env.str("GEMINI_BACKEND", default="").strip()
+GEMINI_MODEL = env.str("GEMINI_MODEL", default="").strip()
+GEMINI_API_KEY = env.str("GEMINI_API_KEY", default="")
+GOOGLE_CLOUD_PROJECT = env.str("GOOGLE_CLOUD_PROJECT", default="").strip()
+GOOGLE_CLOUD_LOCATION = env.str("GOOGLE_CLOUD_LOCATION", default="").strip()
+GEMINI_TIMEOUT_SECONDS = env.int("GEMINI_TIMEOUT_SECONDS", default=45)
+GEMINI_MAX_OUTPUT_TOKENS = env.int("GEMINI_MAX_OUTPUT_TOKENS", default=8192)
+GEMINI_REQUESTS_PER_MINUTE = env.int("GEMINI_REQUESTS_PER_MINUTE", default=3)
+GEMINI_REQUESTS_PER_DAY = env.int("GEMINI_REQUESTS_PER_DAY", default=20)
+LEARNING_RETENTION_DAYS = env.int("LEARNING_RETENTION_DAYS", default=90)
+LEARNING_ANALYSIS_HISTORY_LIMIT = env.int("LEARNING_ANALYSIS_HISTORY_LIMIT", default=20)
+LEARNING_ANALYSIS_ACTIVITY_LIMIT = env.int("LEARNING_ANALYSIS_ACTIVITY_LIMIT", default=10)
+LEARNING_ANALYSIS_POLL_SECONDS = env.int("LEARNING_ANALYSIS_POLL_SECONDS", default=5)
+LEARNING_ANALYSIS_LEASE_SECONDS = env.int("LEARNING_ANALYSIS_LEASE_SECONDS", default=120)
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+}
 
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_HTTPONLY = True

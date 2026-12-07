@@ -3,3 +3,9 @@ django-allauth==65.22.0
 django-environ==0.13.0
 psycopg[binary]==3.3.8
 Pillow==12.3.0
+djangorestframework==3.18.3
+google-genai==3.5.0
+httpx2==2.16.2
+python-docx==1.2.0
+pydantic==2.14.3
+defusedxml==0.7.1

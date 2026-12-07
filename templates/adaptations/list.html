@@ -1,0 +1,23 @@
+{% extends "activities/base.html" %}
+
+{% block title %}Adaptar actividades · Aprendo a mi Ritmo{% endblock %}
+{% block main %}
+    <div class="page-heading">
+        <h1>Adaptar actividades</h1>
+        <p>Prepara tu material y revisa los apoyos que necesita la actividad.</p>
+    </div>
+    <p><a class="action-link" href="{% url 'adaptations:new' %}">Preparar material</a></p>
+    {% for source in sources %}
+        <p><a href="{% url 'adaptations:source' source.pk %}">{{ source.get_kind_display }} del {{ source.created_at|date:"d/m/Y H:i" }}</a></p>
+    {% empty %}<p>Todavía no has preparado materiales.</p>{% endfor %}
+    <h2>Propuestas guardadas</h2>
+    {% for adaptation in adaptations %}<p>{{ adaptation.get_status_display }} · {{ adaptation.get_activity_type_display }} · {{ adaptation.learning_objective }}
+    {% if adaptation.status == 'draft' %}<a href="{% url 'adaptations:editor' adaptation.pk %}">Editar borrador</a> · <a href="{% url 'adaptations:draft_preview' adaptation.pk %}">Probar borrador pendiente de revisión</a>{% endif %}
+    {% if adaptation.status == 'error' %}<a href="{% url 'adaptations:source' adaptation.source_id %}?retry={{ adaptation.pk }}">Preparar reintento explícito</a>{% endif %}
+    {% if adaptation.status == 'generating' %}<a href="{% url 'adaptations:source' adaptation.source_id %}?request={{ adaptation.gemini_request.pk }}">Consultar solicitud</a>{% endif %}</p>
+    {% empty %}<p>Todavía no hay propuestas guardadas.</p>{% endfor %}
+    <h2>Probar los formatos</h2>
+    <p>Ejemplos ficticios para revisar las interacciones antes de preparar tu actividad.</p>
+    <p><a href="{% url 'adaptations:example_preview' 'relacionar' %}">Relacionar</a> · <a href="{% url 'adaptations:example_preview' 'clasificar' %}">Clasificar</a> · <a href="{% url 'adaptations:example_preview' 'elegir' %}">Elegir respuesta</a> · <a href="{% url 'adaptations:example_preview' 'ordenar' %}">Ordenar secuencias</a></p>
+    <a href="{% url 'activities:manage' %}">Volver a gestionar actividades</a>
+{% endblock %}

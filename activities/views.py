@@ -9,13 +9,14 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from .access import can_publish, is_student, visible_activities
+from .access import can_publish, is_student, visible_activities, with_recording_support
 from .forms import ActivityReviewForm, ActivityUploadForm
 from .models import Activity
 from .packages import ALLOWED_EXTENSIONS, publish_activity
@@ -29,7 +30,7 @@ TOKEN_SALT = "activities.web-package"
 def activity_list(request):
     if not is_student(request.user):
         raise PermissionDenied
-    return render(request, "activities/list.html", {"activities": visible_activities(request.user)})
+    return render(request, "activities/list.html", {"activities": with_recording_support(visible_activities(request.user))})
 
 
 @never_cache
@@ -38,7 +39,7 @@ def activity_list(request):
 def manage(request):
     if not can_publish(request.user):
         raise PermissionDenied
-    return render(request, "activities/manage.html", {"activities": visible_activities(request.user)})
+    return render(request, "activities/manage.html", {"activities": with_recording_support(visible_activities(request.user))})
 
 
 @never_cache
@@ -65,25 +66,52 @@ def upload(request):
     return render(request, "activities/upload.html", {"form": form})
 
 
+@transaction.non_atomic_requests
 @never_cache
 @require_http_methods(["GET", "POST"])
 @verified_email_required
 def play(request, pk):
     activity = get_object_or_404(visible_activities(request.user), pk=pk)
+    from adaptations.models import ActivityAdaptation
+    adaptation = ActivityAdaptation.objects.filter(activity=activity).first()
+    if adaptation is not None:
+        if request.method == "POST":
+            from adaptations.forms import PublicationReviewForm
+            from adaptations.models import REVIEW_KEYS
+            from adaptations.services.publishing import publish_adaptation
+            if not can_publish(request.user) or "revision" not in request.POST:
+                raise PermissionDenied
+            review = PublicationReviewForm(request.POST)
+            if not review.is_valid():
+                raise PermissionDenied
+            try:
+                publish_adaptation(user=request.user, adaptation_id=adaptation.pk, revision=review.cleaned_data["revision"],
+                    checks={key: review.cleaned_data[key] for key in REVIEW_KEYS})
+            except ValidationError as error:
+                return render(request, "adaptations/not_editable.html", {"draft": adaptation}, status=409)
+            return redirect("activities:play", pk=activity.pk)
+        if can_publish(request.user):
+            return redirect("adaptations:draft_preview", adaptation_id=adaptation.pk)
+        from learning.runtime import player
+        return player(request, activity=activity, adaptation=adaptation)
+    # Las copias adaptadas requieren la revisión versionada de la SPEC 04.
+    legacy_publication_allowed = can_publish(request.user) and not hasattr(activity, "adaptation")
     review_form = ActivityReviewForm(request.POST or None)
     if request.method == "POST":
-        if not can_publish(request.user):
-            raise PermissionDenied
-        if review_form.is_valid():
-            activity.is_active = True
-            activity.save(update_fields=["is_active"])
-            messages.success(request, "Actividad publicada para los alumnos seleccionados.")
-            return redirect("activities:play", pk=activity.pk)
+        with transaction.atomic():
+            activity = get_object_or_404(visible_activities(request.user).select_for_update(), pk=pk)
+            if not can_publish(request.user) or hasattr(activity, "adaptation"):
+                raise PermissionDenied
+            if review_form.is_valid():
+                activity.is_active = True
+                activity.save(update_fields=["is_active"])
+                messages.success(request, "Actividad publicada para los alumnos seleccionados.")
+                return redirect("activities:play", pk=activity.pk)
     token = signing.dumps({"activity": str(activity.pk), "user": request.user.pk}, salt=TOKEN_SALT)
     return render(request, "activities/play.html", {
         "activity": activity,
         "review_form": review_form,
-        "can_publish_activity": can_publish(request.user),
+        "can_publish_activity": legacy_publication_allowed,
         "game_url": reverse("activities:asset", kwargs={"token": token, "filename": activity.entrypoint}),
     })
 
@@ -111,7 +139,14 @@ def asset(request, token, filename):
         if not EmailAddress.objects.filter(user=user, verified=True, primary=True).exists():
             raise PermissionDenied
         activity = get_object_or_404(visible_activities(user), pk=payload["activity"])
-    except (signing.BadSignature, KeyError, ValueError, get_user_model().DoesNotExist):
+        from adaptations.models import ActivityAdaptation
+        from adaptations.services.godot import template_record
+        adaptation = ActivityAdaptation.objects.filter(activity=activity).first()
+        if adaptation:
+            record, _ = template_record(adaptation.activity_type, adaptation.template_version)
+            if filename not in record["files"]:
+                raise Http404
+    except (signing.BadSignature, KeyError, ValueError, ValidationError, get_user_model().DoesNotExist):
         raise Http404 from None
     root = Path(settings.GODOT_ACTIVITIES_ROOT).resolve() / str(activity.pk) / "package"
     path = (root / filename).resolve()

@@ -1,0 +1,15 @@
+{% extends "activities/base.html" %}
+{% block title %}Revisar publicación · Aprendo a mi Ritmo{% endblock %}
+{% block main %}
+<h1>Revisar publicación de la copia</h1><p>Revisión {{ draft.revision }} · {{ draft.content.title }}</p>
+{% if draft.status == 'published' %}<p>Esta copia ya está publicada.</p><p><a href="{% url 'activities:play' draft.activity_id %}">Abrir actividad</a></p>{% else %}
+<h2>1. Preparar portada y estudiantes</h2><p>Cambiar estos datos invalida la revisión anterior. El original se conserva.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button name="action" value="prepare" type="submit">Guardar preparación</button></form>
+{% if draft.publication_settings %}<h2>2. Comprobar esta revisión</h2>
+<img src="{% url 'adaptations:draft_cover' draft.pk %}" alt="Portada seleccionada para la copia" style="max-width:100%;max-height:300px">
+<h3>Estudiantes destinatarios</h3><ul>{% for student in students %}<li>{{ student.email }}</li>{% endfor %}</ul>
+<p>Objetivo: {{ draft.learning_objective }}</p><p><a href="{% url 'adaptations:draft_preview' draft.pk %}" target="_blank" rel="noopener">Probar la versión guardada en otra pestaña</a></p>
+<form method="post">{% csrf_token %}{{ review.as_p }}<button name="action" value="publish" type="submit">Confirmar revisión y publicar esta copia</button></form>{% endif %}
+<p><a href="{% url 'adaptations:editor' draft.pk %}">Volver al editor</a></p>{% endif %}
+<p><a href="{% url 'adaptations:list' %}">Volver a materiales</a></p>
+{% endblock %}

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "activity_type": "clasificar",
+  "title": "¿A qué grupo pertenece?",
+  "description": "Actividad ficticia para probar el contrato de contenido.",
+  "learning_objective": "Reconocer la categoría de los animales.",
+  "instructions": "Lee la consigna y responde a tu ritmo.",
+  "worked_example": "Una vaca pertenece al grupo de los animales.",
+  "supports": {
+    "brief_instructions": false,
+    "worked_examples": false,
+    "graded_hints": false,
+    "one_task_per_screen": false,
+    "unlimited_retries": false,
+    "optional_read_aloud": false
+  },
+  "items": [
+    {
+      "id": "ejercicio_1",
+      "prompt": "Elige el grupo de cada elemento.",
+      "hints": [
+        "Busca qué tienen en común."
+      ],
+      "feedback_correct": "Bien, reconociste la relación.",
+      "feedback_incorrect": "Observa el ejemplo y vuelve a intentarlo.",
+      "elements": [
+        {
+          "id": "oveja",
+          "label": "Oveja"
+        },
+        {
+          "id": "manzana",
+          "label": "Manzana"
+        }
+      ],
+      "categories": [
+        {
+          "id": "animales",
+          "label": "Animales"
+        },
+        {
+          "id": "frutas",
+          "label": "Frutas"
+        }
+      ],
+      "solution_categories": [
+        {
+          "element_id": "oveja",
+          "category_id": "animales"
+        },
+        {
+          "element_id": "manzana",
+          "category_id": "frutas"
+        }
+      ]
+    }
+  ]
+}

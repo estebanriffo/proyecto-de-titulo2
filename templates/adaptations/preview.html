@@ -1,0 +1,29 @@
+{% extends "activities/base.html" %}{% load static %}
+{% block title %}{% if is_runtime %}{{ content.title }}{% else %}Probar actividad{% endif %} · Aprendo a mi Ritmo{% endblock %}
+{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'adaptations/adaptations.css' %}">{% endblock %}
+{% block main %}
+<div class="page-heading"><h1>{{ content.title }}</h1>{% if is_runtime %}<p>Puedes responder, pedir apoyo y finalizar a tu ritmo. Se guardan los resultados de tus intentos y las pistas solicitadas.</p>{% else %}<p>Previsualización docente. Las pruebas no guardan resultados de estudiantes.</p><p>Esta prueba no modifica la publicación ni registra resultados.</p>{% endif %}</div>
+<p>{{ content.instructions }}</p>
+<section aria-label="Apoyos para la actividad">
+{% if content.supports.worked_examples and content.worked_example %}<details><summary>Ver ejemplo</summary><p id="worked-example">{{ content.worked_example }}</p></details>{% endif %}
+<button id="repeat-instruction" type="button">Repetir consigna</button>
+{% if content.supports.unlimited_retries %}<button id="retry-task" type="button">Volver a intentar</button>{% endif %}
+{% if content.supports.graded_hints %}{% if hint_elements %}<label for="hint-unit">Elemento para el que quieres una pista</label><select id="hint-unit">{% for element in hint_elements %}<option value="{{ item.id }}:{{ element.id }}">{{ element.label }}</option>{% endfor %}</select>{% endif %}<button id="request-hint" type="button">Pedir una pista</button><p id="hint-text" aria-live="polite"></p>{% endif %}
+{% if content.supports.optional_read_aloud %}<button id="read-instruction" type="button">Leer consigna en voz alta</button><button id="stop-reading" type="button">Detener lectura</button><p id="voice-status" role="status"></p>{% endif %}
+</section>
+<nav aria-label="Ejercicios">{% for exercise in content.items %}<a class="exercise-link" href="?item={{ exercise.id }}"{% if exercise.id == item.id %} aria-current="step"{% endif %}>Ejercicio {{ forloop.counter }}</a>{% endfor %}</nav>
+<div class="mode-switch"><button id="show-html" type="button" aria-pressed="true">Usar controles de la página</button>{% if game_url %}<button id="show-godot" type="button" aria-pressed="false">Usar actividad Godot</button>{% endif %}</div>
+<section id="html-activity" aria-labelledby="task-title"><h2 id="task-title">{{ item.prompt }}</h2>
+<form method="post" id="activity-form">{% csrf_token %}{{ form.non_field_errors }}
+{% if form.errors %}<div role="alert" tabindex="-1" id="answer-errors"><p>No se pudo comprobar la respuesta. Revisa los campos indicados.</p></div>{% endif %}
+{% for field in form %}<div class="activity-field">{% if field.use_fieldset %}<fieldset><legend>{{ field.label }}</legend>{{ field.errors }}{{ field }}</fieldset>{% else %}{{ field.label_tag }}{{ field.errors }}{{ field }}{% endif %}{% if content.activity_type == 'ordenar' %}<button type="button" data-order="up" aria-label="Subir {{ field.label }}">Subir</button><button type="button" data-order="down" aria-label="Bajar {{ field.label }}">Bajar</button>{% endif %}</div>{% endfor %}
+<button type="submit">Comprobar respuesta</button></form>
+<div aria-live="polite" id="html-feedback">{% for result in results %}<p>{{ result.feedback }}</p>{% endfor %}</div></section>
+{% if game_url %}<section id="godot-activity" hidden><p id="engine-status" role="status">Preparando Godot… Puedes volver a los controles de la página.</p><iframe id="godot-frame" title="Actividad interactiva {{ content.activity_type }}" sandbox="allow-scripts allow-pointer-lock" data-src="{{ game_url }}" referrerpolicy="no-referrer"></iframe></section>{% endif %}
+<p id="protocol-status" aria-live="polite"></p>
+{% if is_runtime %}<section aria-label="Finalizar o repetir"><button type="button" id="finish-run">Finalizar actividad</button><button type="button" id="new-run" hidden>Volver a practicar</button><p id="run-status" role="status"></p></section><p><a href="{% url 'activities:list' %}">Volver a actividades</a></p>{% else %}<p><a href="{% url 'adaptations:list' %}">Volver a materiales</a></p>{% endif %}
+{{ packet|json_script:"activity-packet" }}
+<div id="preview-config" data-answer-url="{{ api_url }}" data-hint-url="{{ hint_url }}" {% if is_runtime %}data-runs-url="{{ runs_url }}" data-storage-key="{{ runtime_storage_key }}"{% endif %} hidden></div>
+{% if is_runtime %}<script src="{% static 'learning/player.js' %}" defer></script>{% endif %}
+<script src="{% static 'adaptations/protocol.js' %}" defer></script><script src="{% static 'adaptations/speech.js' %}" defer></script><script src="{% static 'adaptations/preview.js' %}?v=runtime-v1" defer></script>
+{% endblock %}

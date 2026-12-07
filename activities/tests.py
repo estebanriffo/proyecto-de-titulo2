@@ -1,5 +1,6 @@
 import io
 import json
+import logging
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +16,7 @@ from django.urls import reverse
 from PIL import Image
 
 from accounts.models import User
+from accounts.logging import InvitationTokenFilter
 
 from .models import Activity
 from .packages import inspect_package, publish_activity
@@ -52,6 +54,16 @@ def cover_image():
 
 
 class PackageTests(SimpleTestCase):
+    def test_oculta_los_enlaces_firmados_de_archivos_en_los_registros(self):
+        record = logging.LogRecord(
+            "django.server", logging.INFO, __file__, 1,
+            '"GET %s HTTP/1.1" 200',
+            ("/activities/files/enlace-firmado-de-prueba/package/index.wasm",), None,
+        )
+        self.assertTrue(InvitationTokenFilter().filter(record))
+        self.assertNotIn("enlace-firmado-de-prueba", record.getMessage())
+        self.assertIn("/activities/files/[oculto]/package/index.wasm", record.getMessage())
+
     def test_exportacion_coherente_y_cursor_restaurado(self):
         package = web_package()
         self.assertEqual(inspect_package(package), "export/game.html")
@@ -153,7 +165,12 @@ class ActivityTests(TestCase):
         self.client.force_login(self.teacher)
         url = reverse("activities:play", args=[self.activity.pk])
         response = self.client.post(url, {"clarity": "on"})
-        self.assertContains(response, "Este campo es obligatorio")
+        form = response.context["review_form"]
+        self.assertEqual(
+            {field: [error.code for error in errors] for field, errors in form.errors.as_data().items()},
+            {"suitability": ["required"], "distractions": ["required"]},
+        )
+        self.assertContains(response, form.errors["suitability"][0], count=2)
         self.activity.refresh_from_db()
         self.assertFalse(self.activity.is_active)
 

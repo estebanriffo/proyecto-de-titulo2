@@ -1,0 +1,5 @@
+{% if page.has_other_pages %}<nav aria-label="Páginas del historial">
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;report_page={{ reports.number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}">Anterior</a>{% endif %}
+<span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;report_page={{ reports.number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}">Siguiente</a>{% endif %}
+</nav>{% endif %}

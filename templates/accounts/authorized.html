@@ -31,6 +31,8 @@
         {% if can_invite %}<a href="{% url 'accounts:invitations' %}">Enviar invitaciones</a>{% endif %}
         {% if can_manage_accounts %}<a href="{% url 'admin:accounts_user_changelist' %}">Gestionar cuentas y asignar roles</a>{% endif %}
         {% if can_manage_accounts and educational_role != "docente" %}<a href="{% url 'activities:manage' %}">Gestionar actividades</a>{% endif %}
+        {% if can_manage_accounts and educational_role != "docente" %}<a href="{% url 'learning:results' %}">Revisar resultados</a>{% endif %}
+        {% if can_manage_accounts and educational_role != "docente" %}<a href="{% url 'adaptations:list' %}">Adaptar actividades</a>{% endif %}
         {% if educational_role %}
             <button type="button" disabled>Asistente de IA<span>Próximamente</span></button>
             <button type="button" disabled>Tutorial<span>Próximamente</span></button>

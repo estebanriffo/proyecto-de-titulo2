@@ -1,0 +1,15 @@
+.exercise-link { display: inline-block; margin: .4rem 1rem .8rem 0; }
+.mode-switch { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1.4rem 0; }
+.mode-switch [aria-pressed="true"] { outline: 3px solid #1e5267; outline-offset: 3px; }
+.activity-field { margin: 1.2rem 0; }
+.activity-field fieldset, .editor-field fieldset { min-width: 0; }
+.activity-field legend, .editor-field legend { font-weight: 650; }
+.activity-field label { display: block; margin-bottom: .5rem; font-weight: 600; }
+.activity-field select { min-height: 48px; max-width: 100%; padding: .65rem; border: 2px solid #516879; background: #fff; color: #17354a; }
+.activity-field button { margin: .4rem; min-height: 44px; }
+.activity-field input[type="radio"] { width: 1.2rem; height: 1.2rem; margin: .6rem; }
+#godot-frame { display: block; width: 100%; height: 700px; border: 2px solid #516879; }
+#protocol-status { min-height: 2em; color: #17354a; font-weight: 600; }
+[hidden] { display: none !important; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #125876; outline-offset: 4px; }
+@media (max-width: 600px) { #godot-frame { height: 600px; } }

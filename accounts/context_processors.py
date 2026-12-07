@@ -33,15 +33,22 @@ def role_navigation(request):
         ],
         "docente": [
             {
+                "title": "Adaptar actividades",
+                "description": "Prepara material y revisa propuestas antes de publicarlas.",
+                "action": "Adaptar actividades",
+                "url": reverse("adaptations:list"),
+            },
+            {
                 "title": "Gestionar actividades",
                 "description": "Prepara y organiza las actividades para tus estudiantes.",
                 "action": "Gestionar actividades",
                 "url": reverse("activities:manage"),
             },
             {
-                "title": "Revisar progreso de estudiantes",
-                "description": "Consulta los avances de tus estudiantes para acompañar su aprendizaje.",
-                "action": "Revisar progreso",
+                "title": "Revisar resultados",
+                "description": "Consulta resultados e informes de las actividades compatibles de tus estudiantes.",
+                "action": "Revisar resultados",
+                "url": reverse("learning:results"),
             },
         ],
     }

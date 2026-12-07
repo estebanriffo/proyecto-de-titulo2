@@ -1,0 +1,6 @@
+<ul>{% for report in reports %}<li><a href="{% url 'learning:analysis_status' report.pk %}">Informe de {{ report.trigger_run.activity.title }} · {{ report.get_status_display }} · {{ report.cutoff_at|date:"d/m/Y H:i" }}</a></li>{% empty %}<li>No hay informes disponibles.</li>{% endfor %}</ul>
+{% if reports.has_other_pages %}<nav aria-label="Páginas de informes">
+{% if reports.has_previous %}<a href="?page={{ page.number }}&amp;report_page={{ reports.previous_page_number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}">Informes anteriores</a>{% endif %}
+<span>Página de informes {{ reports.number }} de {{ reports.paginator.num_pages }}</span>
+{% if reports.has_next %}<a href="?page={{ page.number }}&amp;report_page={{ reports.next_page_number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}">Más informes</a>{% endif %}
+</nav>{% endif %}

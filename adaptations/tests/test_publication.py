@@ -1,0 +1,150 @@
+from copy import deepcopy
+from pathlib import Path
+from unittest.mock import patch
+
+from django.core.exceptions import ValidationError, PermissionDenied
+from django.core.files.base import ContentFile
+from django.test import Client, override_settings
+from django.urls import reverse
+
+from activities.models import Activity
+from activities.tests import cover_image
+from adaptations.models import ActivityAdaptation, REVIEW_KEYS
+from adaptations.services.publishing import prepare_publication, publish_adaptation
+from .test_adaptations import AdaptationFixture
+from .test_adaptable_packages import PackageFixture
+
+
+class PublicationTests(PackageFixture, AdaptationFixture):
+    def setUp(self):
+        super().setUp()
+        self.prepare_registry()
+        self.files_settings = override_settings(GODOT_ACTIVITIES_ROOT=self.root / "published")
+        self.files_settings.enable()
+        self.addCleanup(self.files_settings.disable)
+        self.proposal = self.draft(template_version="1.0.0")
+        self.client.force_login(self.teacher)
+
+    def prepare(self, **changes):
+        kwargs = dict(user=self.teacher, adaptation_id=self.proposal.pk, revision=self.proposal.revision,
+            student_ids=[self.student.pk], cover=cover_image())
+        kwargs.update(changes)
+        self.proposal = prepare_publication(**kwargs)
+        return self.proposal
+
+    def publish(self, **changes):
+        kwargs = dict(user=self.teacher, adaptation_id=self.proposal.pk, revision=self.proposal.revision,
+            checks=dict.fromkeys(REVIEW_KEYS, True))
+        kwargs.update(changes)
+        return publish_adaptation(**kwargs)
+
+    def test_preparacion_versionada_copia_inactiva_publicacion_conserva_id_y_original(self):
+        self.prepare()
+        activity_id = self.proposal.activity_id
+        self.assertEqual(self.proposal.revision, 2)
+        self.assertFalse(self.proposal.activity.is_active)
+        self.assertFalse(self.proposal.activity.students.exists())
+        activity = self.publish()
+        self.assertEqual(activity.pk, activity_id)
+        self.assertTrue(activity.is_active)
+        self.assertEqual(list(activity.students.all()), [self.student])
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, "published")
+        self.assertEqual(self.proposal.reviewed_revision, self.proposal.revision)
+        directory = self.root / "published" / str(activity.pk)
+        for name, content in self.files.items():
+            self.assertEqual((directory / "package" / name).read_bytes(), content)
+        self.assertFalse((directory / "package/aprendo/content.json").exists())
+        self.assertEqual(self.publish().pk, activity.pk)
+        self.assertEqual(Activity.objects.count(), 1)
+        with self.original.original_file.open("rb") as original:
+            self.assertEqual(original.read(), self.content)
+
+    def test_sin_configuracion_rubrica_incompleta_o_revision_obsoleta_no_publica(self):
+        with self.assertRaises(ValidationError): self.publish()
+        self.prepare()
+        for changes in ({"checks": {"clarity": True}}, {"revision": 1}, {"checks": dict.fromkeys(REVIEW_KEYS, False)}):
+            with self.subTest(changes=changes), self.assertRaises(ValidationError): self.publish(**changes)
+        self.assertFalse(Activity.objects.get(pk=self.proposal.activity_id).is_active)
+
+    def test_portada_y_destinatarios_modificados_invalidan_revision_y_correos_no_verificados(self):
+        self.prepare()
+        self.review(self.proposal)
+        other = self.user("estudiante-publicacion", "estudiante")
+        self.prepare(student_ids=[other.pk], cover=None)
+        self.assertEqual(self.proposal.revision, 3)
+        self.assertIsNone(self.proposal.reviewed_revision)
+        self.assertEqual(self.proposal.publication_settings["student_ids"], [other.pk])
+        from allauth.account.models import EmailAddress
+        EmailAddress.objects.filter(user=other).update(verified=False)
+        with self.assertRaises(ValidationError): self.publish()
+
+    def test_noop_de_configuracion_conserva_revision_y_rubrica(self):
+        self.prepare()
+        self.review(self.proposal)
+        self.prepare(cover=None)
+        self.assertEqual(self.proposal.revision, 2)
+        self.assertEqual(self.proposal.reviewed_revision, 2)
+
+    def test_portada_invalida_y_destinatario_incompatible_no_crean_archivos_ni_copia(self):
+        for changes in ({"cover": ContentFile(b"MZ-no-image", name="cover.png")}, {"student_ids": [self.other.pk]}):
+            with self.subTest(changes=changes), self.assertRaises(ValidationError): self.prepare(**changes)
+        self.assertFalse(Activity.objects.exists())
+        self.assertFalse((self.root / "covers").exists())
+
+    def test_fallo_de_copia_revierte_publicacion_y_elimina_artefactos(self):
+        self.prepare()
+        with patch("adaptations.services.publishing.shutil.copyfile", side_effect=OSError("fallo ficticio")), self.assertRaises(OSError):
+            self.publish()
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, "draft")
+        self.assertIsNone(self.proposal.reviewed_revision)
+        self.assertFalse(self.proposal.activity.is_active)
+        self.assertEqual(list((self.root / "published").iterdir()), [])
+
+    def test_error_despues_de_instalar_revierte_db_y_limpia_copia(self):
+        self.prepare()
+        from django.db import transaction
+        real_atomic = transaction.atomic
+        class FailingCommit:
+            def __enter__(inner):
+                inner.atomic = real_atomic(durable=True)
+                return inner.atomic.__enter__()
+            def __exit__(inner, exc_type, exc, traceback):
+                failure = RuntimeError("Fallo ficticio antes de confirmar")
+                inner.atomic.__exit__(RuntimeError, failure, None)
+                raise failure
+        # El fallo se inyecta en el límite duradero, no en cada transacción interna del modelo.
+        def atomic(*args, **kwargs):
+            return FailingCommit() if kwargs.get("durable") else real_atomic(*args, **kwargs)
+        with patch("adaptations.services.publishing.transaction.atomic", side_effect=atomic), self.assertRaises(RuntimeError):
+            self.publish()
+        self.assertFalse((self.root / "published" / str(self.proposal.activity_id)).exists())
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, "draft")
+
+    def test_formulario_csrf_portada_privada_ruta_antigua_no_elude_rubrica(self):
+        url = reverse("adaptations:publish", args=[self.proposal.pk])
+        csrf = Client(enforce_csrf_checks=True)
+        csrf.force_login(self.teacher)
+        self.assertEqual(csrf.post(url, {"action": "prepare"}).status_code, 403)
+        response = self.client.post(url, {"action": "prepare", "revision": 1, "students": [self.student.pk], "image": cover_image()})
+        self.assertEqual(response.status_code, 302)
+        self.proposal.refresh_from_db()
+        cover = self.client.get(reverse("adaptations:draft_cover", args=[self.proposal.pk]))
+        self.assertEqual(cover.status_code, 200)
+        b"".join(cover.streaming_content)
+        legacy = reverse("activities:play", args=[self.proposal.activity_id])
+        self.assertEqual(self.client.post(legacy, dict.fromkeys(REVIEW_KEYS, True)).status_code, 403)
+        self.assertEqual(self.client.post(legacy, {"revision": 1, **dict.fromkeys(REVIEW_KEYS, True)}).status_code, 409)
+        response = self.client.post(legacy, {"revision": self.proposal.revision, **dict.fromkeys(REVIEW_KEYS, True)})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Activity.objects.get(pk=self.proposal.activity_id).is_active)
+
+    def test_otro_docente_y_estudiante_no_publican_ni_ven_portada(self):
+        self.prepare()
+        for user, status in ((self.other, 404), (self.student, 403)):
+            self.client.force_login(user)
+            for name in ("publish", "draft_cover"):
+                self.assertEqual(self.client.get(reverse(f"adaptations:{name}", args=[self.proposal.pk])).status_code, status)
+        with self.assertRaises(PermissionDenied): self.publish(user=self.student)

@@ -1,0 +1,3 @@
+{% extends "activities/base.html" %}
+{% block title %}Borrador no editable · Aprendo a mi Ritmo{% endblock %}
+{% block main %}<h1>Esta propuesta no se puede editar</h1><p>Estado: {{ draft.get_status_display }}. Solo se pueden modificar borradores. Las publicaciones conservan el contenido revisado.</p><p><a href="{% url 'adaptations:list' %}">Volver a materiales</a></p>{% endblock %}

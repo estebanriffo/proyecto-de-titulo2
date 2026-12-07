@@ -7,7 +7,9 @@
                     {% if not activity.is_active %}<p class="availability">Pendiente de revisión</p>{% endif %}
                     <h2>{{ activity.title }}</h2>
                     <p>{{ activity.description }}</p>
+                    {% if activity.records_results %}<p>Compatible con el registro de resultados.</p>{% else %}<p>No compatible con el registro de resultados.</p>{% endif %}
                     <a class="action-link" href="{% url 'activities:play' activity.pk %}">Abrir actividad<span class="visually-hidden"> {{ activity.title }}</span></a>
+                    {% if can_invite or can_manage_accounts %}{% if activity.records_results %}<a href="{% url 'learning:results' %}?activity={{ activity.pk }}">Ver resultados<span class="visually-hidden"> de {{ activity.title }}</span></a>{% endif %}{% endif %}
                 </div>
             </article>
         {% endfor %}

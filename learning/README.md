@@ -1,0 +1,102 @@
+# Resultados e informes pedagógicos
+
+Módulo de negocio dentro de Django, con PostgreSQL y DRF con sesión/CSRF.
+El navegador y el iframe no acceden directamente a la base de datos ni a Gemini.
+
+## Registro y contratos
+
+`StudentActivityRun` fija estudiante de sesión, revisión, hash y manifiesto de
+unidades de una publicación adaptable. Una clave UUID permite iniciar o reanudar
+sin duplicar la ejecución. Reenviar esa clave después del cierre conserva la
+ejecución original; una nueva práctica requiere otra clave.
+
+`StudentInteractionEvent` acepta únicamente unidad, tipo, resultado booleano
+calculado por el evaluador del servidor o índice de pista, secuencia y recepción
+técnica. No conserva las selecciones recibidas, texto libre ni tiempo activo.
+El UUID de evento deduplica reenvíos; reutilizarlo para otro evento produce conflicto.
+Las API y el controlador compartido se documentan en el [README general](../README.md).
+
+`finish_run` cierra la ejecución y prepara una única solicitud persistente de
+análisis en la misma transacción. No espera al proveedor. Si el destinatario
+perdió autorización, conserva el cierre sin encolar sus datos.
+
+`LearningAnalysis` conserva el corte, la referencia y hasta 19 ejecuciones previas
+autorizadas, de un máximo de 10 actividades. La proyección usa referencias locales,
+objetivos, formatos, apoyos y métricas calculadas en el servidor. Excluye identidades
+de cuentas, UUID internos y fechas exactas. Esto no demuestra anonimización de
+los textos educativos ni habilita su uso con datos reales de menores.
+
+`aprendo.learning-analysis.v1` exige narrativa limitada, texto plano y referencias
+conocidas. Una interpretación generada permanece pendiente de revisión humana.
+Revisarla no cambia actividades ni permisos. El reintento explícito incrementa la
+revisión y crea otra solicitud, conservando evidencia, corte y caducidad.
+
+## Trabajador y cuotas
+
+Desde la raíz del repositorio, con PostgreSQL y las migraciones aplicadas:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py process_learning_analyses --once --limit 10
+.\.venv\Scripts\python.exe manage.py process_learning_analyses
+```
+
+El primer comando procesa un lote; el segundo permanece en primer plano. No
+instala un servicio ni una tarea del sistema. Para el simulador explícito, añadir
+`--simulated` con `ADAPTATION_ALLOW_SIMULATED_PROVIDER=True`, usando datos ficticios.
+Sin esa opción y con Gemini habilitado, el trabajador puede realizar llamadas
+reales y consumir cuota. La configuración real local está autorizada solamente
+para pruebas con adultos y material ficticio.
+
+Adaptación y análisis comparten una llamada simultánea por destinatario y cuotas
+móviles de 60 segundos y 24 horas: por defecto 3/minuto y 20/día. Las llamadas
+iniciadas fallidas o desconocidas cuentan. Esperar cuota conserva la solicitud
+pendiente; no se reintentan automáticamente llamadas ya iniciadas. La reserva
+de análisis es de 120 segundos por defecto, superior al timeout de 45 segundos.
+
+Las variables y sus valores predeterminados están en [`.env.example`](../.env.example).
+Las claves permanecen en el servidor, fuera del repositorio y de los registros.
+
+## Retención y limpieza
+
+La retención se fija al crear: máximo 90 días y caducidad anterior si alguna
+evidencia vence antes. Reanudar, finalizar, regenerar o revisar no renueva plazos.
+Las consultas y el trabajador excluyen inmediatamente lo vencido.
+
+```powershell
+# Solo contar; no modifica la base de datos.
+.\.venv\Scripts\python.exe manage.py purge_learning_data --dry-run
+# Eliminar los registros vencidos en lotes transaccionales.
+.\.venv\Scripts\python.exe manage.py purge_learning_data --batch-size 200
+```
+
+El comando elimina primero los informes vencidos y los dependientes de evidencia
+vencida, incluso si el informe es más reciente. Después elimina ejecuciones,
+eventos y claves de inicio; las solicitudes de análisis de todas las revisiones
+se eliminan en cascada. Conserva cuentas, asignaciones, fuentes y actividades.
+El lote admite 1 a 1000 ejecuciones; un informe dependiente nunca se conserva
+parcialmente. Una transacción revierte el lote completo ante un fallo.
+
+El trabajador limpia al iniciar y cada hora, comprobando también el plazo entre
+solicitudes del lote. Una llamada en curso puede retrasar esa comprobación hasta
+que termine o venza su timeout. Un bloqueo asesor PostgreSQL evita limpiezas
+simultáneas; la que no consigue el bloqueo se aplaza al siguiente ciclo. Si la
+limpieza elimina un análisis en curso, su respuesta se descarta.
+
+Para operar sin depender de visitas a la página, el responsable del despliegue
+debe mantener el trabajador bajo un supervisor con reinicio ante fallo, o
+programar adicionalmente el comando de limpieza cada hora. Capturar la salida
+de limpieza (fecha técnica y conteos, sin contenido ni identidades) y alertar si
+no hay una limpieza completada durante más de una hora más el timeout y el
+intervalo de consulta, o si el proceso termina con error. `--dry-run` permite
+contrastar que no se acumulan datos vencidos. No se instaló un supervisor local
+ni se verificó una instalación productiva en este incremento.
+
+## Acceso desde la plataforma
+
+Inicio docente → Adaptar actividades / Gestionar actividades / Revisar resultados.
+El catálogo identifica publicaciones con registro y enlaza sus resultados mediante
+`?activity=<uuid>`. El backend vuelve a autorizar ese filtro. Los paquetes habituales
+sin instrumentación se muestran como no compatibles y no producen métricas.
+El módulo general «Mi progreso» del estudiante continúa fuera de esta SPEC.
+
+Ver [validación técnica y límites de accesibilidad](../docs/validacion-spec04.md).

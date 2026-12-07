@@ -1,5 +1,716 @@
 # Aprendo a mi Ritmo
 
+## Implementación de la SPEC 04
+
+Validación local de Gemini, 7 de diciembre de 2026: se comprobó una llamada real
+con `gemini-3.5-flash` mediante la modalidad `developer`, solo para una validación
+adulta con contenido completamente ficticio autorizada por el usuario. Generó un
+ejercicio de clasificación y pasó el contrato canónico local. La clave permanece
+en `.env`, excluida de Git, y no se muestra en registros. La configuración local
+quedó habilitada para ese entorno; reiniciar Django para leer los cambios.
+
+El esquema enviado a Gemini utiliza una proyección de generación que conserva
+campos, tipos, referencias y constantes, pero omite límites anidados que excedían
+el presupuesto de estados del proveedor. El esquema completo y sus límites,
+identificadores y soluciones siguen validándose al recibir la propuesta.
+Pasaron 40 pruebas sin base de datos de esquemas y adaptadores, además de Django
+y el formato del diff. Esta prueba real cubre clasificación, no todos los formatos
+ni el análisis longitudinal. No acredita autorización para el entorno estudiantil;
+los límites institucionales y las condiciones del proveedor siguen pendientes.
+
+Para probar desde la interfaz local autorizada: reiniciar el servidor, entrar con
+cuenta docente verificada, preparar un material ficticio y pulsar **Generar
+adaptación**. **Generar prueba simulada** conserva su función de doble sin red.
+Los valores predeterminados del repositorio continúan con Gemini deshabilitado;
+la habilitación se realizó únicamente en el archivo local `.env`.
+
+La SPEC 04, **Adaptación y análisis pedagógico con Gemini**, fue aprobada por el
+usuario el 18 de noviembre de 2026. Está en implementación en la rama
+`codex/spec-04-adaptacion-de-actividades-con-gemini`.
+
+El paso 1 registra las aplicaciones `adaptations` y `learning`, incorpora DRF y
+las dependencias de Gemini, Word y validación, y prepara dos pantallas de reserva
+para docentes y administradores con correo verificado:
+
+- `http://localhost:8000/activities/adaptations/`
+- `http://localhost:8000/activities/results/`
+
+Al 7 de diciembre de 2026 el desarrollo funcional y la documentación llegan al
+**paso 33**. La revisión del **paso 32 es parcial**: faltan lector de pantalla real,
+ampliación confirmada, dispositivos físicos y validación con la contraparte.
+La comprobación pendiente de 24–28 se cerró con 436 pruebas en PostgreSQL antes
+de iniciar el paso 29. Se verificó una generación real ficticia de clasificación;
+otros formatos y el análisis real siguen pendientes. En
+**Adaptar actividades** ya se puede cargar y revisar un Word o ZIP compatible,
+elegir objetivo y apoyos, y probar los cuatro formatos en HTML y Godot.
+La generación docente crea borradores previsualizables con proveedor simulado o
+el adaptador real, deshabilitado por defecto. Ya se pueden publicar copias
+revisadas, registrar intentos y pistas en HTML y Godot, finalizar ejecuciones y
+procesar informes mediante un trabajador Django. **Revisar resultados** permite
+consultar el historial y la narrativa, registrar revisión humana y solicitar
+reintentos explícitos de análisis fallidos. El trabajador incorpora limpieza de
+datos vencidos al iniciar y cada hora; el comando independiente permite consultarla
+sin borrar datos. Pasaron **472 pruebas completas en PostgreSQL**.
+
+Operación y contratos: [`learning/README.md`](learning/README.md).
+Resultados y pendientes de accesibilidad: [validación de la SPEC 04](docs/validacion-spec04.md).
+
+Después de actualizar el código, instalar `requirements.txt` y reiniciar el
+servidor. Las nuevas variables se documentan en `.env.example`.
+`GEMINI_ENABLED=False` es el valor predeterminado y permite iniciar sin una cuenta,
+modelo ni credenciales de IA. Con esa configuración no se crean clientes reales ni se llama al proveedor.
+Los límites numéricos deben ser positivos y la reserva del trabajador debe superar
+el tiempo máximo de la llamada. `manage.py check` detecta configuraciones inválidas.
+
+Se verificaron Python 3.14.4, Django 5.2.19, DRF 3.18.3, `google-genai` 3.5.0,
+`python-docx` 1.2.0, Pydantic 2.14.3 y `defusedxml` 0.7.1. Pasaron `pip check`,
+`manage.py check` y las 133 pruebas del paso 1. También se verificaron las dos
+pantallas mediante una sesión docente en el navegador.
+
+El paso 2 añade `AdaptationSource` y tiene aplicada la migración
+`adaptations.0001_initial`. Cada fuente conserva su original bajo
+`ADAPTATION_STORAGE_ROOT` con nombre UUID y SHA-256 calculado en el servidor.
+El modelo impide modificar una fuente guardada y la comprobación de configuración
+rechaza ubicaciones dentro de medios o estáticos públicos. Los originales se
+descargan por `/activities/adaptations/sources/<uuid>/original/`, comprobando el
+propietario o las facultades administrativas, correo verificado y permiso vigente.
+El almacenamiento no proporciona una URL pública mediante `original_file.url`.
+
+En el paso 2 la creación de fuentes era interna; los pasos 9 a 11 incorporan el
+formulario y la inspección de DOCX y ZIP descritos más adelante.
+Tras revisar ese incremento pasaron las **162 pruebas completas
+en PostgreSQL**, incluidos los casos de aislamiento, inmutabilidad, descarga,
+restricción de tipo en base de datos y limpieza tras fallos de escritura o
+persistencia. La comprobación de migraciones no detectó cambios pendientes.
+
+La revisión del paso 2 detectó y corrigió dos casos adicionales: el borrado desde
+el campo de archivo podía eliminar el original antes de rechazar el cambio, y
+una transacción externa podía revertir la fila después de guardar el archivo.
+El campo protegido rechaza borrado, reemplazo y apertura para escritura.
+`adaptations.0002_protect_original_file` está aplicada y no requiere cambios SQL
+en las columnas ni en los datos existentes.
+
+La creación de una fuente utiliza una transacción propia y duradera. Debe llamarse
+fuera de otros bloques `transaction.atomic()` y con autocommit habilitado; de lo
+contrario se rechaza antes de escribir el archivo. Si se configura
+`ATOMIC_REQUESTS`, la vista de carga queda fuera de esa envoltura mediante
+`non_atomic_requests`. Las ejecuciones de prueba verifican tanto el
+rechazo de esos contextos como la persistencia tras cerrar y reabrir la conexión.
+
+El paso 3 incorpora `ActivityAdaptation` y la migración
+`adaptations.0003_activity_adaptation`. Conserva propietario, fuente, relación de
+regeneración, copia de actividad, objetivo, nivel, seis apoyos, contenido privado y
+trazabilidad técnica. `request_key` es un UUID único también en PostgreSQL.
+Los estados son `generating`, `draft`, `error` y `published`; regenerar una
+adaptación fallida o publicada requiere crear otra vinculada mediante `parent`.
+
+El guardado bloquea la fila y comprueba la revisión cargada. Cambiar contenido o
+configuración aumenta `revision` e invalida la rúbrica anterior; una edición
+obsoleta produce `ValidationError` con código `revision_conflict`. Los guardados
+parciales respetan `update_fields`. Una revisión pedagógica confirma claridad,
+pertinencia, distractores y apoyos sobre la revisión vigente. Las publicaciones
+son inmutables y no sustituyen la fuente ni su actividad original.
+
+La ruta antigua de publicación rechaza las copias vinculadas a adaptaciones,
+incluido un enlace concurrente. El flujo de publicación nuevo se implementa en
+el paso 24. Este incremento sigue siendo interno: no añade formularios ni llamadas
+a Gemini. La validación del contenido de las cuatro variantes se incorpora en el
+paso 4, descrito a continuación.
+
+Verificación del paso 3: **187 pruebas completas en PostgreSQL**, con 67 casos en
+`adaptations`. Pasaron `manage.py check` y `makemigrations --check --dry-run`.
+Las 25 pruebas nuevas incluyen concurrencia real con conexiones separadas y
+reversión transaccional. Se usaron datos ficticios y archivos temporales.
+
+El paso 4 define el contrato privado `aprendo.activity.v1` en
+`adaptations/schemas.py`, con Pydantic estricto y JSON Schema por variante:
+
+- Relacionar: de dos a seis elementos por lado, con correspondencia completa uno a uno.
+- Clasificar: de uno a doce elementos y de dos a cuatro categorías, con una asignación por elemento.
+- Elegir: de dos a cuatro opciones con textos diferentes y una respuesta correcta existente.
+- Ordenar: de tres a seis elementos y una permutación completa sin repeticiones.
+
+`validate_activity_content(value, activity_type=..., learning_objective=...,
+supports=...)` acepta un objeto, texto JSON o bytes UTF-8 y devuelve una copia
+normalizada. Los tres parámetros fijan las decisiones docentes y rechazan una
+propuesta que las cambie. Importadores y adaptadores deben pasar el JSON original
+a esta función para comprobar también las claves duplicadas. Los borradores se
+validan con la misma función antes de guardarse; `generating` y `error` permiten
+un objeto vacío cuando todavía no hay propuesta. No deben usarse escrituras
+masivas o `QuerySet.update()` para guardar contenido y omitir estos controles.
+
+Se exigen todos los campos del contrato, seis apoyos booleanos exactos, entre
+uno y veinte ítems y hasta tres pistas por ítem. El tamaño máximo es 256 KiB de
+JSON UTF-8. Los textos se normalizan a Unicode NFC, sin espacios exteriores y con
+saltos de línea LF. Se rechazan HTML, rutas reconocibles, campos de código,
+claves desconocidas, tipos convertidos implícitamente e identificadores de UUID,
+correo o ruta. Los identificadores locales usan letras minúsculas, números y
+guion bajo, empiezan con una letra y tienen hasta 40 caracteres. Estas reglas
+no detectan automáticamente datos personales dentro del texto educativo.
+
+Los elementos usan `{ "id": "oveja", "label": "Oveja" }`. Las soluciones de
+relación son listas de objetos con `left_id` y `right_id`; las de clasificación,
+con `element_id` y `category_id`. `worked_example` es texto de hasta 600 caracteres
+y puede estar vacío si no se activa ese apoyo. Con ejemplos o pistas activados
+se exige contenido para esos apoyos. Los mensajes de retroalimentación admiten
+hasta 600 caracteres. Las soluciones permanecen privadas; el contrato no es una
+respuesta pública para estudiantes.
+
+`activity_json_schema(tipo)` exporta el esquema de la variante para la futura
+integración. Las referencias, la unicidad y las decisiones docentes se vuelven a
+comprobar localmente: el JSON Schema por sí solo no expresa todas esas reglas.
+Las pruebas construyen la configuración del SDK sin crear clientes ni hacer
+llamadas. Este paso no requiere migraciones, no añade interfaz y mantiene Gemini
+deshabilitado. El paso 5 crea `StudentActivityRun`, descrito a continuación.
+
+Verificación del paso 4: **223 pruebas completas en PostgreSQL**, con 103 casos de
+`adaptations` y 36 pruebas nuevas. Pasaron `manage.py check` y
+`makemigrations --check --dry-run`, sin migraciones adicionales. Las comprobaciones
+del esquema usan contenido ficticio y se ejecutan sin base de datos con:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test adaptations.tests.test_schemas
+```
+
+El paso 5 añade `learning.StudentActivityRun` y tiene aplicadas las migraciones
+`learning.0001_student_activity_run` y `0002_run_start_requests`. Cada ejecución
+conserva el estudiante, actividad, revisión de contenido, SHA-256 canónico y
+manifiesto de unidades evaluables. No guarda selecciones, soluciones, texto de
+respuestas ni tiempo activo. Relacionar y clasificar crean una unidad por elemento;
+elegir y ordenar, una unidad por ítem. El manifiesto contiene `unit_key`, `item_id`,
+`element_id` y el número de pistas habilitadas, sin textos educativos completos.
+
+El servicio interno `start_or_resume_run(request=..., activity_id=...,
+request_key=...)` obtiene la identidad de `request.user`, comprueba cuenta activa,
+correo principal verificado, rol estudiantil y asignación vigente. Las cuentas
+docentes, administrativas y visitantes no crean resultados. Se exige una copia
+activa con adaptación publicada y contrato válido. El registro de plantillas y el
+flujo real de publicación de Godot se incorporan en los pasos posteriores.
+
+PostgreSQL impone una sola ejecución `in_progress` por estudiante, actividad y
+revisión. El servicio bloquea la actividad, devuelve la ejecución abierta al
+reanudar y comprueba que su revisión, hash y unidades sigan coincidiendo.
+`StudentRunStartRequest` reserva también las claves recibidas al reanudar: cada
+UUID queda vinculado a su ejecución. Así, un reenvío tras finalizar devuelve la
+ejecución original; practicar de nuevo requiere una clave nueva. La reserva y la
+ejecución se guardan en la misma transacción. Las claves no pueden reasignarse y
+se eliminan en cascada junto con la ejecución.
+
+Las revisiones, unidades, identidad y caducidad de una ejecución son inmutables.
+Los estados son `in_progress`, `completed` y `abandoned`; los estados cerrados no
+permiten más cambios. La conservación se fija al crear, por defecto a 90 días,
+y `LEARNING_RETENTION_DAYS` permite acortarla sin superar 90. Reanudar o cerrar
+no renueva el plazo. `StudentActivityRun.objects.unexpired()` y el servicio
+excluyen resultados vencidos. Una práctica nueva abandona la fila abierta vencida
+para liberar el índice, conservando su caducidad original hasta la limpieza
+del paso 30. El borrado del estudiante elimina sus ejecuciones y claves en cascada.
+
+Este incremento no expone todavía una API de ejecución ni conecta controles de
+la página. Los eventos se incorporan en el paso 6, la integración de ambos modos al
+paso 25 y el cierre con preparación de análisis al paso 26. El servicio interno
+se conectará a una API POST con sesión y CSRF, sin aceptar identidades del cuerpo.
+
+La prueba adicional del paso 4 verificó los cuatro formatos mediante 36 casos de
+esquema y persistencia. En cada formato una solución inválida fue rechazada sin
+modificar el borrador, la revisión ni la rúbrica guardados, incluida una secuencia
+de ordenación con pasos repetidos. Para repetir las pruebas enfocadas:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test learning
+.\.venv\Scripts\python.exe manage.py test adaptations.tests.test_schemas adaptations.tests.test_adaptations.AdaptationContentValidationTests
+```
+
+Verificación del paso 5: **259 pruebas completas correctas en PostgreSQL**, con
+36 casos nuevos en `learning`, incluidas concurrencia con conexiones separadas y
+atomicidad. La comprobación adicional del paso 4 pasó sus 36 casos enfocados.
+`manage.py check` y `makemigrations --check --dry-run` fueron correctos.
+
+El paso 6 incorpora `StudentInteractionEvent` y la migración
+`learning.0003_student_interaction_event`. Guarda únicamente UUID, ejecución,
+unidad, tipo, resultado booleano o índice de pista, orden y recepción técnica.
+Una respuesta exige `is_correct` booleano y `hint_index=null`; una pista exige
+`is_correct=null` e índice entero desde cero. Los índices posibles son 0, 1 y 2,
+limitados además por las pistas habilitadas para la unidad en el manifiesto.
+
+Cada inserción bloquea la ejecución y comprueba permiso vigente, revisión, hash,
+unidad, estado y caducidad. Asigna el siguiente orden y guarda el evento junto
+con `last_event_sequence` en la misma transacción. PostgreSQL impide órdenes
+repetidos dentro de una ejecución, secuencias no positivas y combinaciones de
+campos incompatibles. El modelo rechaza editar o borrar un evento individual;
+el borrado de la ejecución o del estudiante elimina sus eventos en cascada.
+Las escrituras masivas o directas por `QuerySet` omiten guardas del modelo y no
+forman parte del flujo de aplicación.
+
+`record_interaction_event` es un servicio interno para persistir el resultado del
+evaluador del servidor. Su parámetro `evaluated_correctness` nunca debe tomarse
+de un campo del navegador. La evaluación de selecciones se implementa en los
+pasos 13 a 16; la API y los controladores siguen previstos para el paso 25.
+Este servicio no lee respuestas, aciertos, identidad, secuencia ni fechas del
+cuerpo de la solicitud. Las selecciones no se almacenan en el evento.
+
+Reenviar un UUID aceptado devuelve el evento original sin sumar otro intento ni
+avanzar el orden. Incluso después del cierre puede recuperarse ese resultado,
+si conserva autorización y no ha vencido; un evento nuevo se rechaza. Reutilizar
+el UUID para otra ejecución, unidad, tipo o índice de pista produce un conflicto.
+Un fallo de persistencia revierte tanto el evento como su secuencia. Los informes
+y agregados de resultados siguen pendientes de los pasos siguientes.
+
+Las pruebas enfocadas comprueban campos y restricciones, reenvíos, revocación,
+caducidad, cascada y transacciones concurrentes, incluida la carrera con un cierre:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test learning.tests.test_events learning.tests.test_event_transactions
+```
+
+Verificación del paso 6: **285 pruebas completas correctas en PostgreSQL**, con
+62 casos de `learning` y 26 pruebas nuevas. La suite informó que su comprobación
+integrada de Django no detectó problemas. El permiso para ejecutar por separado
+`manage.py check`, `makemigrations --check --dry-run` y `git diff --check` fue
+rechazado. Al iniciar el paso 7 se completaron las tres comprobaciones sin errores;
+no quedaron migraciones pendientes.
+
+El paso 7 incorpora `LearningAnalysis`, `LearningAnalysisEvidence` y la migración
+`learning.0004_learning_analysis`. Un análisis nuevo comienza pendiente, incluye
+su ejecución de referencia finalizada y deriva de ella el estudiante, el docente
+destinatario y la fecha de corte. La relación OneToOne impide duplicar informes
+para una misma referencia, también con creaciones concurrentes.
+
+La evidencia adicional se prepara mediante `LearningAnalysisEvidence.objects.create`
+antes de fijar `evidence_snapshot` o comenzar la generación. Se comprueba que sea
+del mismo estudiante, esté finalizada, no sea posterior al corte ni esté vencida,
+y que el destinatario mantenga autorización y asignación sobre su actividad.
+No se recortan silenciosamente los límites de veinte ejecuciones y diez actividades.
+Los métodos M2M `add`, `remove`, `set` y `clear` no se usan para modificar evidencia;
+las señales bloquean sus cambios para impedir que omitan la validación del modelo.
+
+La caducidad es el mínimo entre el límite del informe y la de sus evidencias.
+Agregar una evidencia más antigua puede acortarla; generar o revisar el informe
+no la prolonga. `visible_analyses(user)` vuelve a comprobar el permiso sobre toda
+la evidencia: ocultará la narrativa completa si se retira alguna asignación,
+si vence evidencia o si el análisis está invalidado. Revisor y destinatario
+requieren cuenta activa, correo principal verificado y facultades docentes o
+administrativas. La revisión humana queda vinculada a la interpretación guardada.
+
+La eliminación de la referencia o del estudiante elimina informes y relaciones
+en cascada. Una ejecución usada en otro informe no puede borrarse aisladamente:
+`RESTRICT` obliga a retirar primero los informes dependientes. El comando de
+limpieza del paso 30 deberá borrar esos informes antes de eliminar sus evidencias
+vencidas. Así no permanece una narrativa que perdió parte de sus fuentes.
+
+Este incremento conserva la base de datos y permisos del informe; no genera
+análisis con Gemini ni añade una pantalla. `content` admite objetos JSON acotados
+a 64 KiB y la instantánea interna a 256 KiB. El cálculo de métricas y la validación
+completa de `aprendo.learning-analysis.v1` corresponden al paso 27; el trabajador,
+al 28, y la interfaz docente con reintentos, al 29. El paso 8 añade
+la reserva compartida `GeminiRequest`. Las pruebas del paso 7 pueden ejecutarse con:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test learning.tests.test_analyses learning.tests.test_analysis_transactions
+```
+
+Verificación del paso 7: **311 pruebas completas correctas en PostgreSQL**, con
+88 casos de `learning` y 26 nuevos. Pasaron `manage.py check`,
+`makemigrations --check --dry-run` y `git diff --check`. También quedaron resueltas
+las comprobaciones adicionales que habían quedado pendientes del paso 6.
+
+### Preparar y probar materiales — pasos 8 a 17
+
+Actualizar dependencias, aplicar migraciones y reiniciar el servidor:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Con una cuenta docente verificada o administrativa, abrir
+`http://localhost:8000/activities/adaptations/` y pulsar **Preparar material**.
+
+1. Subir un `.docx` de hasta 10 MiB o un ZIP adaptable de hasta 150 MiB.
+2. Revisar el texto extraído, corregirlo y seleccionar objetivo, nivel, formato y apoyos.
+3. Pulsar **Revisar configuración**. Esta comprobación conserva el texto en el
+   formulario sin llamar al proveedor. **Generar adaptación** guarda una solicitud
+   idempotente; si Gemini no está configurado, queda pendiente sin consumir cuota.
+   **Generar prueba simulada con contenido ficticio** comprueba el flujo sin red
+   cuando `ADAPTATION_ALLOW_SIMULATED_PROVIDER=True`. Usa ejemplos fijos y no
+   representa una adaptación semántica del material subido.
+4. Un ZIP compatible permite **Probar actividad original**. Los cuatro ejemplos
+   ficticios también están disponibles desde **Probar los formatos**.
+
+El Word conserva párrafos y tablas en su orden, sin autores, comentarios o
+historial de cambios. Los enlaces externos no se consultan y las imágenes no
+se interpretan mediante OCR. La vista muestra las omisiones detectadas.
+Se rechazan macros, objetos activos, rutas peligrosas, XML con DTD o entidades,
+duplicados, cifrado y contenedores dañados o excesivos. El límite expandido es
+50 MiB y 1.000 archivos para Word; el texto normalizado admite 30.000 caracteres
+y 256 KiB de estructura, sin truncarlo silenciosamente.
+
+Un ZIP adaptable incorpora `aprendo/manifest.json` y `aprendo/content.json`.
+El contenido utiliza `aprendo.activity.v1`. El resto de archivos debe coincidir
+exactamente con los SHA-256 de una versión registrada. No se ejecuta código de la
+carga para inspeccionarla. La carga habitual de Godot de la SPEC 03 sigue siendo
+un flujo separado; un paquete sin contrato no se presenta como adaptable.
+
+Los proyectos editables y las instrucciones de exportación están en
+[godot/adaptive-activities/README.md](godot/adaptive-activities/README.md).
+La versión registrada es **1.0.2**, exportada con Godot **4.7.2 estable**.
+Los cuatro formatos comparten un artefacto controlado y disponen de controles
+HTML equivalentes. Relacionar y clasificar usan elecciones por elemento;
+elegir admite una opción; ordenar utiliza botones Subir/Bajar sin arrastre.
+
+La previsualización es exclusiva de docentes y administradores y **no guarda
+resultados estudiantiles**. Ambos modos envían selecciones al mismo evaluador del
+servidor; el navegador no declara si acertó. El iframe conserva el aislamiento
+sin `allow-same-origin`; recibe solo la proyección sin soluciones y se comunica
+con la página mediante ventana de origen, protocolo y nonce. Las solicitudes
+POST salen desde la página autenticada con CSRF. Los archivos de motor se sirven
+mediante enlaces firmados de dos horas con comprobación de permiso vigente;
+los JSON privados nunca se sirven desde esos enlaces. Los registros de Django
+ocultan los tokens; el proxy y servidor de producción también deberán hacerlo.
+
+`GeminiRequest` y `adaptations.0004_gemini_request` reservan una solicitud por
+adaptación o revisión de análisis con clave global única, destino exclusivo,
+estados y trazabilidad acotada. El paso 21 incorpora reservas y cuotas compartidas;
+el modelo por sí solo no habilita el proveedor.
+
+La comprobación en navegador del 19 de noviembre incluyó los cuatro formatos por
+teclado en HTML y Godot, un Word con tabla y la carga de un ZIP de clasificación.
+Se corrigió la captura del elemento de la primera fila de Godot y la consulta
+PWA del motor en un iframe de origen opaco. La exportación repetida conservó los
+mismos hashes. Esto no acredita validación pedagógica del equipo PIE ni
+conformidad integral de accesibilidad; las revisiones móvil, Canvas/WASM,
+ampliación y contraste completo siguen pendientes del paso 32.
+
+Los pasos 30 y 31 están implementados y el 33 documentado. La revisión técnica
+del 32 y sus pendientes están en [el registro de validación](docs/validacion-spec04.md).
+La primera prueba real del paso 22
+se verificó el 7 de diciembre para clasificación con `gemini-3.5-flash`; los demás
+formatos y el análisis real siguen pendientes. El repositorio conserva Gemini
+deshabilitado por defecto y el `.env` local lo habilita únicamente para la
+validación adulta autorizada descrita al inicio de este documento.
+
+### Generación docente y apoyos (pasos 18–22)
+
+La previsualización muestra una consigna por pantalla. El panel compartido por
+HTML y Godot ofrece el ejemplo, las pistas graduadas y el reintento cuando el
+docente selecciona esos apoyos. Repetir y alternar la presentación conserva la
+pregunta; las pistas se solicitan al servidor sin entregar el conjunto completo.
+La voz se inicia solo al pulsar **Leer consigna en voz alta**, puede detenerse y
+se cancela al abandonar la página. Si falta una voz española, se informa y el
+texto continúa disponible. La síntesis vive en la página contenedora: no se
+amplía el sandbox ni se cambia la exportación registrada `1.0.2`.
+
+`POST /activities/adaptations/generate/` usa sesión y CSRF de DRF. Recibe
+`source_id`, `request_key` UUID, contenido revisado, objetivo, nivel, formato y
+una lista `supports`; admite `parent_id` para un reintento explícito y
+`simulated` booleano solo cuando el servidor permite el simulador. Los estudiantes
+y visitantes no pueden generar. `GET /activities/adaptations/<uuid>/` consulta
+estado técnico sin devolver contenido, soluciones ni prompts; tampoco inicia
+llamadas. Las páginas y API privadas usan `no-store`.
+
+El formulario conserva el texto durante la llamada mediante JavaScript y ofrece
+POST tradicional cuando JavaScript no está disponible. La propuesta validada
+queda en estado `draft`, sin actividad publicada ni revisión pedagógica. El
+catálogo permite recuperar la solicitud o preparar un reintento enlazado al
+borrador fallido. La edición estructurada está disponible desde el paso 23.
+
+Las reservas bloquean la fila de la cuenta en PostgreSQL. Adaptación y análisis
+comparten una llamada simultánea por docente y cuotas móviles de 60 segundos y
+24 horas: por defecto 3 y 20 solicitudes iniciadas, respectivamente. Los fallos
+y resultados desconocidos cuentan. Esperar cuota mantiene la solicitud pendiente
+con `next_eligible_at`; reenviar su misma clave conserva el destino y no duplica
+una llamada iniciada. La llamada externa se realiza fuera de la transacción.
+Una reserva de adaptación vence a los 90 segundos; al consultarla pasa a
+`unknown` y el borrador a error. Una respuesta tardía no lo recupera. El permiso
+y la revisión se vuelven a comprobar al guardar la propuesta.
+
+El adaptador `google-genai` usa timeout en milisegundos, `HttpRetryOptions(attempts=1)`
+y desactiva herramientas y llamadas automáticas a funciones. El prompt
+`adaptation-v1` separa reglas de material educativo, conserva decisiones docentes
+y solicita ejemplos distintos y pistas sin soluciones. Se envía una proyección
+explícita de cinco campos educativos; no se envían originales ni identificadores
+de cuentas. La salida se valida otra vez con el esquema canónico. Se distinguen
+bloqueo, contenido insuficiente, respuesta incompleta, esquema inválido, fallo
+de red y timeout, sin mostrar mensajes crudos del proveedor. Los prompts no
+garantizan seguridad ni corrección pedagógica.
+
+`GEMINI_TIMEOUT_SECONDS` debe ser menor que 90 y la reserva de análisis debe
+superarlo. `ADAPTATION_ALLOW_SIMULATED_PROVIDER` sigue `DEBUG` si se omite; en
+`.env.example` se muestra deshabilitado explícitamente. Para una prueba real,
+configurar modalidad/modelo y credenciales de servidor en un entorno de validación
+exclusivo de adultos con contenido ficticio, conforme a las condiciones pendientes
+descritas en la SPEC. No se activó Gemini ni se realizó esa llamada en este incremento.
+
+Comprobaciones adicionales de JavaScript:
+
+```powershell
+node adaptations/tests/supports.test.cjs
+node -e "require('./adaptations/static/adaptations/protocol.js'); require('./adaptations/tests/protocol.test.js'); console.log(runAprendoProtocolTests(AprendoProtocol));"
+```
+
+Se comprobó en navegador la generación simulada desde Word, ejemplo, pista,
+inicio y detención de voz, carga real de Godot y alternancia con HTML. Se retiraron
+solo la cuenta, fuente, borrador, solicitud, sesiones y original temporales de esa
+verificación. La revisión completa de accesibilidad y la validación pedagógica
+siguen pendientes del paso 32 y de la contraparte educativa.
+
+Verificación final de los pasos 18–22: **371 pruebas correctas en PostgreSQL**,
+incluidas 29 nuevas. Pasaron las comprobaciones JavaScript de apoyos y voz y las
+23 del protocolo, `manage.py check`, `makemigrations --check --dry-run`,
+`git diff --check` y `pip check`. No se requieren migraciones nuevas.
+
+### Editar y comparar un borrador (paso 23)
+
+En **Adaptar actividades → Propuestas guardadas**, elegir **Editar borrador**.
+La referencia muestra el objetivo de la solicitud, el texto educativo revisado y
+el texto original. La propuesta permite editar objetivo, nivel, apoyos, título,
+instrucciones, ejemplos, consignas, etiquetas, soluciones, pistas y mensajes.
+Los cuatro formatos utilizan formularios; sus ejercicios y elementos conservan
+la estructura y los identificadores actuales. Se pueden añadir o retirar pistas
+hasta un máximo de tres por ejercicio. Las soluciones se seleccionan entre sus
+elementos existentes y se comprueban con el mismo esquema que la generación.
+
+**Guardar borrador** conserva los cambios entre sesiones y no publica una
+actividad. Un cambio invalida la rúbrica anterior y aumenta la revisión. La
+fuente, la instantánea de entrada y la plantilla permanecen conservadas. Si otro
+guardado cambió la revisión, se recibe un conflicto y el formulario mantiene lo
+enviado; abrir **Versión guardada en otra pestaña** permite comparar antes de
+volver a editar. No se reemplaza la revisión oculta para forzar un sobrescrito.
+
+La página anuncia los cambios pendientes y solicita el aviso del navegador al
+abandonarla; ese aviso depende de su soporte y no es autoguardado. La
+previsualización utiliza la última versión guardada. Los errores se muestran
+junto a los controles y en un resumen al que se dirige el foco.
+
+La página HTML está en `/activities/adaptations/drafts/<uuid>/edit/`. El GET de
+`/activities/adaptations/<uuid>/` conserva el estado JSON; su POST acepta
+exactamente `revision` entero positivo, `content` con el esquema canónico y
+`educational_level`. Las dos superficies comprueban permisos, correo verificado,
+cuenta activa, fuente accesible, CSRF y estado draft. No se editan publicaciones.
+La API rechaza campos adicionales y claves JSON duplicadas.
+
+Verificación del paso 23: **386 pruebas completas correctas en PostgreSQL**, con
+15 nuevas. Incluyen dos guardados HTTP simultáneos, rollback, los cuatro
+formatos, rúbrica, sesiones, permisos y CSRF. Pasó también
+`node adaptations/tests/editor.test.cjs`, además de Django, sincronización de
+migraciones y formato del diff. En navegador se verificaron comparación,
+actualización de etiquetas de solución, edición y guardado de revisión 1 a 2.
+No se requieren migraciones nuevas. La auditoría completa de accesibilidad
+permanece pendiente del paso 32.
+
+### Publicar una copia revisada (paso 24)
+
+Desde el editor, abrir **Preparar portada, destinatarios y publicación**. Subir
+una portada PNG, JPEG o WebP de hasta 8 MiB, seleccionar estudiantes habilitados
+y verificados y pulsar **Guardar preparación**. El servidor recodifica la imagen,
+crea una copia inactiva y conserva portada y destinatarios como parte de la
+revisión del borrador. Cambiarlos invalida la rúbrica anterior.
+
+Revisar la portada y la lista que muestra la página, probar la actividad en otra
+pestaña y confirmar claridad, pertinencia, distractores y apoyos. **Confirmar
+revisión y publicar esta copia** valida esa revisión bajo bloqueo. Reenviar la
+misma publicación devuelve la misma actividad. Una publicación concurrente no
+produce otra copia y un fallo revierte la activación y limpia archivos nuevos.
+
+La exportación se copia únicamente del registro controlado de plantillas; no se
+ejecuta ni se copia código del original aportado. El paquete publicado no incluye
+los JSON con soluciones. La portada de preparación se conserva en almacenamiento
+privado con nombre interno y SHA-256; la copia instalada utiliza el almacenamiento
+privado de actividades existente. Las transacciones de archivos son duraderas y
+rechazan una transacción externa. La migración
+`adaptations.0005_publication_settings` está aplicada en el entorno local.
+
+La ruta antigua de `activities:play` aplica el mismo servicio de publicación
+cuando recibe una revisión y rúbrica completas; un POST sin ellas no lo elude.
+Al abrir una copia como docente se redirige a la previsualización sin registro.
+Las nuevas instalaciones bajo `godotactividades/` están ignoradas por Git; la
+exportación que ya estaba versionada se conserva.
+
+### Ejecutar, reanudar y finalizar (pasos 25 y 26)
+
+El estudiante asignado abre la copia publicada desde sus actividades. HTML y
+Godot utilizan el mismo evaluador del servidor y la misma ejecución. El primer
+envío válido o la solicitud de una pista inicia o reanuda mediante POST; abrir la
+página por GET no crea una ejecución. La pestaña conserva en `sessionStorage`
+solamente la clave de inicio por estudiante y actividad. No guarda selecciones.
+
+Las respuestas y las pistas llevan UUID de evento. El servidor fija la identidad,
+comprueba asignación y revisión, calcula la corrección y guarda solo unidad,
+resultado o índice de pista, secuencia y recepción técnica. Reenviar un evento
+devuelve su resultado original; no duplica contadores. En una respuesta HTML
+con varios elementos se conservan los UUID del lote hasta recibirlo completo,
+para poder reenviarlo si se pierde una respuesta. Las selecciones permanecen
+solo en memoria transitoria y se descartan en el servidor tras evaluarlas.
+
+**Finalizar actividad** cierra bajo el mismo bloqueo que los eventos y prepara
+una única solicitud de informe en la misma transacción. No espera a Gemini y
+funciona con el proveedor deshabilitado o caído. La pantalla distingue resolución
+completa y unidades pendientes; **Volver a practicar** crea una nueva clave de
+inicio y otra ejecución. Cerrar la pestaña no finaliza. Finalizar o reanudar no
+renueva la caducidad.
+
+Si el propietario ya no tiene facultades docentes verificadas, se conserva el
+cierre sin preparar un informe para un destinatario no autorizado. Se comprobó
+también la revocación confirmada desde otra conexión al reservar la solicitud;
+en ese caso no quedan un informe o solicitud parciales. Un fallo de integridad
+con destinatario todavía autorizado revierte cierre y solicitud juntos.
+
+Las rutas JSON estudiantiles son `content/` (GET), `runs/`, `attempt/`, `hint/`
+y `runs/<uuid>/finish/` bajo `/activities/<uuid>/`. Usan sesión, CSRF y `no-store`.
+No admiten estudiante, resultado o contadores declarados por el cliente. Las
+actividades sin contrato conservan su ejecución habitual y no inventan métricas.
+
+### Métricas e informes en segundo plano (pasos 27 y 28)
+
+Las métricas del servidor distinguen unidades previstas y respondidas, aciertos
+en primer intento, unidades resueltas, intentos correctos/incorrectos y pistas.
+Cada porcentaje incluye numerador y denominador; no responder no cuenta como
+respuesta errónea y pedir una pista no acredita comprensión. No se calcula
+tiempo activo, velocidad ni atención.
+
+La instantánea incluye la referencia y hasta 19 ejecuciones previas autorizadas
+del mismo estudiante, de un máximo de 10 actividades, finalizadas antes del corte
+y vigentes. Señala límites por permiso, caducidad y tamaño. La caducidad del
+informe se acorta a la evidencia más antigua. La proyección enviada al proveedor
+usa referencias locales `r1`, `a1` y variantes locales de contenido, objetivos,
+formatos, apoyos y métricas. Excluye identificadores de cuentas, UUID y fechas
+exactas. Si supera 30.000 caracteres, agrupa por actividad y señala el recorte.
+Esta proyección no demuestra anonimización automática de textos educativos.
+
+`aprendo.learning-analysis.v1` valida resumen de hasta 1.500 caracteres, hasta
+10 observaciones y 5 sugerencias, entradas de hasta 600 caracteres, referencias
+existentes y salida de hasta 64 KiB. Rechaza campos extra, código/enlaces y
+patrones de correo o UUID. Una sola ejecución incorpora una limitación explícita
+de falta de evolución longitudinal. Sin respuestas en la ejecución de referencia,
+el informe queda en **Sin resultados suficientes**, sin llamada al proveedor.
+
+Ejecutar el trabajador dentro de la misma aplicación Django:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py process_learning_analyses --once --limit 10
+.\.venv\Scripts\python.exe manage.py process_learning_analyses
+```
+
+El primer comando consulta un lote acotado; el segundo consulta periódicamente
+según `LEARNING_ANALYSIS_POLL_SECONDS`. `--simulated` usa el doble de prueba con
+datos ficticios solo si `ADAPTATION_ALLOW_SIMULATED_PROVIDER=True`. No habilita
+Gemini real. La generación deshabilitada mantiene los informes pendientes y no
+consume cuota. El trabajador comparte reservas y cuotas con la adaptación,
+realiza la llamada fuera de transacciones y rechaza envolturas atómicas externas.
+
+El prompt `learning-analysis-v1` exige evidencias y cautela sobre comparabilidad,
+sin diagnósticos, decisiones de nivel ni cambios automáticos. Reutiliza el cliente
+con timeout, un intento y herramientas deshabilitadas. Una respuesta tardía, una
+revisión anterior, evidencia vencida o permisos perdidos no producen una narrativa
+utilizable. Un resultado desconocido requiere un reintento explícito del docente;
+no se relanza automáticamente una llamada iniciada.
+
+### Historial e informes docentes (paso 29)
+
+Desde el inicio docente, **Revisar resultados** abre `/activities/results/`.
+Las ejecuciones y los informes se paginan por separado, de 25 en 25.
+Seleccionar un estudiante abre `/activities/results/students/<id>/`, limitado a
+actividades con asignación, autorización y retención vigentes. El administrador
+conserva sus facultades; estudiantes y docentes ajenos no acceden a estos datos.
+
+El informe `/activities/results/analyses/<uuid>/` separa las métricas calculadas
+por el servidor de la interpretación de IA. Muestra referencias a evidencias,
+objetivos, formatos, variantes y apoyos, límites del historial y caducidad.
+La propuesta permanece **Pendiente de revisión** hasta que un docente autorizado
+confirma su revisión. Esa confirmación no cambia actividades, resultados o permisos.
+
+Un error o resultado desconocido permite solicitar otro análisis, con aviso de
+posible consumo adicional. El POST reserva una nueva revisión y solicitud;
+el trabajador la procesará con las mismas cuotas. No llama al proveedor durante
+la petición web ni renueva el corte, la evidencia o la caducidad. Los formularios
+requieren sesión, correo verificado, autorización vigente, revisión y CSRF.
+Los reenvíos con la misma clave no duplican solicitudes; formularios antiguos
+en conflicto responden 409 y las respuestas tardías no sustituyen una revisión nueva.
+
+Verificación final del paso 29 (7 de diciembre de 2026): **455 pruebas completas
+correctas en PostgreSQL**, incluidas 19 nuevas. `manage.py check`,
+`makemigrations --check --dry-run` y `git diff --check` sin errores. En navegador
+se comprobó el enlace desde inicio y el historial sin registros de la cuenta
+docente ficticia; los informes con evidencia, revisión y reintentos se verificaron
+mediante las pruebas HTTP y de concurrencia. La revisión completa de accesibilidad
+sigue para el paso 32. No se añadieron migraciones ni se hicieron commits.
+
+### Limpieza de retención (paso 30)
+
+```powershell
+.\.venv\Scripts\python.exe manage.py purge_learning_data --dry-run
+.\.venv\Scripts\python.exe manage.py purge_learning_data --batch-size 200
+```
+
+El primer comando solo cuenta. El segundo borra informes vencidos o dependientes
+de evidencia vencida y después ejecuciones, eventos, claves de inicio y solicitudes
+asociadas. No borra actividades, fuentes ni cuentas. Los lotes son transaccionales
+y las limpiezas se excluyen entre procesos PostgreSQL. Una respuesta del proveedor
+que llegue después del borrado se descarta sin recuperar los datos.
+
+`process_learning_analyses` limpia al iniciar y cada hora, también entre solicitudes
+de un lote largo. La salida registra fecha y conteos, sin identidades o contenido.
+El responsable del despliegue debe mantener el trabajador bajo un supervisor o
+programar el comando horario y vigilar la última limpieza y los errores. Este
+incremento no instala un servicio ni demuestra supervisión productiva. El recorrido
+y las alertas recomendadas están en [`learning/README.md`](learning/README.md).
+
+### Integración y accesibilidad (pasos 31–33)
+
+Inicio, materiales, catálogo y resultados tienen accesos docentes conectados.
+El catálogo señala qué actividades admiten registro y enlaza sus resultados con
+un filtro de actividad autorizado en el servidor. Los paquetes habituales sin
+instrumentación indican que no son compatibles y no muestran métricas inventadas.
+El módulo general de progreso estudiantil permanece deshabilitado.
+
+Se revisaron teclado, nombres y agrupaciones del editor, los cuatro formatos HTML,
+historial e informe; anchuras emuladas de 320 y 390 píxeles y contraste muestreado.
+Godot se comprobó por separado con una respuesta por teclado. No se acredita
+lector de pantalla real, zoom al 200 %, móviles físicos o WCAG integral. Ver
+[procedimiento y resultados](docs/validacion-spec04.md). Los informes de prueba
+usaron el simulador; no se llamó al proveedor en este incremento. Las fixtures
+temporales fueron retiradas. La configuración real local sigue limitada a pruebas
+adultas con contenido ficticio.
+
+Se verificó una copia técnica ficticia desde el navegador: pista, dos respuestas
+HTML, otra respuesta en Godot con teclado y cierre de 2 de 2 unidades. La base
+conservó exactamente cuatro eventos y el trabajador simulado produjo un informe
+pendiente de revisión, con la limitación de una sola ejecución. Se retiraron solo
+las cuentas, sesiones, fuente, portada, copia, archivos, ejecución, eventos,
+informe y solicitud temporales. El servidor de prueba se detuvo.
+
+Las comprobaciones JavaScript incluyen:
+
+```powershell
+node learning/tests/player.test.cjs
+node adaptations/tests/supports.test.cjs
+node adaptations/tests/editor.test.cjs
+```
+
+Verificación de los pasos 24–28: se confirmó una suite completa de **431 pruebas
+correctas en PostgreSQL**, después de corregir una expectativa antigua sobre la
+redirección a la previsualización docente. Tras los últimos ajustes pasaron las
+**4 pruebas sin base de datos del proveedor/esquema narrativo**, las pruebas
+JavaScript anteriores, `manage.py check` y `git diff --check`.
+
+**Pendiente de 24–28 resuelto el 7 de diciembre:** pasaron las **436 pruebas**
+existentes antes del paso 29, incluidas la revocación concurrente del destinatario
+al cerrar y la protección contra transacciones externas del trabajador. Se
+confirmaron las nueve migraciones aplicadas de `adaptations` y `learning`, sin
+desajustes en `makemigrations --check --dry-run`.
+
+Verificación de los pasos 8 a 17: **342 pruebas completas correctas en
+PostgreSQL**, incluidas las anteriores de cuentas, actividades y concurrencia,
+y **23 comprobaciones del protocolo JavaScript**. `manage.py check`,
+`makemigrations --check --dry-run` y `git diff --check` terminaron sin errores.
+La migración `adaptations.0004_gemini_request` está aplicada en el entorno local.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+```
+
 ## Actividades de Godot de la SPEC 03
 
 Los alumnos acceden a **Actividades** desde el menú y ven un grid de las
@@ -29,6 +740,23 @@ incompatibles con el motor Web 4.7.2 disponible. Una actividad técnica exportad
 con el Godot instalado sí se ejecutó e interactuó correctamente en el navegador.
 Las cargas y archivos de esas pruebas se eliminaron. Pasaron 119 pruebas de
 cuentas y actividades en PostgreSQL local el 15 de noviembre de 2026.
+
+El 18 de noviembre de 2026 se integró `spec-03-actividades-de-godot` junto con
+el diseño actualizado del inicio. Se instaló Pillow y se aplicó
+`activities.0001_initial`. Pasaron las 120 pruebas completas en PostgreSQL,
+incluida una regresión para ocultar los enlaces firmados de archivos de Godot
+en los registros de Django. Los registros del proxy y del servidor HTTP de
+producción requieren su propia configuración de ocultación.
+
+Se comprobó la carga y publicación de una copia temporal del paquete técnico,
+asignada a una cuenta ficticia. En el navegador, el estudiante inició sesión,
+abrió el catálogo y ejecutó el contador de Godot: Tab y Enter incrementaron
+el valor de 0 a 1. Se eliminaron esa actividad, sus archivos y las dos cuentas
+temporales. El motor registró `Failed to assign PWA callback` porque el iframe
+aislado impide usar service workers; la interacción funcionó conservando el
+aislamiento. Queda revisar ese mensaje con una exportación compatible del motor.
+Esta comprobación técnica no sustituye la validación pedagógica ni la auditoría
+completa de accesibilidad.
 
 ## Desarrollo de la SPEC 01
 
@@ -100,8 +828,8 @@ La contraseña se usa para las cuentas ficticias nuevas de la siguiente tabla.
 
 | Correo ficticio | Grupo | Destino al iniciar sesión |
 | --- | --- | --- |
-| `estudiante@aprendo.example` | estudiante | Inicio con «Actividades» y «Mi progreso» bajo «Próximamente» |
-| `docente@aprendo.example` | docente | Inicio con «Enviar invitaciones» y módulos docentes bajo «Próximamente» |
+| `estudiante@aprendo.example` | estudiante | Inicio con acceso a «Actividades» asignadas |
+| `docente@aprendo.example` | docente | Inicio con «Enviar invitaciones» y «Gestionar actividades» |
 | `administrador@aprendo.example` | administrador | Acceso habilitado y enlace a gestión de cuentas |
 | `pendiente@aprendo.example` | Sin grupo | Pantalla de espera |
 
@@ -111,10 +839,12 @@ requiere `DEBUG=True`.
 
 Cerrar la sesión del superusuario antes de probar cada cuenta en
 `http://localhost:8000/accounts/login/`. El superusuario llega a Django Admin.
-En el inicio de estudiante, «Actividades» y «Mi progreso» aparecen como texto.
+En el inicio de estudiante, «Actividades» abre su catálogo y «Mi progreso» sigue
+bajo «Próximamente».
 Abrir `/accounts/invitations/` directamente con esa cuenta devuelve HTTP 403.
 Con la cuenta docente, «Enviar invitaciones» abre el formulario y «Gestionar
-actividades» y «Revisar progreso de estudiantes» aparecen bajo «Próximamente».
+actividades» permite subir y publicar paquetes de Godot. «Revisar progreso de
+estudiantes» sigue bajo «Próximamente».
 
 ### Asignar y retirar roles
 
@@ -213,7 +943,7 @@ muestra un error para reintentar. Los enlaces del correo usan el origen `SITE_UR
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py test accounts
+.\.venv\Scripts\python.exe manage.py test
 ```
 
 Las pruebas del manager verifican normalización del correo, hash de contraseña e
@@ -240,7 +970,8 @@ login posterior, roles, cuentas deshabilitadas, cuentas sin grupo, enlace usado 
 vencido, CSRF, límites de solicitudes, origen del enlace y fallos de envío. También
 se prueban las funciones visibles por perfil, los roles educativos incompatibles
 y dos guardados concurrentes de roles desde la administración. La suite completa
-de 108 pruebas pasó con PostgreSQL. Para ejecutar las comprobaciones que usan exclusivamente memoria,
+de cuentas y actividades, con 120 pruebas, pasó con PostgreSQL el 18 de noviembre
+de 2026. Para ejecutar las comprobaciones que usan exclusivamente memoria,
 puede usarse el siguiente comando.
 
 ```powershell
@@ -256,5 +987,41 @@ cuando `DEBUG=False`.
 
 El correo usa consola durante el desarrollo. Las variables SMTP están documentadas
 en `.env.example`. La configuración rechaza TLS y SSL simultáneos.
+
+### Gmail para correo de pruebas
+
+El backend SMTP existente permite usar Gmail para invitaciones, verificación y
+recuperación de contraseña sin incorporar otra API ni cambiar esos flujos.
+En la cuenta remitente, activar la verificación en dos pasos y crear una
+[contraseña de aplicación](https://support.google.com/mail/answer/185833?hl=es)
+para «Aprendo a mi Ritmo — pruebas». La disponibilidad depende del tipo y las
+restricciones de la cuenta. No usar la contraseña habitual ni guardarla en Git.
+
+Completar en `.env` local:
+
+```dotenv
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=tu-cuenta-de-pruebas@gmail.com
+EMAIL_HOST_PASSWORD=CONTRASENA_DE_APLICACION
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+DEFAULT_FROM_EMAIL=tu-cuenta-de-pruebas@gmail.com
+```
+
+Mantener el backend de consola hasta completar las credenciales. Reiniciar Django
+después del cambio. Para enviar únicamente correo no es necesario activar POP
+ni IMAP. La configuración de servidor/puerto está documentada por
+[Google](https://support.google.com/mail/answer/7104828?hl=es).
+El 7 de diciembre de 2026 se verificaron conexión STARTTLS y autenticación real
+con Gmail, sin enviar mensajes, y se activó el backend SMTP en `.env` local.
+La comprobación de Django fue correcta; `.env` continúa excluido de Git.
+Después, con autorización del usuario, Gmail aceptó un mensaje de prueba enviado
+a la misma cuenta remitente. Esto confirma aceptación SMTP de un correo; la
+aparición en la bandeja de entrada queda por confirmar por el destinatario.
+La comprobación local de configuración no demuestra entrega: verificar con un
+mensaje ficticio a una dirección de prueba indicada por el responsable. No enviar
+correos reales ni reutilizar datos de estudiantes durante esa validación.
 
 El informe y los diagramas están excluidos mediante `.gitignore`.
