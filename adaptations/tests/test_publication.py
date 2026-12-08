@@ -16,6 +16,27 @@ from .test_adaptable_packages import PackageFixture
 
 
 class PublicationTests(PackageFixture, AdaptationFixture):
+    def test_audio_personalizado_de_copia_publicada_conserva_hashes_y_permisos(self):
+        from django.core import signing
+        from activities.views import TOKEN_SALT
+        self.prepare()
+        activity = self.publish()
+        token = signing.dumps({"activity": str(activity.pk), "user": self.student.pk}, salt=TOKEN_SALT)
+        url = reverse("activities:asset", kwargs={"token": token, "filename": "index.html"})
+        bridge_url = reverse("activities:asset", kwargs={"token": token, "filename": "__aamr_audio_bridge.js"})
+        response = self.client.get(url)
+        self.assertContains(response, "__aamr_audio_bridge.js")
+        self.assertNotIn("allow-same-origin", response["Content-Security-Policy"])
+        bridge = self.client.get(bridge_url)
+        self.assertEqual(bridge.status_code, 200)
+        self.assertIn(b"aamr:set-volume", b"".join(bridge.streaming_content))
+        package = self.root / "published" / str(activity.pk) / "package"
+        for name, content in self.files.items():
+            self.assertEqual((package / name).read_bytes(), content)
+        activity.students.clear()
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(bridge_url).status_code, 404)
+
     def setUp(self):
         super().setUp()
         self.prepare_registry()

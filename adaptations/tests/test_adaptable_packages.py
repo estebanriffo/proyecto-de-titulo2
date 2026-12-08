@@ -157,10 +157,15 @@ class PreviewTests(PackageFixture, SourceFixture):
         asset = self.client.get(url)
         self.assertEqual(asset.status_code, 200)
         self.assertIn("sandbox allow-scripts", asset.headers["Content-Security-Policy"])
-        b"".join(asset.streaming_content)
+        self.assertContains(asset, "__aamr_audio_bridge.js")
+        bridge_url = url.rsplit("/", 1)[0] + "/__aamr_audio_bridge.js"
+        bridge = self.client.get(bridge_url)
+        self.assertEqual(bridge.status_code, 200)
+        self.assertIn(b"aamr:set-volume", b"".join(bridge.streaming_content))
         self.assertEqual(self.client.get(url.rsplit("/", 1)[0] + "/aprendo/content.json").status_code, 404)
         self.teacher.groups.clear()
         self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(bridge_url).status_code, 404)
         from django.test import Client
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.admin)

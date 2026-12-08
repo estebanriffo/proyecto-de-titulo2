@@ -25,5 +25,5 @@
 {{ packet|json_script:"activity-packet" }}
 <div id="preview-config" data-answer-url="{{ api_url }}" data-hint-url="{{ hint_url }}" {% if is_runtime %}data-runs-url="{{ runs_url }}" data-storage-key="{{ runtime_storage_key }}"{% endif %} hidden></div>
 {% if is_runtime %}<script src="{% static 'learning/player.js' %}" defer></script>{% endif %}
-<script src="{% static 'adaptations/protocol.js' %}" defer></script><script src="{% static 'adaptations/speech.js' %}" defer></script><script src="{% static 'adaptations/preview.js' %}?v=runtime-v1" defer></script>
+<script src="{% static 'adaptations/protocol.js' %}" defer></script><script src="{% static 'adaptations/speech.js' %}?v=preferences-v1" defer></script><script src="{% static 'adaptations/preview.js' %}?v=runtime-v2" defer></script>
 {% endblock %}

@@ -1,6 +1,5 @@
 """Previsualización docente de plantillas; no crea ejecuciones ni resultados."""
 import json
-import mimetypes
 from pathlib import Path
 
 from allauth.account.decorators import verified_email_required
@@ -10,13 +9,14 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from activities.access import can_publish
+from activities.audio import AUDIO_BRIDGE_NAME, package_response
 from .access import visible_sources, visible_adaptations
 from .models import AdaptationSource
 from .services.evaluation import evaluate_answer, public_content
@@ -148,9 +148,10 @@ def asset(request, token, filename):
         user = get_user_model().objects.get(pk=payload["user"], is_active=True)
         if not can_publish(user) or not EmailAddress.objects.filter(user=user, primary=True, verified=True).exists():
             raise Http404
-        path = trusted_file(payload["kind"], payload["version"], filename)
         record, _ = template_record(payload["kind"], payload["version"])
-        response = FileResponse(path.open("rb"), content_type=mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+        path = None if filename == AUDIO_BRIDGE_NAME else trusted_file(payload["kind"], payload["version"], filename)
+        bridge_url = reverse("adaptations:preview_asset", kwargs={"token": token, "filename": AUDIO_BRIDGE_NAME})
+        response = package_response(path, filename=filename, bridge_url=bridge_url)
     except (signing.BadSignature, KeyError, ValueError, ValidationError, OSError, get_user_model().DoesNotExist):
         raise Http404 from None
     entry_url = request.build_absolute_uri(reverse("adaptations:preview_asset", kwargs={"token": token, "filename": record["entrypoint"]}))

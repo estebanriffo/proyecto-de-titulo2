@@ -1,4 +1,3 @@
-import mimetypes
 from pathlib import Path, PurePosixPath
 from zipfile import BadZipFile
 
@@ -20,6 +19,7 @@ from .access import can_publish, is_student, visible_activities, with_recording_
 from .forms import ActivityReviewForm, ActivityUploadForm
 from .models import Activity
 from .packages import ALLOWED_EXTENSIONS, publish_activity
+from .audio import AUDIO_BRIDGE_NAME, package_response
 
 TOKEN_SALT = "activities.web-package"
 
@@ -144,7 +144,7 @@ def asset(request, token, filename):
         adaptation = ActivityAdaptation.objects.filter(activity=activity).first()
         if adaptation:
             record, _ = template_record(adaptation.activity_type, adaptation.template_version)
-            if filename not in record["files"]:
+            if filename != AUDIO_BRIDGE_NAME and filename not in record["files"]:
                 raise Http404
     except (signing.BadSignature, KeyError, ValueError, ValidationError, get_user_model().DoesNotExist):
         raise Http404 from None
@@ -155,9 +155,9 @@ def asset(request, token, filename):
         or (path.suffix.lower() == ".html" and PurePosixPath(filename) != PurePosixPath(activity.entrypoint))
     ):
         raise Http404
+    bridge_url = reverse("activities:asset", kwargs={"token": token, "filename": AUDIO_BRIDGE_NAME})
     try:
-        content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        response = FileResponse(path.open("rb"), content_type=content_type)
+        response = package_response(path, filename=filename, bridge_url=bridge_url)
     except (OSError, ValueError):
         raise Http404 from None
     package_url = request.build_absolute_uri(reverse("activities:asset", kwargs={"token": token, "filename": activity.entrypoint}))
@@ -168,7 +168,7 @@ def asset(request, token, filename):
     response["X-Frame-Options"] = "SAMEORIGIN"
     response["Content-Security-Policy"] = (
         "sandbox allow-scripts allow-pointer-lock; default-src 'none'; "
-        f"script-src {package_source} 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; "
+        f"script-src {package_source} {request.build_absolute_uri(bridge_url)} 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; "
         f"connect-src {package_source}; img-src {package_source} data: blob:; "
         "style-src 'unsafe-inline'; worker-src blob:; media-src blob:; "
         "base-uri 'none'; form-action 'none'; frame-ancestors 'self'"

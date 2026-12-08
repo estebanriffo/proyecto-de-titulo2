@@ -711,6 +711,64 @@ La migración `adaptations.0004_gemini_request` está aplicada en el entorno loc
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 ```
 
+## Personalización de la SPEC 05
+
+El botón **Configuración** del encabezado y los accesos **Accesibilidad** abren
+un panel con fuentes, tamaño de texto de 50 a 300 %, paletas y colores para encabezado, cuerpo
+y pie de página. Incluye OpenDyslexic como fuente local y una opción para
+restablecer los valores. Las preferencias se conservan en la misma pestaña al
+navegar y recargar durante la sesión.
+
+Las bocinas de los bloques de texto permiten iniciar y detener la lectura con
+las voces disponibles en el navegador, priorizando español. Los datos de cuenta,
+correo, roles, sesión y etiquetas «Próximamente» quedan excluidos de las bocinas.
+El panel separa
+el volumen de lectura del volumen de actividades y multimedia. El audio de
+Godot se regula mediante un puente aislado que recibe el volumen de la página.
+La lectura abarca el texto HTML. Los textos dibujados dentro del Canvas de una
+actividad requieren soporte de esa actividad.
+
+Las fuentes incluidas conservan su atribución y licencia en
+`accounts/static/accounts/fonts/LICENSE-OpenDyslexic.txt`. Pasaron 120 pruebas
+de cuentas y actividades en PostgreSQL local el 18 de noviembre de 2026.
+
+### Integración de la SPEC 05 en la rama de la SPEC 04
+
+El 7 de diciembre de 2026 se integró la personalización de la rama
+`spec-05-funciones-de-personalizacion` en
+`codex/spec-04-adaptacion-de-actividades-con-gemini`. Se conservaron la adaptación,
+el editor, la publicación revisada, los resultados y los informes de la SPEC 04.
+
+El volumen de actividad se aplica tanto al reproductor habitual como al iframe
+de las plantillas adaptables. El servidor añade únicamente el puente de audio
+controlado al HTML servido, después de verificar permisos y los archivos de la
+plantilla; no cambia los archivos guardados ni sus hashes. La ruta del puente
+requiere el mismo enlace firmado y autorización vigente. No se habilita
+`allow-same-origin` ni se aceptan archivos arbitrarios fuera del registro.
+
+La lectura de consigna de la SPEC 04 consulta el volumen de voz del panel común,
+incluido el silencio en cero. Se ajustaron los avisos y el material de comparación
+para conservar colores legibles al elegir la paleta oscura. Esto no sustituye
+las validaciones completas de accesibilidad todavía pendientes.
+
+Pasaron 474 pruebas completas en PostgreSQL sobre la integración final, además
+de 52 pruebas enfocadas y las comprobaciones JavaScript de audio,
+voz/apoyos, editor y ejecución y, en navegador, apertura con teclado, cierre con
+Escape y retorno del foco, paleta oscura, silencio, restablecimiento y carga de
+Godot con el puente incluido y sin errores de consola. La sincronización de
+modelos no requiere migraciones nuevas. No se enviaron correos ni solicitudes
+a Gemini durante esta comprobación del merge.
+
+La prueba adicional comprobó OpenDyslexic cargada, texto al 200 % (32 píxeles en
+la raíz), paleta oscura, guardado del editor con revisión 1 a 2 y persistencia al
+abrir la previsualización. A 390 píxeles no hubo desbordamiento horizontal,
+controles del editor recortados o sin etiqueta. La lectura de consigna respetó
+el volumen cero después de actualizar las versiones de los recursos de
+personalización, voz y controlador para evitar combinaciones antiguas en caché.
+Se retiró la fixture ficticia temporal. Pasaron las 23 comprobaciones del
+protocolo y `pip check`. La ampliación del texto de la app no equivale a comprobar
+el zoom del navegador ni cierra los pendientes de lector de pantalla y dispositivos físicos.
+
 ## Actividades de Godot de la SPEC 03
 
 Los alumnos acceden a **Actividades** desde el menú y ven un grid de las

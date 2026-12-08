@@ -1,5 +1,14 @@
 # Validación de la SPEC 04 — 7 de diciembre de 2026
 
+Actualización al integrar la SPEC 05: se comprobó el editor con OpenDyslexic
+cargada, texto al 200 % mediante el panel (raíz de 32 píxeles), paleta oscura,
+guardado de revisión 1 a 2 y persistencia al pasar a la previsualización. En
+anchura emulada de 390 píxeles el documento midió 375, sin controles del editor
+fuera del ancho visible o sin etiqueta. La lectura de consigna respeta volumen
+cero con las versiones actualizadas de los recursos JavaScript. La ampliación
+de texto no verifica el zoom del navegador. Se conservan los límites de lectores
+de pantalla, usabilidad, Canvas y dispositivos físicos descritos abajo.
+
 La implementación funcional y la documentación llegan hasta el paso 33. La
 revisión del paso 32 es parcial: falta una sesión con lector de pantalla real,
 ampliación confirmada y dispositivos físicos. La SPEC conserva el estado

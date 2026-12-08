@@ -19,6 +19,16 @@ assert.equal(cancellations, 3);
 spoken[0].onerror();
 assert.match(announcement, /continuar con el texto/);
 assert.equal(AprendoSpeech(null, null, () => {}).read('texto'), false);
+let selectedVolume = 0;
+const sharedVoice = AprendoSpeech(synth, Utterance, text => { announcement = text; }, () => selectedVolume);
+const beforeMuted = spoken.length;
+assert.equal(sharedVoice.read('Consigna silenciada'), false);
+assert.equal(spoken.length, beforeMuted, 'El volumen cero también silencia la voz de la SPEC 04');
+assert.match(announcement, /volumen de lectura está en cero/);
+selectedVolume = 0.35;
+assert.equal(sharedVoice.read('Consigna con volumen'), true);
+assert.equal(spoken.at(-1).volume, 0.35, 'El volumen vigente se consulta al iniciar cada lectura');
+sharedVoice.stop();
 
 const element = extra => ({hidden: false, dataset: {}, textContent: '', listeners: {}, attributes: {},
   addEventListener(name, callback) { this.listeners[name] = callback; },

@@ -79,7 +79,8 @@
   const read = document.getElementById('read-instruction');
   if (read) {
     const voiceStatus = document.getElementById('voice-status');
-    const speech = AprendoSpeech(window.speechSynthesis, window.SpeechSynthesisUtterance, text => { voiceStatus.textContent = text; });
+    const speech = AprendoSpeech(window.speechSynthesis, window.SpeechSynthesisUtterance,
+      text => { voiceStatus.textContent = text; }, () => window.AprendoPersonalization?.voiceVolume() ?? 1);
     read.addEventListener('click', () => speech.read(packet.item.prompt));
     document.getElementById('stop-reading').addEventListener('click', () => { speech.stop(); voiceStatus.textContent = 'Lectura detenida.'; });
     window.addEventListener('pagehide', speech.stop);
