@@ -170,7 +170,9 @@ class ActivityTests(TestCase):
             {field: [error.code for error in errors] for field, errors in form.errors.as_data().items()},
             {"suitability": ["required"], "distractions": ["required"]},
         )
-        self.assertContains(response, form.errors["suitability"][0], count=2)
+        self.assertContains(response, form.errors["suitability"][0])
+        self.assertContains(response, 'id="id_suitability_error"')
+        self.assertContains(response, 'href="#id_suitability"')
         self.activity.refresh_from_db()
         self.assertFalse(self.activity.is_active)
 

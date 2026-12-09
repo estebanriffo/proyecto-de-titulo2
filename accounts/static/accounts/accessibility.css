@@ -1,0 +1,123 @@
+/* SPEC 06: reglas compartidas; se cargan después de los estilos de cada módulo. */
+:root { --a11y-ink: #17334c; }
+[hidden] { display: none !important; }
+html { scroll-padding-block: 1rem; }
+body { min-width: 0; }
+header, main, footer, nav, section, aside, form, fieldset { min-width: 0; }
+body > header, body > footer { overflow-wrap: anywhere; }
+p, li, dd, blockquote, .source-text { max-inline-size: 80ch; }
+p, li, dd { text-align: start; }
+a { text-decoration-thickness: .1em; text-underline-offset: .2em; }
+main a:not(.action-link), .site-footer a { text-decoration-line: underline; }
+a[aria-current], .exercise-link[aria-current] { font-weight: 750; text-decoration: underline; }
+button, input, select, textarea { font: inherit; max-width: 100%; }
+button, .action-link, summary { min-width: 44px; min-height: 44px; }
+button { white-space: normal; overflow-wrap: anywhere; }
+main select, main textarea { border: 2px solid #516879; border-radius: .3rem; padding: .6rem; }
+main textarea { width: 100%; resize: vertical; }
+input[type="checkbox"], input[type="radio"] { display: inline-block; width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+label:has(input[type="checkbox"]), label:has(input[type="radio"]) { min-height: 44px; padding-block: .5rem; cursor: pointer; }
+fieldset { min-inline-size: 0; max-width: 100%; }
+legend { max-width: 100%; font-weight: 700; }
+summary { cursor: pointer; padding: .5rem; }
+img, svg, video { max-width: 100%; }
+img { height: auto; }
+:focus-visible, html[data-personalized] :focus-visible {
+    outline: 3px solid #000 !important; outline-offset: 3px;
+    box-shadow: 0 0 0 6px #fff !important;
+}
+.skip-link, .home-page .skip-link { z-index: 100; position: fixed; top: 0; left: .5rem; transform: translateY(-160%); max-width: calc(100% - 1rem); }
+.skip-link:focus { transform: none; top: .5rem; padding: .75rem; color: #000; background: #fff; }
+.site-footer { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between; padding: 1.5rem; border-top: 1px solid #516879; }
+.site-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.site-footer nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.error-summary { border: 3px solid #9a1f26; background: #fff; color: #17334c; padding: 1rem; margin-block: 1rem; }
+html[data-personalized] .error-summary a, html[data-personalized] .error-summary .errorlist { color: #17334c; }
+.error-summary h2 { font-size: 1.2rem; margin-block-start: 0; }
+.error-summary li { margin-block: .5rem; }
+.optional-field, .form-instructions { display: block; font-size: .9rem; }
+.password-toggle { display: block; margin-block: .5rem; background: #164f89; color: #fff; }
+.speech-feedback { position: static; transform: none; width: auto; max-width: 80ch; margin: 1rem; pointer-events: auto; }
+.no-script { padding: 1rem; color: #17334c; background: #fff; }
+.settings-panel input[type="checkbox"] { width: 1.25rem; }
+.settings-panel #stop-all-reading { width: 100%; margin-block-end: 1rem; }
+.form-field fieldset { max-height: none; }
+.activity-player[hidden] { display: none; }
+.activity-controls { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
+html[data-reading-spacing="true"] body { line-height: 1.8; letter-spacing: .12em; word-spacing: .16em; }
+html[data-reading-spacing="true"] p { margin-block-end: 2em; }
+html[data-reading-spacing="true"] h1, html[data-reading-spacing="true"] h2, html[data-reading-spacing="true"] h3 { line-height: 1.5; letter-spacing: .12em; }
+html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, html[data-reduce-motion="true"] *::after {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+html[data-high-contrast="true"] .welcome, html[data-high-contrast="true"] .function-card,
+html[data-high-contrast="true"] .activity-card, html[data-high-contrast="true"] .activity-upload,
+html[data-high-contrast="true"] .empty-activities, html[data-high-contrast="true"] .source-comparison,
+html[data-high-contrast="true"] .role-conflict { background: #000; color: #fff; border: 2px solid #fff; }
+html[data-high-contrast="true"] main p, html[data-high-contrast="true"] main .helptext,
+html[data-high-contrast="true"] main .availability { color: inherit; background: transparent; }
+html[data-high-contrast="true"] main button, html[data-high-contrast="true"] .action-link { background: #fff; color: #000; border: 2px solid #000; }
+html[data-high-contrast="true"] .error-summary { background: #fff; color: #000; }
+html[data-high-contrast="true"] .main-nav > a:hover { background: #222; }
+@media (forced-colors: active) {
+    :focus-visible, html[data-personalized] :focus-visible { outline: 3px solid Highlight !important; box-shadow: none !important; }
+    button, .action-link { border: 2px solid ButtonText; }
+}
+@media (max-width: 50rem) {
+    .header-bar { flex-wrap: wrap; }
+    .editor-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 32rem) {
+    header, main { padding: 1rem; }
+    .home-page header { padding-inline: 1rem; }
+    .home-page main { width: calc(100% - 2rem); }
+    .welcome, .function-card, .activity-card-body, .empty-activities { padding: 1rem; }
+    .main-nav { grid-template-columns: minmax(0, 1fr); }
+    .site-footer { flex-direction: column; align-items: flex-start; }
+}
+
+html[data-personalized] .activity-upload .errorlist { color: inherit; }
+html[data-personalized] .function-card .helptext { color: inherit; }
+
+/* La sección activa debe conservar contraste también con fondos personalizados. */
+html[data-personalized] body > header .main-nav > a,
+html[data-personalized] body > header .main-nav > button { color: var(--personal-header-text); }
+html[data-personalized] body > header .main-nav > a:hover { color: var(--personal-header-text); background: transparent; text-decoration: underline; }
+
+html[data-reading-spacing="true"] p { margin-block-end: 3em; }
+html[data-high-contrast="true"] .mode-switch [aria-pressed="true"] { outline: 3px solid #fff; }
+html[data-simple-presentation="true"] .welcome,
+html[data-simple-presentation="true"] .function-card,
+html[data-simple-presentation="true"] .activity-card,
+html[data-simple-presentation="true"] .activity-upload,
+html[data-simple-presentation="true"] .empty-activities,
+html[data-simple-presentation="true"] .source-comparison,
+html[data-simple-presentation="true"] .role-conflict {
+    background: var(--personal-body); color: var(--personal-body-text); border: 2px solid currentColor;
+}
+html[data-simple-presentation="true"] .welcome p,
+html[data-simple-presentation="true"] .function-card p,
+html[data-simple-presentation="true"] .activity-card p,
+html[data-simple-presentation="true"] .activity-upload .helptext { color: inherit; }
+
+.settings-panel .settings-done { width: 100%; margin-block: 1rem; }
+
+.session-notice { margin-block: 1rem; padding: 1rem; border: 3px solid currentColor; }
+.session-notice p { margin-block: .5rem; }
+
+/* Objetivos de teclado/puntero incluso con fuente reducida y etiquetas con voz. */
+nav a, .back-link, .exercise-link, main > a, .activity-card-body > a {
+    display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+}
+main label:has(input[type="checkbox"]), main label:has(input[type="radio"]) { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
+.skip-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+html[data-personalized] .main-nav > a, html[data-personalized] .main-nav > button { min-height: max(44px, 4.25rem); }
+
+main li > a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+
+/* El tamaño de letra no debe reducir las áreas operables por debajo de 44 px. */
+header .brand, header > a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+main input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), main select, main textarea { min-height: 44px; }
+main label:has(input[type="checkbox"]), main label:has(input[type="radio"]) { min-width: 44px; }
+main ul, main ol { padding-inline-start: min(2rem, 32px); }

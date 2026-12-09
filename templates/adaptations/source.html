@@ -6,7 +6,7 @@
 {% if source.kind == 'godot_zip' %}<p><a href="{% url 'adaptations:source_preview' source.pk %}">Probar actividad original</a></p>{% endif %}
 {% for warning in source.normalized_content.warnings %}<p role="note">{{ warning }}</p>{% endfor %}
 <p>Se enviarán únicamente el contenido educativo revisado, el objetivo, el nivel, el formato y los apoyos indicados abajo. Retira nombres, correos y datos personales antes de generar.</p>
-<form method="post" id="generation-form" data-generate-url="{% url 'adaptations:generate' %}" data-source-id="{{ source.pk }}">{% csrf_token %}{{ form.as_p }}<button type="submit" name="action" value="review">Revisar configuración</button>
+<form method="post" id="generation-form" data-generate-url="{% url 'adaptations:generate' %}" data-source-id="{{ source.pk }}">{% csrf_token %}{% include "shared/form_fields.html" with form=form %}<button type="submit" name="action" value="review">Revisar configuración</button>
 <button type="submit" name="action" value="generate">Generar adaptación</button>
 {% if allow_simulated %}<button type="submit" name="action" value="simulate">Generar prueba simulada con contenido ficticio</button><p>La prueba simulada usa ejemplos fijos; permite comprobar el flujo y no adapta el contenido del Word.</p>{% endif %}
 </form>

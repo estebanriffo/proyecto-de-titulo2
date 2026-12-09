@@ -138,6 +138,9 @@ class AccessTests(TestCase):
         url = reverse("admin:accounts_user_change", args=[target.pk])
         response = self.client.get(url)
         self.assertContains(response, 'name="groups"')
+        self.assertContains(response, 'id="id_groups_helptext"')
+        self.assertContains(response, 'aria-describedby="id_groups_helptext"')
+        self.assertContains(response, "<legend>")
         self.assertNotContains(response, 'name="is_superuser"')
         self.assertNotContains(response, 'name="is_staff"')
         response = self.client.post(

@@ -719,9 +719,11 @@ y pie de página. Incluye OpenDyslexic como fuente local y una opción para
 restablecer los valores. Las preferencias se conservan en la misma pestaña al
 navegar y recargar durante la sesión.
 
-Las bocinas de los bloques de texto permiten iniciar y detener la lectura con
-las voces disponibles en el navegador, priorizando español. Los datos de cuenta,
-correo, roles, sesión y etiquetas «Próximamente» quedan excluidos de las bocinas.
+El botón de sonido lateral activa la selección de texto: pulsa un bloque para
+escucharlo o elígelo en la lista con teclado y activa Escuchar texto. El botón
+Detener lectura cancela la voz; Escape o Terminar selección cierran el selector
+y devuelven el foco al botón lateral. Se priorizan voces españolas del navegador.
+Los datos de cuenta, correo, roles, sesión y «Próximamente» quedan excluidos.
 El panel separa
 el volumen de lectura del volumen de actividades y multimedia. El audio de
 Godot se regula mediante un puente aislado que recibe el volumen de la página.
@@ -1083,3 +1085,27 @@ mensaje ficticio a una dirección de prueba indicada por el responsable. No envi
 correos reales ni reutilizar datos de estudiantes durante esa validación.
 
 El informe y los diagramas están excluidos mediante `.gitignore`.
+
+## SPEC 06: interfaz y requisitos SENADIS
+
+La rama añade navegación y ayuda coherentes, mapa por permisos, formularios con resumen de errores, controles de lectura/contraste/movimiento y ejecución de Godot a petición. Ver [alcance](specs/06-interfaz-requisitos-senadis.md) y [matriz de la guía y validación](docs/validacion-spec06-senadis.md). La matriz incluye pendientes; no acredita conformidad integral.
+
+
+### Cambio del lector en SPEC 06 · 9 de diciembre de 2026
+
+La lectura global ya no agrega controles a títulos y párrafos. La entrada lateral
+reserva espacio para evitar cubrir el contenido; los controles de selección
+aparecen solo a petición. Los valores de campos y contraseñas no se leen.
+La selección no cambia los roles, encabezados ni el orden de tabulación de los
+bloques. En modo selección, pulsar un enlace dentro de un párrafo lee ese bloque;
+terminar la selección recupera su navegación normal.
+
+Regresión DOM reproducible con voz simulada, sin dependencias adicionales:
+
+```powershell
+.venv-senadis/Scripts/python.exe accounts/tests/serve_speech_selector.py
+```
+
+Abrir http://127.0.0.1:8001/ en un navegador y pulsar Ejecutar pruebas. El servidor
+solo expone el fixture y sus dos recursos; detenerlo al finalizar. Esta prueba
+no verifica la pronunciación real ni sustituye un lector de pantalla.

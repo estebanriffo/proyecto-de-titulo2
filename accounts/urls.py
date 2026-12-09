@@ -5,6 +5,7 @@ from . import views
 app_name = "accounts"
 
 urlpatterns = [
+    path("session/status/", views.form_session_status, name="form_session_status"),
     path("", views.entry, name="entry"),
     path("home/", views.authorized, name="authorized"),
     path("pending/", views.pending, name="pending"),

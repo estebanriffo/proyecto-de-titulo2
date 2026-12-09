@@ -16,7 +16,7 @@
     if (godotButton) godotButton.setAttribute('aria-pressed', String(engine));
     if (engine && !iframe.src) iframe.src = iframe.dataset.src + '#nonce=' + nonce;
   };
-  htmlButton.addEventListener('click', () => show(false));
+  htmlButton.addEventListener('click', () => { show(false); if (iframe) iframe.removeAttribute('src'); });
   if (godotButton) godotButton.addEventListener('click', () => show(true));
   const send = (command, payload) => iframe.contentWindow.postMessage({protocol: 'aprendo.v1', nonce, command, payload}, '*');
   let busy = false;
@@ -84,6 +84,7 @@
     read.addEventListener('click', () => speech.read(packet.item.prompt));
     document.getElementById('stop-reading').addEventListener('click', () => { speech.stop(); voiceStatus.textContent = 'Lectura detenida.'; });
     window.addEventListener('pagehide', speech.stop);
+    window.addEventListener('aprendo:stop-speech', speech.stop);
   }
   window.addEventListener('message', async event => {
     if (!iframe || !AprendoProtocol.validMessage(event, iframe.contentWindow, nonce)) return;

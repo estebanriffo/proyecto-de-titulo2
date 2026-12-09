@@ -11,7 +11,7 @@
     {% endif %}
     <form method="post">
         {% csrf_token %}
-        {{ form.non_field_errors }}
+        {% include "shared/form_errors.html" %}
         {{ form.email.as_field_group }}
         <button type="submit">Enviar o reenviar invitación</button>
     </form>

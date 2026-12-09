@@ -1,0 +1,88 @@
+{
+  "fecha": "2026-12-09",
+  "navegador": "Chromium integrado de ChatGPT",
+  "axe_core": "4.14.1",
+  "html_validate": "11.27.0",
+  "paletas": {
+    "docente": {
+      "rutas": 18,
+      "ejecuciones": 108,
+      "ejecuciones_con_infracciones": 0,
+      "redirecciones_inesperadas": 0,
+      "objetivos_menores_44px": 0,
+      "contrastes_calculados": 60,
+      "contrastes_no_resueltos": 0,
+      "otras_revisiones_incompletas": {}
+    },
+    "estudiante": {
+      "rutas": 5,
+      "ejecuciones": 30,
+      "ejecuciones_con_infracciones": 0,
+      "redirecciones_inesperadas": 0,
+      "objetivos_menores_44px": 0,
+      "contrastes_calculados": 6,
+      "contrastes_no_resueltos": 0,
+      "otras_revisiones_incompletas": {}
+    },
+    "administrador": {
+      "rutas": 6,
+      "ejecuciones": 36,
+      "ejecuciones_con_infracciones": 0,
+      "redirecciones_inesperadas": 0,
+      "objetivos_menores_44px": 0,
+      "contrastes_calculados": 36,
+      "contrastes_no_resueltos": 0,
+      "otras_revisiones_incompletas": {
+        "th-has-data-cells": 12
+      }
+    },
+    "anonimo": {
+      "rutas": 4,
+      "ejecuciones": 24,
+      "ejecuciones_con_infracciones": 0,
+      "redirecciones_inesperadas": 0,
+      "objetivos_menores_44px": 0,
+      "contrastes_calculados": 0,
+      "contrastes_no_resueltos": 0,
+      "otras_revisiones_incompletas": {}
+    }
+  },
+  "ampliacion": {
+    "ejecuciones": 15,
+    "anchos_css": [
+      320,
+      390
+    ],
+    "porcentajes_texto": [
+      50,
+      100,
+      200,
+      300
+    ],
+    "desbordamientos": 0,
+    "ejecuciones_con_infracciones": 0,
+    "objetivos_menores_44px": 0,
+    "zoom_real": false
+  },
+  "html": {
+    "respuestas": 38,
+    "hallazgos": {
+      "wcag/h32": 1
+    },
+    "excepcion_h32": "Formulario nativo del listado admin sin entradas editables ni acciones; solo CSRF oculto. No hay tarea de envío."
+  },
+  "cambio_posterior_selector_voz": {
+    "fecha": "2026-12-09",
+    "regresiones_dom_voz_simulada": 29,
+    "pruebas_django_sin_base": 3,
+    "ancho_efectivo_css": 320,
+    "porcentajes_fuente_muestreados": [
+      50,
+      300
+    ],
+    "scroll_width_css": 305,
+    "auditorias_198_repetidas": false,
+    "lector_pantalla_real_validado": false,
+    "zoom_real_validado": false
+  }
+}

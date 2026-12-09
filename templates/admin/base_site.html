@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{{ title }} · {{ site_title|default:"Aprendo a mi Ritmo" }}{% endblock %}
+ {% block extrahead %}{{ block.super }}<script src="{% static 'accounts/session-guard.js' %}?v=2" defer></script>{% endblock %}
+{% block footer %}{{ block.super }}<div id="form-session-config" hidden data-form-user="{{ form_user_scope }}" data-session-status-url="{% url 'accounts:form_session_status' %}" data-login-url="{% url 'account_login' %}"></div>{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header }}</a></div>{% endblock %}
+{% block userlinks %}{{ block.super }} / <a href="{% url 'accessibility_help' %}">Ayuda de uso y accesibilidad</a> / <a href="{% url 'site_map' %}">Mapa del sitio</a>{% endblock %}
+{% block extrastyle %}{{ block.super }}<style>
+:focus-visible { outline: 3px solid #000 !important; outline-offset: 3px; box-shadow: 0 0 0 6px #fff !important; }
+#header button, .theme-toggle, input[type="submit"], #nav-filter, #searchbar {
+    min-width: 44px; min-height: 44px;
+}
+.skip-to-content-link { min-height: 44px; display: inline-flex; align-items: center; }
+.form-row fieldset { min-width: 0; max-width: 100%; }
+@media (min-width: 768px) {
+    #toggle-nav-sidebar { flex: 0 0 44px; width: 44px; }
+    .main > #nav-sidebar + .content { max-width: calc(100% - 44px); }
+    .main.shifted > #nav-sidebar + .content { max-width: calc(100% - 320px); }
+}
+#header { flex-wrap: wrap; gap: 1rem; }
+#header a, #user-tools a, #nav-sidebar a, .object-tools a,
+.breadcrumbs a, #content-main .module a, #changelist-filter a, .results th a, .results td a, .submit-row input, .submit-row a, #changelist-filter summary {
+    display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
+}
+.sortoptions { display: flex; gap: .25rem; }
+.sortoptions a { background-position: center !important; }
+label:has(input), .checkbox-row label { display: inline-flex; align-items: center; min-height: 44px; }
+fieldset.module > legend { font-weight: 700; padding: .5rem; }
+#user-tools { white-space: normal; line-height: 1.8; }
+@media (forced-colors: active) { :focus-visible { outline-color: Highlight !important; box-shadow: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>{% endblock %}

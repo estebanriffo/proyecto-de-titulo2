@@ -17,7 +17,12 @@
           headers: {'Content-Type': 'application/json', 'X-CSRFToken': fields.get('csrfmiddlewaretoken')}, body: JSON.stringify(data)});
         const result = await response.json();
         if (!response.ok) { status.textContent = result.error || 'No se pudo generar. Revisa tu sesión y los campos.'; return; }
-        if (result.preview_url) { window.location.assign(result.preview_url); return; }
+        if (result.preview_url) {
+          const link = document.createElement("a");
+          link.href = result.preview_url; link.textContent = "Abrir la propuesta generada";
+          status.textContent = "La propuesta está lista. Puedes abrirla cuando quieras. ";
+          status.append(link); return;
+        }
         status.textContent = result.message;
       } catch (_) { status.textContent = 'No se pudo consultar el resultado. Conserva el formulario y vuelve a enviar para consultar la misma solicitud sin duplicarla.'; }
       finally { form.setAttribute('aria-busy', 'false'); }

@@ -13,11 +13,17 @@ const context = {currentTime: 1, destination: {destination: true}, createGain() 
   gain.gain = {value: 1, setTargetAtTime(value) { this.value = value; }};
   gains.push(gain); return gain;
 }};
-const parent = {postMessage: message => { assert.equal(message.type, 'aamr:audio-ready'); }};
+const posted = [];
+const parent = {postMessage: message => { posted.push(message); }};
 const window = {AudioNode, parent, addEventListener: (name, callback) => { listeners[name] = callback; }};
 vm.runInNewContext(fs.readFileSync('activities/static/activities/audio-bridge.js', 'utf8'), {
   window, document: {querySelectorAll: () => [], addEventListener() {}}, HTMLMediaElement: class {},
 });
+assert.equal(posted[0].type, 'aamr:audio-ready');
+listeners.keydown({key: 'Tab'});
+assert.equal(posted.length, 1);
+listeners.keydown({key: 'Escape'});
+assert.equal(posted.at(-1).type, 'aamr:leave-activity', 'Escape permite salir del recuadro');
 const first = new AudioNode(context), second = new AudioNode(context);
 first.connect(context.destination); second.connect(context.destination);
 assert.equal(gains.length, 1, 'Una salida maestra por contexto');

@@ -15,7 +15,9 @@ def email_delivery(request):
 def personalization(request):
     identity = f"{request.user.pk}:{request.session.session_key or 'visitor'}"
     return {
-        "personalization_scope": salted_hmac("aamr.personalization", identity).hexdigest()[:24]
+        "personalization_scope": salted_hmac("aamr.personalization", identity).hexdigest()[:24],
+        "form_user_scope": salted_hmac("aamr.form-user", str(request.user.pk)).hexdigest()
+        if request.user.is_authenticated else "",
     }
 
 
@@ -61,7 +63,15 @@ def role_navigation(request):
         ],
     }
 
+    namespace = getattr(request.resolver_match, "namespace", "")
+    section_url = {
+        "adaptations": reverse("adaptations:list"),
+        "learning": reverse("learning:results"),
+        "activities": reverse("activities:list" if educational_role == "estudiante" else "activities:manage"),
+    }.get(namespace, "")
+
     return {
+        "current_function_url": section_url,
         "roles": roles,
         "educational_role": educational_role,
         "home_functions": home_functions.get(educational_role, []),

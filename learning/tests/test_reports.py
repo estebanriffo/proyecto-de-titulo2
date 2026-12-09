@@ -41,6 +41,12 @@ class TeacherReportTests(PipelineFixture):
         report.refresh_from_db()
         return report, job
 
+    def test_historial_distingue_registros_de_la_misma_actividad(self):
+        self.draft()
+        response = self.client.get(reverse("learning:student_history", args=[self.student.pk]))
+        self.assertContains(response, "Registro 1")
+        self.assertContains(response, "Registro 2")
+
     def test_historial_y_narrativa_con_evidencias_y_metricas_canonicas(self):
         report, _ = self.draft()
         response = self.client.get(reverse("learning:results"))

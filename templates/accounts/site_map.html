@@ -1,0 +1,13 @@
+{% extends "activities/base.html" %}
+{% block title %}Mapa del sitio · Aprendo a mi Ritmo{% endblock %}
+{% block main %}
+<h1>Mapa del sitio</h1>
+<p>Estos son los accesos disponibles para tu cuenta. Las actividades y materiales individuales aparecen dentro de cada sección.</p>
+<ul>{% if user.is_authenticated %}
+<li><a href="{% url 'home' %}">Inicio</a></li>
+{% for function in home_functions %}{% if function.url %}<li><a href="{{ function.url }}">{{ function.title }}</a></li>{% endif %}{% endfor %}
+{% if can_invite %}<li><a href="{% url 'accounts:invitations' %}">Enviar invitaciones</a></li>{% endif %}
+{% if can_manage_accounts %}<li><a href="{% url 'admin:accounts_user_changelist' %}">Gestionar cuentas y asignar roles</a></li>{% if educational_role != 'docente' %}<li><a href="{% url 'activities:manage' %}">Gestionar actividades</a></li><li><a href="{% url 'learning:results' %}">Revisar resultados</a></li><li><a href="{% url 'adaptations:list' %}">Adaptar actividades</a></li>{% endif %}{% endif %}
+{% else %}<li><a href="{% url 'account_login' %}">Iniciar sesión</a></li><li><a href="{% url 'account_reset_password' %}">Recuperar contraseña</a></li>{% endif %}
+<li><a href="{% url 'accessibility_help' %}">Ayuda de uso y accesibilidad</a></li></ul>
+{% endblock %}

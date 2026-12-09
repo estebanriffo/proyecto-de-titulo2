@@ -1,0 +1,31 @@
+/* Una sola entrada lateral; el espacio reservado evita tapar texto o foco. */
+html[data-speech-tools="true"] body { padding-inline-end: 64px; }
+.speech-tools { position: fixed; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); width: 48px; z-index: 8; display: grid; gap: 8px; }
+html[data-personalized] .speech-tools button { display: inline-flex; align-items: center; justify-content: center; width: 48px; min-width: 48px; min-height: 48px; padding: 8px; border: 2px solid currentColor; border-radius: 8px; background: var(--personal-header, #fff); color: var(--personal-header-text, #17334c); }
+.speech-tools button[aria-pressed="true"] { outline: 3px solid #000; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }
+.speech-picker { margin-block-end: 1.5rem; border: 2px solid currentColor; border-radius: .5rem; padding: clamp(8px, .75rem, 16px); }
+.speech-picker-title { margin-block-start: 0; font-size: 1.2rem; }
+.speech-picker select { display: block; width: 100%; max-width: 100%; min-width: 0; }
+.speech-picker-actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-block-start: 1rem; }
+.speech-picker-actions button { max-width: 100%; }
+html[data-speech-selecting="true"] .speech-candidate { cursor: pointer; }
+html[data-speech-selecting="true"] .speech-candidate:hover,
+html[data-speech-selecting="true"] .speech-selected { outline: 3px solid #000; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }
+@media (forced-colors: active) {
+    .speech-tools button[aria-pressed="true"], html[data-speech-selecting="true"] .speech-candidate:hover, html[data-speech-selecting="true"] .speech-selected { outline-color: Highlight; box-shadow: none; }
+}
+
+/* Mantener espacio para las letras al ampliar la fuente en pantallas pequeñas. */
+html[data-speech-tools="true"] .speech-feedback { overflow-wrap: anywhere; padding: 8px; margin-inline: 8px; max-width: calc(100% - 16px); }
+@media (max-width: 36rem) {
+    html[data-speech-tools="true"] body > header,
+    html[data-speech-tools="true"] body > main { padding: 8px; max-width: calc(100% - 16px); margin-inline: 8px; }
+    html[data-speech-tools="true"] .home-page main { width: calc(100% - 16px); }
+    html[data-speech-tools="true"] .welcome,
+    html[data-speech-tools="true"] .function-card,
+    html[data-speech-tools="true"] .account-summary,
+    html[data-speech-tools="true"] .activity-card-body,
+    html[data-speech-tools="true"] .empty-activities { padding: 8px; }
+    html[data-speech-tools="true"] main button { padding-inline: 8px; }
+    html[data-speech-tools="true"] .skip-link { overflow-wrap: anywhere; padding: 8px; }
+}

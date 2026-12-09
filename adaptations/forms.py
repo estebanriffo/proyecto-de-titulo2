@@ -54,6 +54,10 @@ class PublicationPreparationForm(forms.Form):
 
 
 class PublicationReviewForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("auto_id", "review_%s")
+        super().__init__(*args, **kwargs)
+
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     clarity = forms.BooleanField(label="Revisé la claridad de las instrucciones y las soluciones.")
     suitability = forms.BooleanField(label="Revisé la pertinencia pedagógica para estos estudiantes.")

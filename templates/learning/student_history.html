@@ -3,7 +3,7 @@
 {% block main %}
 <h1>Historial de {{ student.email }}</h1>
 <p>Solo aparecen actividades y resultados que conservan autorización y vigencia. No se mide tiempo activo ni se equipara la dificultad de actividades distintas.</p>
-{% for row in rows %}<section aria-labelledby="run-{{ row.run.pk }}"><h2 id="run-{{ row.run.pk }}">{{ row.run.activity.title }}</h2>
+{% for row in rows %}<section aria-labelledby="run-{{ row.run.pk }}"><h2 id="run-{{ row.run.pk }}">{{ row.run.activity.title }} · Registro {{ forloop.counter }}</h2>
 <p>{{ row.run.get_status_display }} · {{ row.run.created_at|date:"d/m/Y H:i" }} · Revisión {{ row.run.content_revision }}.</p>
 {% include "learning/metrics.html" with metrics=row.metrics %}</section>{% endfor %}
 {% include "learning/pagination.html" %}

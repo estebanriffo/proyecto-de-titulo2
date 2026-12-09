@@ -28,9 +28,9 @@
 <p>Objetivo: {{ entry.objective }}. Formato: {{ entry.format }}. Revisión {{ entry.content_revision }}.</p>
 <p>Apoyos de esta variante:</p><ul>{% for name, enabled in entry.support_labels %}<li>{{ name }}: {{ enabled|yesno:"activado,desactivado" }}</li>{% endfor %}</ul>
 {% include "learning/metrics.html" with metrics=entry.metrics %}</section>{% endfor %}{% endif %}
-{% if report.status == "draft" %}<h2>Revisión docente</h2><form method="post" action="{% url 'learning:review_analysis' report.pk %}">{% csrf_token %}{{ review_form.as_p }}<button type="submit">Marcar interpretación como revisada</button></form>{% endif %}
+{% if report.status == "draft" %}<h2>Revisión docente</h2><form method="post" action="{% url 'learning:review_analysis' report.pk %}">{% csrf_token %}{% include "shared/form_fields.html" with form=review_form %}<button type="submit">Marcar interpretación como revisada</button></form>{% endif %}
 {% if report.status == "reviewed" %}<p>Revisado por {{ report.reviewed_by.email }} el {{ report.reviewed_at|date:"d/m/Y H:i" }}.</p>{% endif %}
-{% if report.status == "error" %}<h2>Reintentar análisis</h2><p>Una llamada fallida o sin respuesta puede haber consumido cuota. El reintento conserva las evidencias y su caducidad.</p><form method="post" action="{% url 'learning:retry_analysis' report.pk %}">{% csrf_token %}{{ retry_form.as_p }}<button type="submit">Solicitar un nuevo análisis</button></form>{% endif %}
+{% if report.status == "error" %}<h2>Reintentar análisis</h2><p>Una llamada fallida o sin respuesta puede haber consumido cuota. El reintento conserva las evidencias y su caducidad.</p><form method="post" action="{% url 'learning:retry_analysis' report.pk %}">{% csrf_token %}{% include "shared/form_fields.html" with form=retry_form %}<button type="submit">Solicitar un nuevo análisis</button></form>{% endif %}
 <p><a href="{% url 'learning:student_history' report.student_id %}">Ver historial del estudiante</a> · <a href="{% url 'learning:results' %}">Volver a resultados</a></p>
 <script src="{% static 'learning/results.js' %}" defer></script>
 {% endblock %}

@@ -32,7 +32,8 @@ sharedVoice.stop();
 
 const element = extra => ({hidden: false, dataset: {}, textContent: '', listeners: {}, attributes: {},
   addEventListener(name, callback) { this.listeners[name] = callback; },
-  setAttribute(name, value) { this.attributes[name] = value; }, ...extra});
+  setAttribute(name, value) { this.attributes[name] = value; },
+  removeAttribute(name) { delete this.attributes[name]; if (name === 'src') this.src = ''; }, ...extra});
 const packet = {title: 'Dos consignas', activity_type: 'elegir', item: {id: 'segunda', prompt: 'Segunda consigna', options: []}};
 const sent = [];
 let resets = 0;
@@ -54,8 +55,10 @@ vm.runInNewContext(fs.readFileSync('adaptations/static/adaptations/preview.js', 
   const firstSrc = ids['godot-frame'].src;
   await windowEvents.message({data: {command: 'ready'}});
   assert.equal(sent[0].payload.item.id, 'segunda');
-  ids['show-html'].listeners.click(); ids['show-godot'].listeners.click();
-  assert.equal(ids['godot-frame'].src, firstSrc, 'Alternar no recarga el iframe ni cambia la pregunta');
+  ids['show-html'].listeners.click();
+  assert.equal(ids['godot-frame'].src, '', 'Volver a HTML detiene Godot y su sonido');
+  ids['show-godot'].listeners.click();
+  assert.equal(ids['godot-frame'].src, firstSrc, 'Reiniciar Godot conserva el identificador de pregunta y el canal');
   ids['repeat-instruction'].listeners.click();
   assert.equal(ids['protocol-status'].textContent, 'Segunda consigna');
   await ids['request-hint'].listeners.click();

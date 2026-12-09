@@ -25,7 +25,7 @@ class UserAdmin(admin.ModelAdmin):
     ordering = ("email",)
     fields = ("email", "is_active", "groups", "date_joined", "last_login")
     readonly_fields = ("email", "date_joined", "last_login")
-    filter_horizontal = ("groups",)
+    filter_horizontal = ()
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
@@ -45,9 +45,18 @@ class UserAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        if db_field.name == "groups" and field is not None and hasattr(field.widget, "widget"):
+            # Los tres roles usan fieldset/legend y ayuda nativos. El envoltorio
+            # de relaciones del admin oculta use_fieldset y rompe sus IDs de ayuda.
+            field.widget = field.widget.widget
+        return field
+
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "groups":
             kwargs["queryset"] = Group.objects.filter(name__in=ROLE_NAMES)
+            kwargs["widget"] = forms.CheckboxSelectMultiple
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 
 

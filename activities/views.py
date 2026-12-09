@@ -125,6 +125,18 @@ def cover(request, pk):
     try:
         return FileResponse(path.open("rb"), content_type="image/png")
     except FileNotFoundError:
+        # Una copia preparada guarda su portada privada antes de publicar el paquete.
+        # visible_activities ya excluyó las copias inactivas para estudiantes/otros docentes.
+        if not activity.is_active:
+            from adaptations.models import ActivityAdaptation
+            from adaptations.storage import PrivateSourceStorage
+            adaptation = ActivityAdaptation.objects.filter(activity=activity).first()
+            name = adaptation.publication_settings.get("cover_name") if adaptation else None
+            if name:
+                try:
+                    return FileResponse(PrivateSourceStorage().open(name, "rb"), content_type="image/png")
+                except (OSError, ValueError):
+                    pass
         raise Http404 from None
 
 

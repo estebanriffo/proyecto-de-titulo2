@@ -50,5 +50,10 @@
     document.addEventListener("play", event => {
         if (event.target instanceof HTMLMediaElement) event.target.volume = volume;
     }, true);
+    window.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            window.parent.postMessage({type: "aamr:leave-activity"}, "*");
+        }
+    }, true);
     window.parent.postMessage({ type: "aamr:audio-ready" }, "*");
 })();

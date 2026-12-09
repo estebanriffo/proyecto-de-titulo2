@@ -1,0 +1,6 @@
+{% if form.errors %}
+<div class="error-summary" role="alert" tabindex="-1" data-error-summary data-no-speech>
+<h2>Revisa el formulario</h2><p>No se pudo completar la acción. Corrige lo siguiente y vuelve a intentarlo.</p>
+{{ form.non_field_errors }}
+<ul>{% for field in form %}{% if field.errors %}<li>{% if not field.is_hidden %}<a href="#{{ field.auto_id }}">{{ field.label }}</a>: {% endif %}{% for error in field.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</li>{% endif %}{% endfor %}</ul>
+</div>{% endif %}

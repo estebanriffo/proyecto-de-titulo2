@@ -15,33 +15,40 @@
                 <option value="opendyslexic">OpenDyslexic</option>
             </select>
             <p class="settings-help">OpenDyslexic ofrece letras de formas diferenciadas. Elige la fuente que te resulte más cómoda.</p>
-            <label for="text-size">Tamaño del texto <output for="text-size" id="text-size-value">100 %</output></label>
+            <label for="text-size">Tamaño del texto</label><output for="text-size" id="text-size-value">100 %</output>
             <input id="text-size" name="textSize" type="range" min="50" max="300" step="5" value="100">
+            <label for="reading-spacing"><input id="reading-spacing" name="readingSpacing" type="checkbox"> Ampliar el espaciado de lectura</label>
+            <label for="simple-presentation"><input id="simple-presentation" name="simplePresentation" type="checkbox"> Unificar los colores de los bloques de lectura</label>
+            <label for="reduce-motion"><input id="reduce-motion" name="reduceMotion" type="checkbox"> Reducir el movimiento de la interfaz</label>
         </fieldset>
         <fieldset>
-            <legend>Colores</legend>
+            <legend>Colores</legend><p class="settings-help" id="color-format-help">Puedes elegir una paleta, usar el selector o escribir un código como #193f70. El código se aplica cuando está completo.</p>
             <label for="color-palette">Paleta</label>
             <select id="color-palette" name="palette">
                 <option value="original">Original</option>
                 <option value="ocean">Azul sereno</option>
                 <option value="garden">Verde suave</option>
                 <option value="sand">Arena</option>
-                <option value="night">Oscura</option>
+                <option value="night">Oscura</option><option value="contrast">Alto contraste</option>
                 <option value="custom">Personalizada</option>
             </select>
-            <div class="color-choice"><label for="header-color">Encabezado</label><input id="header-color" name="headerColor" type="color" value="#ffffff"></div>
-            <div class="color-choice"><label for="body-color">Cuerpo de la página</label><input id="body-color" name="bodyColor" type="color" value="#eef4f8"></div>
-            <div class="color-choice"><label for="footer-color">Pie de página</label><input id="footer-color" name="footerColor" type="color" value="#ffffff"></div>
-            <p class="settings-help">El texto se ajusta automáticamente para mantener contraste con los colores elegidos.</p>
+            <div class="color-choice"><label for="header-color">Encabezado</label><input id="header-color" name="headerColor" type="color" value="#ffffff"></div><label class="settings-help" for="header-hex">Encabezado: código de color</label><input id="header-hex" name="headerColorHex" type="text" data-color-key="headerColor" maxlength="7" pattern="#[a-fA-F0-9]{6}" aria-describedby="color-format-help" autocomplete="off" spellcheck="false">
+            <div class="color-choice"><label for="body-color">Cuerpo de la página</label><input id="body-color" name="bodyColor" type="color" value="#eef4f8"></div><label class="settings-help" for="body-hex">Cuerpo de la página: código de color</label><input id="body-hex" name="bodyColorHex" type="text" data-color-key="bodyColor" maxlength="7" pattern="#[a-fA-F0-9]{6}" aria-describedby="color-format-help" autocomplete="off" spellcheck="false">
+            <div class="color-choice"><label for="footer-color">Pie de página</label><input id="footer-color" name="footerColor" type="color" value="#ffffff"></div><label class="settings-help" for="footer-hex">Pie de página: código de color</label><input id="footer-hex" name="footerColorHex" type="text" data-color-key="footerColor" maxlength="7" pattern="#[a-fA-F0-9]{6}" aria-describedby="color-format-help" autocomplete="off" spellcheck="false">
+            <div class="color-choice"><label for="text-color">Texto del cuerpo</label><input id="text-color" name="textColor" type="color" value="#000000"></div><label class="settings-help" for="text-hex">Texto del cuerpo: código de color</label><input id="text-hex" name="textColorHex" type="text" data-color-key="textColor" maxlength="7" pattern="#[a-fA-F0-9]{6}" aria-describedby="color-format-help" autocomplete="off" spellcheck="false">
+            <label for="custom-text"><input id="custom-text" name="customText" type="checkbox"> Usar mi color de texto</label>
+            <p class="settings-help" id="contrast-status" role="status">Si tu color de texto no alcanza un contraste de 4,5 a 1, se usa negro o blanco para facilitar la lectura. Alto contraste también simplifica las tarjetas.</p>
         </fieldset>
         <fieldset>
             <legend>Sonido</legend>
-            <label for="voice-volume">Volumen de lectura <output for="voice-volume" id="voice-volume-value">80 %</output></label>
+            <label for="voice-volume">Volumen de lectura</label><output for="voice-volume" id="voice-volume-value">80 %</output>
             <input id="voice-volume" name="voiceVolume" type="range" min="0" max="100" step="5" value="80">
-            <label for="activity-volume">Volumen de actividades y multimedia <output for="activity-volume" id="activity-volume-value">80 %</output></label>
+            <label for="activity-volume">Volumen de actividades y multimedia</label><output for="activity-volume" id="activity-volume-value">80 %</output>
             <input id="activity-volume" name="activityVolume" type="range" min="0" max="100" step="5" value="80">
             <p class="settings-help">En cero, el sonido queda silenciado.</p>
         </fieldset>
+        <button type="submit" class="settings-done">Listo</button>
+        <button type="button" id="stop-all-reading">Detener todas las lecturas</button>
         <button type="button" class="settings-reset" id="reset-preferences">Restablecer valores</button>
         <p class="settings-help" id="preferences-status" role="status">Los cambios se guardan durante esta sesión del navegador.</p>
     </form>

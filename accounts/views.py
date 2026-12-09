@@ -135,3 +135,22 @@ class PasswordResetView(AllauthPasswordResetView):
                 "Si el problema continúa, contacta al administrador.",
             )
             return self.form_invalid(form)
+
+
+@never_cache
+@require_safe
+def form_session_status(request):
+    """Comprueba identidad y renueva CSRF antes de enviar formularios abiertos."""
+    from allauth.account.models import EmailAddress
+    from django.http import JsonResponse
+    from django.middleware.csrf import get_token
+    from django.utils.crypto import salted_hmac
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"state": "signed_out"}, status=401)
+    if not request.user.is_active or not EmailAddress.objects.filter(
+        user=request.user, primary=True, verified=True
+    ).exists():
+        return JsonResponse({"state": "blocked"}, status=403)
+    scope = salted_hmac("aamr.form-user", str(request.user.pk)).hexdigest()
+    return JsonResponse({"state": "ready", "user_scope": scope, "csrf_token": get_token(request)})

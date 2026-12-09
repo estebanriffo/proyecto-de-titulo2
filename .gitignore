@@ -1,5 +1,6 @@
 # Entorno local y credenciales
 .venv/
+.venv-senadis/
 .env
 .env.*
 !.env.example

@@ -16,6 +16,26 @@ from .test_adaptable_packages import PackageFixture
 
 
 class PublicationTests(PackageFixture, AdaptationFixture):
+    def test_portada_preparada_se_ve_antes_de_publicar_y_conserva_permisos(self):
+        self.prepare()
+        url = reverse("activities:cover", args=[self.proposal.activity_id])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertTrue(b"".join(response.streaming_content).startswith(b"\x89PNG"))
+        for user in (self.student, self.other):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_publicacion_no_duplica_ids_entre_preparacion_y_revision(self):
+        from accounts.tests.test_accessibility import Markup
+        self.prepare()
+        response = self.client.get(reverse("adaptations:publish", args=[self.proposal.pk]))
+        self.assertEqual(response.status_code, 200)
+        ids = [attrs["id"] for _, attrs in Markup(response.content.decode()).nodes if "id" in attrs]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertContains(response, 'id="review_revision"')
+
     def test_audio_personalizado_de_copia_publicada_conserva_hashes_y_permisos(self):
         from django.core import signing
         from activities.views import TOKEN_SALT

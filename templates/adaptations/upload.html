@@ -3,7 +3,7 @@
 {% block main %}
 <div class="page-heading"><h1>Preparar material</h1><p>Sube un documento Word o un paquete adaptable. Conservaremos el original para que puedas compararlo.</p></div>
 <p>Incluye solo contenido educativo. Evita nombres de estudiantes, correos y datos de salud.</p>
-<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button type="submit">Revisar material</button></form>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "shared/form_fields.html" with form=form %}<button type="submit">Revisar material</button></form>
 <p>Word: hasta 10 MiB. ZIP compatible: hasta 150 MiB.</p>
 <a href="{% url 'adaptations:list' %}">Volver a materiales</a>
 {% endblock %}

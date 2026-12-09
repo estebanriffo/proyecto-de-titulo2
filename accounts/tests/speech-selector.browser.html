@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Regresiones del selector de voz</title><link rel="stylesheet" href="/speech-selector.css">
+<script>
+let volume=.8; const spoken=[],cancellations=[];
+Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[{lang:'en-US'},{lang:'es-CL',localService:true}],speak:u=>spoken.push(u),cancel:()=>cancellations.push(true)}});
+window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+window.AprendoPersonalization={voiceVolume:()=>volume};
+</script><script src="/speech-selector.js" defer></script></head>
+<body><main><h1 id="heading">Prueba de lectura</h1>
+__PICKER__
+<p id="plain">Un texto para leer con calma.</p>
+<p id="link-block">Lee también el <a id="link" href="/destino">enlace de ayuda</a>.</p>
+<p id="with-input">Texto sin valores privados.<input type="hidden" value="SECRETO_FICTICIO"></p>
+<p id="email">persona@ejemplo.example</p>
+<section class="account-summary"><p>Tu cuenta</p><p>persona@ejemplo.example</p></section>
+<p class="availability">Próximamente</p><p hidden>Texto oculto</p><div data-no-speech><p>No leer</p></div>
+<form><label id="option-label"><input id="checkbox" type="checkbox"> Una opción</label><input id="password" type="password" value="CLAVE_FICTICIA"><button id="normal" type="button">Acción normal</button></form>
+<div data-no-speech><button type="button" id="run-tests">Ejecutar pruebas</button><p id="test-status" role="status">Listo</p><pre id="test-results"></pre></div>
+</main><footer><p>Un pie legible.</p></footer>
+__TOOLS__
+<dialog id="settings-panel" data-no-speech></dialog><p id="speech-feedback" role="status" data-no-speech></p>
+<script>
+document.getElementById('run-tests').addEventListener('click',()=>{
+ const results=[]; const get=id=>document.getElementById(id);
+ const assert=(condition,name)=>{results.push({name,ok:!!condition});if(!condition)throw new Error(name);};
+ const click=id=>get(id).click(); const enter=()=>{if(get('speech-picker').hidden)click('speech-toggle');};
+ const read=id=>{get('speech-choice').value=String([...document.querySelectorAll('.speech-candidate')].indexOf(get(id)));get('speech-choice').dispatchEvent(new Event('change'));click('speech-read');};
+ try{
+ assert(document.querySelectorAll('.speech-button').length===0,'No se crean botones por bloque');
+ assert(document.querySelectorAll('#speech-toggle').length===1,'Solo una entrada lateral');
+ click('speech-toggle');assert(!get('speech-picker').hidden&&document.activeElement===get('speech-choice'),'Activación y foco en selector nativo');
+ assert(!get('email').classList.contains('speech-candidate')&&!document.querySelector('.account-summary p').classList.contains('speech-candidate'),'Exclusión de correo y cuenta');
+ assert(!document.querySelector('.availability').classList.contains('speech-candidate'),'Exclusión de disponibilidad');
+ const allOptions=get('speech-choice').textContent;assert(!allOptions.includes('Texto oculto')&&!allOptions.includes('No leer'),'Exclusión de ocultos y opt-out');
+ click('plain');assert(spoken.at(-1).text===get('plain').textContent,'Pulsar párrafo lee su texto');
+ assert(spoken.at(-1).lang==='es-CL'&&spoken.at(-1).volume===.8,'Voz española y volumen compartido');
+ assert(get('heading').textContent==='Prueba de lectura'&&!get('heading').hasAttribute('role'),'Semántica y nombre del título intactos');
+ const linkEvent=new MouseEvent('click',{bubbles:true,cancelable:true});get('link').dispatchEvent(linkEvent);assert(linkEvent.defaultPrevented&&spoken.at(-1).text===get('link-block').textContent,'En selección el enlace se lee sin navegar');
+ let normal=0;get('normal').addEventListener('click',()=>normal++);click('normal');assert(normal===1,'Las acciones de formulario siguen funcionando');
+ read('with-input');assert(!spoken.at(-1).text.includes('SECRETO')&&!get('speech-choice').textContent.includes('CLAVE'),'No leer valores de campos o contraseñas');
+ read('option-label');assert(!get('checkbox').checked,'Leer etiqueta no cambia la casilla');
+ const old=spoken.at(-1),beforeStop=cancellations.length;click('speech-stop');assert(cancellations.length>beforeStop&&get('speech-read').getAttribute('aria-busy')===null,'Detener cancela voz y estado ocupado');
+ const beforeOld=spoken.length;old.onend();assert(spoken.length===beforeOld,'Callback antiguo no reanuda lectura detenida');
+ read('heading');assert(spoken.at(-1).text==='Prueba de lectura','Selector nativo elige y lee otro bloque');
+ window.dispatchEvent(new Event('aprendo:stop-speech'));assert(!get('speech-read').hasAttribute('aria-busy'),'Detención compartida entre apoyos');
+ volume=0;const muted=spoken.length;read('plain');assert(spoken.length===muted&&get('speech-feedback').textContent.includes('cero'),'Volumen cero impide hablar');volume=.8;
+ const dynamic=document.createElement('p');dynamic.id='dynamic';dynamic.textContent='Texto añadido después de activar.';get('plain').after(dynamic);click('dynamic');assert(spoken.at(-1).text===dynamic.textContent,'Contenido dinámico seleccionable');
+ dynamic.remove();const missing=spoken.length;click('speech-read');assert(spoken.length===missing&&get('speech-feedback').textContent.includes('cambió'),'Bloque eliminado no se reproduce');
+ const long=document.createElement('p');long.id='long';long.textContent='Texto largo con palabras. '.repeat(20);get('plain').after(long);click('long');const firstChunk=spoken.at(-1);assert(firstChunk.text.length<=180,'Textos largos se dividen sin exceder 180 caracteres');
+ click('plain');const current=spoken.length;firstChunk.onend();assert(spoken.length===current,'Cambiar texto invalida cola anterior');
+ spoken.at(-1).onerror({error:'synthesis-failed'});assert(get('speech-feedback').textContent.includes('No se pudo'),'Fallo de voz comunicado con texto');
+ read('plain');spoken.at(-1).onend();assert(get('speech-feedback').textContent.includes('finalizada')&&!get('speech-stop').hidden,'Finalización conserva control lateral estable');
+ get('settings-panel').open=true;document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));assert(!get('speech-picker').hidden,'Escape se reserva al panel modal abierto');get('settings-panel').open=false;
+ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));assert(get('speech-picker').hidden&&document.activeElement===get('speech-toggle')&&!document.querySelector('.speech-candidate'),'Escape termina selección y devuelve foco');
+ let ordinary=false;get('link').addEventListener('click',e=>{ordinary=!e.defaultPrevented;e.preventDefault();});click('link');assert(ordinary,'En modo normal los enlaces no son interceptados');
+ const constructor=window.SpeechSynthesisUtterance;window.SpeechSynthesisUtterance=undefined;click('speech-toggle');assert(get('speech-picker').hidden&&get('speech-feedback').textContent.includes('no está disponible'),'Navegador sin síntesis muestra alternativa textual');window.SpeechSynthesisUtterance=constructor;
+ enter();read('plain');window.dispatchEvent(new Event('pagehide'));assert(!get('speech-read').hasAttribute('aria-busy'),'Al salir se cancela la lectura');click('speech-close');
+ get('test-status').textContent='Correcto: '+results.length+' pruebas';
+ }catch(error){get('test-status').textContent='Error: '+error.message;}
+ get('test-results').textContent=JSON.stringify(results,null,2);
+});
+</script></body></html>

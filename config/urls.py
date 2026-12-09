@@ -1,10 +1,13 @@
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import RedirectView
+from django.views.generic import RedirectView, TemplateView
+from django.views.decorators.cache import never_cache
 
 from accounts.views import entry
 
 urlpatterns = [
+    path("ayuda/", never_cache(TemplateView.as_view(template_name="accounts/accessibility_help.html")), name="accessibility_help"),
+    path("mapa-del-sitio/", never_cache(TemplateView.as_view(template_name="accounts/site_map.html")), name="site_map"),
     path("", entry, name="home"),
     path(
         "admin/login/",

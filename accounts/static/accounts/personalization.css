@@ -212,28 +212,6 @@ body:has(.settings-panel[open]) { overflow: hidden; }
 }
 .settings-reset { width: 100%; background: #22635e; }
 .settings-panel button { overflow-wrap: anywhere; }
-html[data-personalized] .speech-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: max(44px, 2.75rem);
-    min-height: max(44px, 2.75rem);
-    padding: .25rem;
-    margin: .15rem 0 .15rem .4rem;
-    border: 1px solid currentColor;
-    border-radius: .4rem;
-    background: transparent;
-    color: inherit;
-    font-size: 1rem;
-    font-weight: 400;
-    line-height: 1;
-    vertical-align: middle;
-    flex-shrink: 0;
-    letter-spacing: normal;
-}
-.speech-button[aria-pressed="true"] { outline: 3px solid currentColor; }
-.speech-button:disabled { cursor: not-allowed; }
-main label.speech-label { display: inline; }
 .speech-feedback {
     position: fixed;
     z-index: 10;

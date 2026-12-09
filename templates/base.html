@@ -29,33 +29,32 @@
         @media (max-width: 45rem) { main { margin-inline: .75rem; } }
     </style>
     {% block page_styles %}{% endblock %}
-    <link rel="stylesheet" href="{% static 'accounts/personalization.css' %}?v=3">
-    <script src="{% static 'accounts/personalization.js' %}?v=3" defer></script>
+    <link rel="stylesheet" href="{% static 'accounts/personalization.css' %}?v=senadis-5">
+    <script src="{% static 'accounts/personalization.js' %}?v=senadis-5" defer></script>
+    <link rel="stylesheet" href="{% static 'accounts/accessibility.css' %}?v=senadis-5">
+    <script src="{% static 'accounts/accessibility.js' %}?v=senadis-3" defer></script>
+    <script src="{% static 'accounts/session-guard.js' %}?v=2" defer></script>
+    <link rel="stylesheet" href="{% static 'accounts/speech-selector.css' %}?v=3">
+    <script src="{% static 'accounts/speech-selector.js' %}?v=2" defer></script>
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}"{% if user.is_authenticated %} data-form-user="{{ form_user_scope }}" data-session-status-url="{% url 'accounts:form_session_status' %}" data-login-url="{% url 'account_login' %}"{% endif %}>
     <a class="skip-link" href="#contenido">Ir al contenido</a>
     <header>
-        {% block header %}
-        <a href="{% url 'home' %}">Aprendo a mi Ritmo</a>
-        {% include "accounts/settings_button.html" %}
-        {% if user.is_authenticated %}
-            <form method="post" action="{% url 'account_logout' %}">
-                {% csrf_token %}
-                <button type="submit">Cerrar sesión</button>
-            </form>
-        {% endif %}
-        {% endblock %}
+        {% block header %}{% include "shared/site_header.html" %}{% endblock %}
     </header>
     <main id="contenido" tabindex="-1">
+        {% include "accounts/speech_picker.html" %}
         {% if messages %}
-            <ul class="messages" aria-live="polite">
+            <div role="status"><ul class="messages">
                 {% for message in messages %}<li>{{ message }}</li>{% endfor %}
-            </ul>
+            </ul></div>
         {% endif %}
         {% block main %}{% endblock %}
     </main>
-    {% block footer %}{% endblock %}
+    {% block footer %}{% include "shared/site_footer.html" %}{% endblock %}
+    <noscript><p class="no-script">Puedes navegar y completar formularios sin JavaScript. Las preferencias, la voz y las actividades interactivas lo necesitan.</p></noscript>
     {% include "accounts/settings_panel.html" %}
+    {% include "accounts/speech_selector.html" %}
     {% block extra_body %}{% endblock %}
 </body>
 </html>
