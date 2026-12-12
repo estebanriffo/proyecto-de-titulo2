@@ -17,7 +17,7 @@
         <a {% if request.resolver_match.view_name == 'accounts:authorized' %}class="nav-current" aria-current="page"{% endif %} href="{% url 'accounts:authorized' %}">Inicio</a>
         {% for function in home_functions %}
             {% if function.url %}
-                <a href="{{ function.url }}" {% if request.path == function.url or current_function_url == function.url %}class="nav-current" aria-current="{% if request.path == function.url %}page{% else %}location{% endif %}"{% endif %}>{{ function.title }}</a>
+                <a href="{{ function.url }}" {% if request.path == function.url or current_function_url == function.url %}class="nav-current" aria-current="{% if request.path == function.url %}page{% else %}location{% endif %}"{% endif %}>{{ function.title }}{% if function.tutorial_only %}<span data-no-speech>Solo tutorial</span>{% endif %}</a>
             {% else %}
                 <button type="button" disabled>{{ function.title }}<span>Próximamente</span></button>
             {% endif %}
@@ -28,10 +28,10 @@
         {% if can_manage_accounts and educational_role != "docente" %}<a href="{% url 'learning:results' %}">Revisar resultados</a>{% endif %}
         {% if can_manage_accounts and educational_role != "docente" %}<a href="{% url 'adaptations:list' %}">Adaptar actividades</a>{% endif %}
         {% if educational_role %}
-            <button type="button" disabled>Asistente de inteligencia artificial<span>Próximamente</span></button>
+            <a href="{% url 'accounts:assistant' %}"{% if request.resolver_match.view_name == 'accounts:assistant' %} aria-current="page" class="nav-current"{% endif %}>Asistente de inteligencia artificial<span data-no-speech>Solo tutorial</span></a>
             <a href="{% url 'accessibility_help' %}"{% if request.resolver_match.url_name == "accessibility_help" %} aria-current="page" class="nav-current"{% endif %}>Ayuda de uso</a>
             <button type="button" data-open-settings aria-controls="settings-panel" aria-expanded="false" hidden>Configuración</button>
-            <button type="button" disabled>Soporte<span>Próximamente</span></button>
+            <a href="{% url 'accounts:support' %}"{% if request.resolver_match.view_name == 'accounts:support' %} aria-current="page" class="nav-current"{% endif %}>Soporte<span data-no-speech>Solo tutorial</span></a>
         {% endif %}
     </nav>
 {% else %}

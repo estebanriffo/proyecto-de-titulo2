@@ -10,6 +10,7 @@ from .managers import UserManager
 class User(AbstractUser):
     username = None
     email = models.EmailField("correo electrónico", unique=True)
+    tutorial_intro_seen = models.BooleanField("aviso del tutorial mostrado", default=False, editable=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []

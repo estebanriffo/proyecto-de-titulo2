@@ -29,3 +29,6 @@ html[data-speech-tools="true"] .speech-feedback { overflow-wrap: anywhere; paddi
     html[data-speech-tools="true"] main button { padding-inline: 8px; }
     html[data-speech-tools="true"] .skip-link { overflow-wrap: anywhere; padding: 8px; }
 }
+
+/* Lectura encima del tutorial, en una sola columna. */
+html[data-tutorial-tools="true"] .speech-tools { grid-template-columns: 48px; }

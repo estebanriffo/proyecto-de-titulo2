@@ -11,7 +11,7 @@
     const feedback = document.getElementById("speech-feedback");
     const root = document.documentElement;
     const synthesis = window.speechSynthesis;
-    const selector = "main h1, main h2, main h3, main h4, main h5, main h6, main p, main li, main dt, main dd, main blockquote, main figcaption, main label, main legend, main .helptext, footer p, footer .footer-brand";
+    const selector = "main h1, main h2, main h3, main h4, main h5, main h6, main p, main li, main dt, main dd, main blockquote, main figcaption, main label, main legend, main .helptext, footer p, footer .footer-brand, #tutorial-intro h2, #tutorial-intro p";
     const excluded = "[data-no-speech], .messages, .account-summary, .role-label, .availability, [hidden], [aria-hidden='true'], [inert], [contenteditable], a, button";
     let enabled = false, targets = [], selected = null, run = 0;
 

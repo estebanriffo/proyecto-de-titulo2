@@ -1,8 +1,10 @@
 from django.conf import settings
+from allauth.account.models import EmailAddress
 from django.utils.crypto import salted_hmac
 from django.urls import reverse
 
 from .access import can_invite, can_manage_accounts, get_educational_roles, get_roles
+from .tutorials import tutorial_for_view
 
 
 def email_delivery(request):
@@ -37,8 +39,10 @@ def role_navigation(request):
             },
             {
                 "title": "Mi progreso",
-                "description": "Revisa tus avances y las actividades que hayas realizado.",
+                "description": "Conoce el espacio para tus avances. Por ahora, solo tiene un tutorial.",
                 "action": "Ver mi progreso",
+                "url": reverse("accounts:progress"),
+                "tutorial_only": True,
             },
         ],
         "docente": [
@@ -70,7 +74,11 @@ def role_navigation(request):
         "activities": reverse("activities:list" if educational_role == "estudiante" else "activities:manage"),
     }.get(namespace, "")
 
+    verified = educational_role and EmailAddress.objects.filter(user=request.user, primary=True, verified=True).exists()
+    tutorial = tutorial_for_view(getattr(request.resolver_match, "view_name", ""), educational_role) if verified else None
     return {
+        "tutorial": tutorial,
+        "show_tutorial_intro": bool(tutorial and request.method == "GET" and not request.user.tutorial_intro_seen),
         "current_function_url": section_url,
         "roles": roles,
         "educational_role": educational_role,

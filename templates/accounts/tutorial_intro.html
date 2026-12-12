@@ -1,0 +1,9 @@
+<dialog id="tutorial-intro" class="tutorial-intro tutorial-bubble" aria-labelledby="tutorial-intro-title" aria-describedby="tutorial-intro-explanation tutorial-intro-use">
+    <div class="tutorial-bubble-content">
+    <h2 id="tutorial-intro-title" tabindex="-1">Conoce el botón de tutorial</h2>
+    <p id="tutorial-intro-explanation">El botón con el sombrero de graduación está debajo del botón de lectura. Abre una guía de las funciones de la página en la que te encuentras.</p>
+    <p id="tutorial-intro-use">La guía es un texto breve: no necesitas responder ni avanzar por pasos. Puedes escuchar este aviso o la guía con la bocina. Permanecen abiertos al pulsar fuera; ciérralos con su botón o con Escape.</p>
+    <div class="tutorial-intro-actions"><button type="button" data-intro-dismiss>Entendido</button><button type="button" data-intro-start>Abrir tutorial de esta página</button></div>
+    </div>
+</dialog>
+<div id="tutorial-intro-request" data-url="{% url 'accounts:tutorial_intro' %}" data-form-user="{{ form_user_scope }}" hidden data-no-speech>{% csrf_token %}</div>

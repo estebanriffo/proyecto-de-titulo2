@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .access import can_invite, get_landing_url, get_roles
 from .adapters import PasswordResetDeliveryError
 from .forms import InvitationAcceptForm, InvitationForm
+from .tutorials import SECTION_TITLES, section_tutorial, tutorial_role
 from .services import (
     InvalidInvitation,
     InvitationDeliveryError,
@@ -38,6 +39,16 @@ def authorized(request):
     if not roles and not request.user.is_superuser:
         return redirect("accounts:pending")
     return render(request, "accounts/authorized.html")
+
+
+@never_cache
+@require_safe
+@verified_email_required
+def tutorial_section(request, section):
+    role = tutorial_role(request.user)
+    if not section_tutorial(section, role):
+        raise PermissionDenied
+    return render(request, "accounts/tutorial_section.html", {"section_title": SECTION_TITLES[section]})
 
 
 @never_cache
@@ -154,3 +165,25 @@ def form_session_status(request):
         return JsonResponse({"state": "blocked"}, status=403)
     scope = salted_hmac("aamr.form-user", str(request.user.pk)).hexdigest()
     return JsonResponse({"state": "ready", "user_scope": scope, "csrf_token": get_token(request)})
+
+
+@never_cache
+@require_http_methods(["POST"])
+def tutorial_intro(request):
+    """Autoriza una sola presentación del aviso por cuenta, también entre pestañas."""
+    from allauth.account.models import EmailAddress
+    from django.http import JsonResponse
+    from django.utils.crypto import salted_hmac
+    from .models import User
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "signed_out"}, status=401)
+    if not tutorial_role(request.user) or not EmailAddress.objects.filter(
+        user=request.user, primary=True, verified=True
+    ).exists():
+        return JsonResponse({"error": "blocked"}, status=403)
+    scope = salted_hmac("aamr.form-user", str(request.user.pk)).hexdigest()
+    if request.headers.get("X-Form-User") != scope:
+        return JsonResponse({"error": "account_changed"}, status=403)
+    updated = User.objects.filter(pk=request.user.pk, tutorial_intro_seen=False).update(tutorial_intro_seen=True)
+    return JsonResponse({"show": bool(updated), "user_scope": scope})

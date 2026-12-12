@@ -107,8 +107,10 @@ def play(request, pk):
                 activity.save(update_fields=["is_active"])
                 messages.success(request, "Actividad publicada para los alumnos seleccionados.")
                 return redirect("activities:play", pk=activity.pk)
+    from accounts.tutorials import legacy_activity_tutorial, tutorial_role
     token = signing.dumps({"activity": str(activity.pk), "user": request.user.pk}, salt=TOKEN_SALT)
     return render(request, "activities/play.html", {
+        "tutorial": legacy_activity_tutorial(tutorial_role(request.user), legacy_publication_allowed and not activity.is_active),
         "activity": activity,
         "review_form": review_form,
         "can_publish_activity": legacy_publication_allowed,

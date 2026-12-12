@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Regresiones del selector de voz</title><link rel="stylesheet" href="/speech-selector.css">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Regresiones del selector de voz</title><link rel="stylesheet" href="/speech-selector.css"><link rel="stylesheet" href="/tutorial.css">
 <script>
 let volume=.8; const spoken=[],cancellations=[];
 Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[{lang:'en-US'},{lang:'es-CL',localService:true}],speak:u=>spoken.push(u),cancel:()=>cancellations.push(true)}});
@@ -15,23 +15,31 @@ __PICKER__
 <section class="account-summary"><p>Tu cuenta</p><p>persona@ejemplo.example</p></section>
 <p class="availability">Próximamente</p><p hidden>Texto oculto</p><div data-no-speech><p>No leer</p></div>
 <form><label id="option-label"><input id="checkbox" type="checkbox"> Una opción</label><input id="password" type="password" value="CLAVE_FICTICIA"><button id="normal" type="button">Acción normal</button></form>
-<div data-no-speech><button type="button" id="run-tests">Ejecutar pruebas</button><p id="test-status" role="status">Listo</p><pre id="test-results"></pre></div>
+<div data-no-speech><button type="button" id="show-intro">Mostrar aviso</button><button type="button" id="run-tests">Ejecutar pruebas</button><p id="test-status" role="status">Listo</p><pre id="test-results"></pre></div>
 </main><footer><p>Un pie legible.</p></footer>
 __TOOLS__
+__INTRO__
 <dialog id="settings-panel" data-no-speech></dialog><p id="speech-feedback" role="status" data-no-speech></p>
 <script>
+document.getElementById('show-intro').addEventListener('click',()=>document.getElementById('tutorial-intro').show());
+document.querySelector('[data-intro-dismiss]').addEventListener('click',()=>document.getElementById('tutorial-intro').close());
+document.querySelector('[data-intro-start]').addEventListener('click',()=>document.getElementById('tutorial-intro').close());
 document.getElementById('run-tests').addEventListener('click',()=>{
  const results=[]; const get=id=>document.getElementById(id);
  const assert=(condition,name)=>{results.push({name,ok:!!condition});if(!condition)throw new Error(name);};
  const click=id=>get(id).click(); const enter=()=>{if(get('speech-picker').hidden)click('speech-toggle');};
  const read=id=>{get('speech-choice').value=String([...document.querySelectorAll('.speech-candidate')].indexOf(get(id)));get('speech-choice').dispatchEvent(new Event('change'));click('speech-read');};
  try{
+ get('tutorial-intro').show();
  assert(document.querySelectorAll('.speech-button').length===0,'No se crean botones por bloque');
  assert(document.querySelectorAll('#speech-toggle').length===1,'Solo una entrada lateral');
  click('speech-toggle');assert(!get('speech-picker').hidden&&document.activeElement===get('speech-choice'),'Activación y foco en selector nativo');
  assert(!get('email').classList.contains('speech-candidate')&&!document.querySelector('.account-summary p').classList.contains('speech-candidate'),'Exclusión de correo y cuenta');
  assert(!document.querySelector('.availability').classList.contains('speech-candidate'),'Exclusión de disponibilidad');
  const allOptions=get('speech-choice').textContent;assert(!allOptions.includes('Texto oculto')&&!allOptions.includes('No leer'),'Exclusión de ocultos y opt-out');
+ click('tutorial-intro-explanation');assert(get('tutorial-intro-explanation').textContent.startsWith(spoken.at(-1).text)&&get('tutorial-intro').open,'Lectura del aviso no modal sin cerrarlo');
+ click('plain');assert(get('tutorial-intro').open,'Pulsar fuera conserva el aviso');
+ get('tutorial-intro').close();
  click('plain');assert(spoken.at(-1).text===get('plain').textContent,'Pulsar párrafo lee su texto');
  assert(spoken.at(-1).lang==='es-CL'&&spoken.at(-1).volume===.8,'Voz española y volumen compartido');
  assert(get('heading').textContent==='Prueba de lectura'&&!get('heading').hasAttribute('role'),'Semántica y nombre del título intactos');

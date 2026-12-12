@@ -3,6 +3,7 @@ from django.core import signing
 from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
+from accounts.tutorials import adaptive_activity_tutorial
 
 from adaptations.preview import PreviewAnswerForm
 from adaptations.services.evaluation import public_content
@@ -20,7 +21,7 @@ def player(request, *, activity, adaptation):
     token = signing.dumps({"activity": str(activity.pk), "user": request.user.pk}, salt=TOKEN_SALT)
     kind = public["activity_type"]
     elements = item.get("left", item.get("elements", [])) if kind in {"relacionar", "clasificar"} else []
-    return render(request, "adaptations/preview.html", {"content": public, "item": item,
+    return render(request, "adaptations/preview.html", {"tutorial": adaptive_activity_tutorial(public), "content": public, "item": item,
         "form": PreviewAnswerForm(item=item, kind=kind), "results": [], "is_runtime": True, "hint_elements": elements,
         "game_url": reverse("activities:asset", kwargs={"token": token, "filename": activity.entrypoint}),
         "packet": {"title": public["title"], "activity_type": kind, "item": item},

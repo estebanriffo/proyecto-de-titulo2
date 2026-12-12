@@ -1,0 +1,9 @@
+{% if tutorial %}
+<section id="tutorial-panel" class="tutorial-panel tutorial-bubble" aria-labelledby="tutorial-title" hidden>
+    <div class="tutorial-bubble-content">
+    <div class="tutorial-heading"><h2 id="tutorial-title" tabindex="-1">{{ tutorial.title }}</h2><button type="button" data-close-tutorial>Cerrar tutorial</button></div>
+    {% for paragraph in tutorial.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    </div>
+</section>
+<noscript><section aria-labelledby="tutorial-fallback-title"><h2 id="tutorial-fallback-title">{{ tutorial.title }}</h2>{% for paragraph in tutorial.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}</section></noscript>
+{% endif %}

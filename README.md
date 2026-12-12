@@ -899,8 +899,8 @@ requiere `DEBUG=True`.
 
 Cerrar la sesión del superusuario antes de probar cada cuenta en
 `http://localhost:8000/accounts/login/`. El superusuario llega a Django Admin.
-En el inicio de estudiante, «Actividades» abre su catálogo y «Mi progreso» sigue
-bajo «Próximamente».
+En el inicio de estudiante, «Actividades» abre su catálogo. Desde SPEC 07,
+«Mi progreso» abre una página con su tutorial, sin estadísticas ni avances todavía.
 Abrir `/accounts/invitations/` directamente con esa cuenta devuelve HTTP 403.
 Con la cuenta docente, «Enviar invitaciones» abre el formulario y «Gestionar
 actividades» permite subir y publicar paquetes de Godot. «Revisar progreso de
@@ -1107,5 +1107,44 @@ Regresión DOM reproducible con voz simulada, sin dependencias adicionales:
 ```
 
 Abrir http://127.0.0.1:8001/ en un navegador y pulsar Ejecutar pruebas. El servidor
-solo expone el fixture y sus dos recursos; detenerlo al finalizar. Esta prueba
+solo expone el fixture y sus tres recursos; detenerlo al finalizar. Esta prueba
 no verifica la pronunciación real ni sustituye un lector de pantalla.
+
+
+## Tutorial contextual de la SPEC 07
+
+El botón del **sombrero de graduación**, debajo del de lectura, abre la guía de
+la página actual para estudiantes y docentes. Cada vista de actividades,
+materiales, borradores, publicación, resultados, invitaciones, ayuda y mapa
+tiene su explicación. Los reproductores distinguen paquetes Godot y actividades
+adaptables; sus apoyos se describen según lo habilitado. En el inicio se conserva
+la orientación general por rol.
+
+La guía y el aviso aparecen como globos de viñeta junto al sombrero, con una
+punta que señala el botón. Flotan sobre la página y no desplazan la navegación
+al abrirse. La bocina queda encima del sombrero, en una columna lateral.
+
+La primera visita autorizada presenta un globo que explica el sombrero.
+La migración `accounts.0004_user_tutorial_intro_seen` guarda únicamente la marca
+booleana por cuenta. No depende de cookies, sesión o dispositivo y no registra
+páginas visitadas, tiempos ni finalización de pasos. Un POST protegido por CSRF
+comprueba la cuenta actual y autoriza una sola presentación, incluso entre
+pestañas. Escape o Entendido cierran el aviso; Abrir tutorial de esta página
+abre la guía actual. La guía manual sigue disponible después del aviso.
+
+La guía contiene una explicación breve de las funciones de la página, sin
+preguntas, pasos ni selección de opciones. La guía y el aviso permanecen abiertos
+al pulsar fuera y permiten usar la bocina para escuchar sus textos. El aviso no
+bloquea los controles del resto de la página. Cerrar devuelve el foco al sombrero;
+Escape termina primero la selección de lectura. Sin JavaScript se ofrece la guía en texto.
+
+Los accesos **Solo tutorial** conservan su límite: Mi progreso para estudiantes;
+Asistente de inteligencia artificial y Soporte para ambos roles. Mantienen
+encabezado, pie y controles comunes, sin estadísticas, chat o formulario de soporte.
+
+Detalles: [SPEC 07](specs/07-tutorial.md). Regresiones de interacción:
+
+```powershell
+node accounts/tests/tutorial.test.cjs
+node accounts/tests/tutorial-intro.test.cjs
+```

@@ -34,7 +34,7 @@
             <div class="function-grid">
                 {% for function in home_functions %}
                     <article class="function-card">
-                        {% if not function.url %}<span class="availability">Próximamente</span>{% endif %}
+                        {% if function.tutorial_only %}<span class="availability" data-no-speech>Solo tutorial</span>{% elif not function.url %}<span class="availability">Próximamente</span>{% endif %}
                         <h3>{{ function.title }}</h3>
                         <p>{{ function.description }}</p>
                         {% if function.url %}<a class="action-link" href="{{ function.url }}">{{ function.action }}</a>{% else %}<button type="button" disabled>{{ function.action }}</button>{% endif %}
@@ -61,9 +61,8 @@
         <aside class="orientation" aria-labelledby="orientation-title">
             <div>
                 <h2 id="orientation-title">Conoce tu espacio</h2>
-                <p>El tutorial y el asistente de inteligencia artificial estarán aquí para orientarte. Las opciones marcadas «Próximamente» se habilitarán cuando estén disponibles.</p>
+                <p>Usa el botón del sombrero de graduación, debajo del de lectura, para conocer las funciones de cada página. Los accesos marcados «Solo tutorial» todavía no tienen otras funciones.</p>
             </div>
-            <button type="button" disabled>Ver tutorial <span>Próximamente</span></button>
         </aside>
     {% endif %}
 {% endblock %}

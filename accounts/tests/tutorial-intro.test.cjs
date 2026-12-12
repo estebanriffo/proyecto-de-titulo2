@@ -1,0 +1,41 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+function setup({grant=true,scope="account",failure=false,hidden=false,modal=false,loading=false,defer=false}={}){
+ let focused=null,resolveFetch;
+ const calls=[],docEvents={},windowEvents={};
+ const element=()=>({style:{values:{},setProperty(k,v){this.values[k]=v;}},getBoundingClientRect(){return {top:400,height:200};},hidden:true,open:false,dataset:{},listeners:{},attrs:{},addEventListener(n,fn){this.listeners[n]=fn;},setAttribute(k,v){this.attrs[k]=v;},focus(){focused=this;},scrollIntoView(){},click(){this.listeners.click?.();}});
+ const trigger=element(),previous=element(),next=element(),close=element(),choice=element(),counter=element(),tools=element();
+ const headings=[element(),element()],steps=headings.map(h=>Object.assign(element(),{querySelector:()=>h}));
+ const panel=Object.assign(element(),{querySelectorAll:()=>steps,querySelector:s=>({"[data-tutorial-previous]":previous,"[data-tutorial-next]":next,"[data-close-tutorial]":close})[s]});
+ const dismiss=element(),start=element(),introHeading=element(),intro=element(),other=element();other.open=modal;
+ intro.querySelector=s=>({"[data-intro-dismiss]":dismiss,"[data-intro-start]":start,"h2":introHeading})[s];
+ intro.show=()=>{intro.open=true;};intro.close=()=>{intro.open=false;intro.listeners.close?.();};
+ const claim={dataset:{url:"/accounts/tutorial/intro/",formUser:"account"},querySelector:()=>({value:"csrf-masked"})};
+ const ids={"tutorial-panel":panel,"tutorial-title":headings[0],"tutorial-section":choice,"tutorial-counter":counter,"tutorial-intro":intro,"tutorial-intro-request":claim,"speech-tools":tools};
+ const doc={documentElement:{dataset:{}},readyState:loading?"loading":"complete",visibilityState:hidden?"hidden":"visible",getElementById:id=>ids[id],querySelectorAll:()=>[trigger],querySelector:()=>other.open?other:(intro.open?intro:null),addEventListener:(n,fn)=>docEvents[n]=fn};
+ const response={ok:true,json:async()=>({show:grant,user_scope:scope})};
+ vm.runInNewContext(fs.readFileSync("accounts/static/accounts/tutorial.js","utf8"),{document:doc,window:{innerHeight:900,dispatchEvent(){},addEventListener:(n,fn)=>windowEvents[n]=fn},Event:class{},fetch:async(url,options)=>{calls.push({url,options});if(failure)throw new Error("offline");if(defer)return new Promise(resolve=>resolveFetch=resolve);return response;}});
+ return {intro,introHeading,other,panel,trigger,dismiss,start,headings,calls,doc,docEvents,windowEvents,focus:()=>focused,resolve:()=>resolveFetch(response)};
+}
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+(async()=>{
+ let t=setup();await flush();assert.equal(t.intro.open,true);assert.equal(t.intro.style.values["--tutorial-top"],"400px");assert.equal(t.intro.style.values["--tutorial-tail"],"100px");assert.equal(t.focus(),t.introHeading);assert.equal(t.panel.hidden,true,"El aviso no abre la guía automáticamente");
+ assert.equal(t.calls[0].options.method,"POST");assert.equal(t.calls[0].options.credentials,"same-origin");assert.equal(t.calls[0].options.headers["X-CSRFToken"],"csrf-masked");assert.equal(t.calls[0].options.headers["X-Form-User"],"account");
+ assert.equal(t.docEvents.click,undefined,"Pulsar fuera no cierra el aviso");
+ t.doc.documentElement.dataset.speechSelecting="true";
+ t.docEvents.keydown({key:"Escape",preventDefault(){throw new Error("Primero debe salir del modo de lectura");}});
+ assert.equal(t.intro.open,true,"El aviso permanece mientras se usa TTS");
+ t.doc.documentElement.dataset.speechSelecting="false";
+ t.docEvents.keydown({key:"Escape",preventDefault(){}});assert.equal(t.intro.open,false);
+ t=setup();await flush();t.dismiss.click();assert.equal(t.intro.open,false);assert.equal(t.focus(),t.trigger);
+ t=setup();await flush();t.start.click();assert.equal(t.intro.open,false);assert.equal(t.panel.hidden,false);assert.equal(t.focus(),t.headings[0]);
+ t=setup({grant:false});await flush();assert.equal(t.intro.open,false);t.trigger.click();assert.equal(t.panel.hidden,false,"La guía funciona aunque el aviso ya se haya mostrado");
+ t=setup({scope:"another-account"});await flush();assert.equal(t.intro.open,false);
+ t=setup({failure:true});await flush();assert.equal(t.intro.open,false);t.trigger.click();assert.equal(t.panel.hidden,false,"Un fallo de red no bloquea el tutorial");
+ t=setup({hidden:true});await flush();assert.equal(t.calls.length,0);t.doc.visibilityState="visible";t.docEvents.visibilitychange();await flush();assert.equal(t.intro.open,true);
+ t=setup({modal:true});await flush();assert.equal(t.calls.length,0);t.other.open=false;t.other.listeners.close();await flush();assert.equal(t.intro.open,true,"Espera al cierre de otro diálogo");
+ t=setup({loading:true});await flush();assert.equal(t.calls.length,0);t.docEvents.DOMContentLoaded();await flush();assert.equal(t.intro.open,true);
+ t=setup({defer:true});t.other.open=true;t.resolve();await flush();assert.equal(t.intro.open,false);t.other.open=false;t.other.listeners.close();assert.equal(t.intro.open,true);assert.equal(t.calls.length,1,"No solicita otra autorización al esperar un diálogo");
+ t=setup();await flush();t.windowEvents.pagehide();assert.equal(t.intro.open,false,"Volver desde caché no restaura un aviso abierto");
+ console.log("Aviso inicial: autorización, CSRF/cuenta, foco, cierre, red, pestaña oculta, diálogos y caché: OK");
+})().catch(e=>{console.error(e);process.exitCode=1;});
