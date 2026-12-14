@@ -72,11 +72,10 @@ def invitations(request):
             send_invitation(email=form.cleaned_data["email"], invited_by=request.user)
         except ValidationError as error:
             form.add_error("email", error)
-        except InvitationDeliveryError:
+        except InvitationDeliveryError as error:
             form.add_error(
                 None,
-                "No se pudo enviar el correo. Vuelve a intentar el envío. "
-                "Si el problema continúa, contacta al administrador.",
+                str(error),
             )
         else:
             messages.success(request, "Invitación enviada. El enlace tiene una vigencia de 48 horas.")

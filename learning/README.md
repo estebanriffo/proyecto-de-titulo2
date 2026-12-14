@@ -16,6 +16,46 @@ técnica. No conserva las selecciones recibidas, texto libre ni tiempo activo.
 El UUID de evento deduplica reenvíos; reutilizarlo para otro evento produce conflicto.
 Las API y el controlador compartido se documentan en el [README general](../README.md).
 
+## Pistas docentes y umbral
+
+La SPEC 06 reutiliza el contenido publicado y revisado. `learning/hints.py` deriva
+el número de errores por `(run_id, unit_key)` de eventos `answer` incorrectos;
+el umbral es tres. No añade tablas ni contadores persistidos. El manifiesto fija
+cero pistas cuando el apoyo está deshabilitado.
+
+`request_hint` autoriza y bloquea la ejecución, exige el umbral para consultas
+nuevas y entrega el siguiente índice disponible. Un salto o una segunda clave
+para una pista ya consultada produce conflicto sin crear otro evento. Un UUID
+ya aceptado devuelve la pista original, también tras el cierre, mientras exista
+autorización y vigencia. El cierre impide nuevas pistas.
+
+`get_hint_state` recupera estado bajo el mismo bloqueo sin escribir. La API GET
+`activities:hint_state` devuelve `run_id`, `status`, `sequence` y `units`. Cada
+unidad incluye contador, disponibilidad, siguiente índice, agotamiento y textos
+ya solicitados; nunca soluciones ni pistas todavía privadas. Inicio/reanudación,
+respuesta y consulta de pista incorporan la misma proyección en `hint_state`.
+
+El cliente descarta estados con secuencia antigua y respuestas de una práctica
+anterior. Recupera el estado al recargar, retomar foco o alternar de modo. Los
+UUID pendientes se conservan ante fallos de red. El texto de las pistas no se
+guarda en almacenamiento del navegador. HTML y Godot comparten los eventos y
+la ayuda se presenta fuera del iframe, sin cambiar su aislamiento.
+
+Comprobaciones enfocadas:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test learning.tests.test_hints learning.tests.test_hint_api learning.tests.test_hint_transactions learning.tests.test_runtime
+node learning/tests/hints-player.test.cjs
+node learning/tests/player.test.cjs
+node adaptations/tests/supports.test.cjs
+```
+
+El 2026-12-12 pasaron 36 pruebas enfocadas y 500 completas en PostgreSQL, además
+de las comprobaciones JavaScript. La revisión en navegador utilizó únicamente
+cuentas y actividades ficticias temporales, posteriormente retiradas.
+
+## Cierre y análisis
+
 `finish_run` cierra la ejecución y prepara una única solicitud persistente de
 análisis en la misma transacción. No espera al proveedor. Si el destinatario
 perdió autorización, conserva el cierre sin encolar sus datos.

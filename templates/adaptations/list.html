@@ -6,15 +6,18 @@
         <h1>Adaptar actividades</h1>
         <p>Prepara tu material y revisa los apoyos que necesita la actividad.</p>
     </div>
-    <p><a class="action-link" href="{% url 'adaptations:new' %}">Preparar material</a></p>
+    {% load static %}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}">
+    <p><a class="action-link" href="{% url 'adaptations:new' %}?guided=1">Preparar material</a></p>
+    <h2>Materiales originales</h2><p>Elige un material para preparar una actividad con texto, imágenes y figuras.</p>
     {% for source in sources %}
-        <p><a href="{% url 'adaptations:source' source.pk %}">{{ source.get_kind_display }} del {{ source.created_at|date:"d/m/Y H:i" }}</a></p>
+        <article class="material-row"><h3>{{ source.get_kind_display }} del {{ source.created_at|date:"d/m/Y H:i" }}</h3><p><a href="{% url 'adaptations:prepare' source.pk %}">Continuar preparación guiada</a> · <a href="{% url 'adaptations:source' source.pk %}">Revisar original y configuración</a></p></article>
     {% empty %}<p>Todavía no has preparado materiales.</p>{% endfor %}
     <h2>Propuestas guardadas</h2>
     {% for adaptation in adaptations %}<p>{{ adaptation.get_status_display }} · {{ adaptation.get_activity_type_display }} · {{ adaptation.learning_objective }}
     {% if adaptation.status == 'draft' %}<a href="{% url 'adaptations:editor' adaptation.pk %}">Editar borrador</a> · <a href="{% url 'adaptations:draft_preview' adaptation.pk %}">Probar borrador pendiente de revisión</a>{% endif %}
     {% if adaptation.status == 'error' %}<a href="{% url 'adaptations:source' adaptation.source_id %}?retry={{ adaptation.pk }}">Preparar reintento explícito</a>{% endif %}
     {% if adaptation.status == 'generating' %}<a href="{% url 'adaptations:source' adaptation.source_id %}?request={{ adaptation.gemini_request.pk }}">Consultar solicitud</a>{% endif %}</p>
+    {% if adaptation.status == 'published' %}<p><a href="{% url 'adaptations:draft_preview' adaptation.pk %}">Ver publicación existente</a></p><form method="post" action="{% url 'adaptations:prepare' adaptation.source_id %}">{% csrf_token %}<input type="hidden" name="request_key" value="{{ copy_key }}"><input type="hidden" name="adaptation_id" value="{{ adaptation.pk }}"><button name="action" value="visual_copy">Crear otra versión con apoyos visuales</button></form>{% endif %}
     {% empty %}<p>Todavía no hay propuestas guardadas.</p>{% endfor %}
     <h2>Probar los formatos</h2>
     <p>Ejemplos ficticios para revisar las interacciones antes de preparar tu actividad.</p>

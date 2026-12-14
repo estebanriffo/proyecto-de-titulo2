@@ -19,7 +19,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from activities.packages import ALLOWED_EXTENSIONS
 from adaptations.services.godot import import_adaptable_zip
 
-TEMPLATE_VERSION = "1.0.2"
+TEMPLATE_VERSION = "1.1.3"
 
 
 def run(command):
@@ -38,6 +38,7 @@ def build():
     if not version.startswith(installed["version"].replace("-stable", ".stable")):
         raise RuntimeError("El editor no coincide con las plantillas descargadas.")
     run([str(editor), "--headless", "--path", str(PROJECT), "--script", "res://test_scenes.gd"])
+    run([str(editor), "--headless", "--path", str(PROJECT), "--script", "res://test_visuals.gd"])
     staging = ROOT / "private/godot-build"
     staging.mkdir(parents=True, exist_ok=True)
     # No copiar ejemplos JSON ni scripts Python al proyecto que se empaqueta.
@@ -80,10 +81,11 @@ def build():
     registry = json.loads(registry_path.read_text(encoding="utf-8")) if registry_path.exists() else {"schema_version": 1, "templates": {}}
     if registry.get("schema_version") != 1:
         raise RuntimeError("El registro existente requiere una migración explícita.")
-    registry["default_version"] = TEMPLATE_VERSION
+    registry.setdefault("default_version", "1.0.2")
+    registry["visual_version"] = TEMPLATE_VERSION
     for kind in ("relacionar", "clasificar", "elegir", "ordenar"):
         versions = registry["templates"].setdefault(kind, {})
-        record = {"directory": destination.name, "entrypoint": "index.html", "files": files}
+        record = {"directory": destination.name, "entrypoint": "index.html", "files": files,"visual_protocol":1}
         if TEMPLATE_VERSION in versions and versions[TEMPLATE_VERSION] != record:
             raise RuntimeError("La versión registrada es inmutable; publica otra versión.")
         versions[TEMPLATE_VERSION] = record

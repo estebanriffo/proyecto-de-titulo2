@@ -10,6 +10,7 @@ from django.utils import timezone
 from activities.access import visible_activities
 
 from .access import can_record_results
+from .hints import hint_states, run_hint_state
 from .models import StudentActivityRun, StudentInteractionEvent, StudentRunStartRequest, published_snapshot
 
 
@@ -154,7 +155,16 @@ def submit_answer(*, request, activity_id, run_id, event_id, item_id, selection,
         item = next(item for item in adaptation.content["items"] if item["id"] == item_id)
         return {"event_id": str(event.pk), "created": created, "sequence": event.sequence,
             "unit_key": event.unit_key, "is_correct": event.is_correct,
-            "feedback": item["feedback_correct"] if event.is_correct else item["feedback_incorrect"]}
+            "feedback": item["feedback_correct"] if event.is_correct else item["feedback_incorrect"],
+            "hint_state": run_hint_state(run, adaptation.content)}
+
+
+def get_hint_state(*, request, activity_id, run_id):
+    from adaptations.models import ActivityAdaptation
+    with transaction.atomic():
+        run = authorized_run(request=request, run_id=run_id, activity_id=activity_id, lock=True)
+        adaptation = ActivityAdaptation.objects.get(activity_id=run.activity_id, status="published")
+        return run_hint_state(run, adaptation.content)
 
 
 def request_hint(*, request, activity_id, run_id, event_id, unit_key, hint_index):
@@ -164,12 +174,26 @@ def request_hint(*, request, activity_id, run_id, event_id, unit_key, hint_index
         unit = next((unit for unit in run.unit_manifest if unit["unit_key"] == unit_key), None)
         if unit is None or type(hint_index) is not int or not 0 <= hint_index < unit["hint_count"]:
             raise ValidationError("La pista no está habilitada para esta unidad.")
+        previous = StudentInteractionEvent.objects.filter(pk=event_id).first()
+        if previous is not None:
+            _replayed_event(previous, run=run, unit_key=unit_key, kind="hint", hint_index=hint_index)
+        else:
+            if run.status != StudentActivityRun.Status.IN_PROGRESS:
+                raise ValidationError("La ejecución ya está cerrada.", code="run_closed")
+            state = next(state for state in hint_states(run) if state["unit_key"] == unit_key)
+            if not state["unlocked"]:
+                raise ValidationError("La pista estará disponible después de tres intentos fallidos en este ejercicio.",
+                                      code="hint_locked")
+            if hint_index != state["next_hint_index"]:
+                raise ValidationError("Las pistas disponibles han cambiado. Actualiza la ayuda.",
+                                      code="hint_progress_conflict")
         event, created = record_interaction_event(request=request, run_id=run.pk, event_id=event_id,
             unit_key=unit_key, kind="hint", hint_index=hint_index)
         adaptation = ActivityAdaptation.objects.get(activity_id=run.activity_id, status="published")
         item = next(item for item in adaptation.content["items"] if item["id"] == unit["item_id"])
         return {"event_id": str(event.pk), "created": created, "hint": item["hints"][event.hint_index],
-            "has_more": event.hint_index + 1 < unit["hint_count"]}
+            "has_more": event.hint_index + 1 < unit["hint_count"],
+            "hint_state": run_hint_state(run, adaptation.content)}
 
 
 def finish_run(*, request, activity_id, run_id):

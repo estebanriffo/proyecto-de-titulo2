@@ -103,7 +103,8 @@ def normalize_docx(upload):
     body = next((child for child in document if local(child.tag) == "body"), None)
     if body is None:
         raise ValidationError("El documento no tiene un cuerpo de texto interpretable.")
-    if any(local(element.tag) in {"drawing", "pict", "object"} for element in body.iter()):
+    result["has_visual_content"] = any(local(element.tag) in {"drawing", "pict", "object", "oMath", "oMathPara", "graphic", "AlternateContent"} for element in document.iter())
+    if result["has_visual_content"]:
         warnings.append("Las imágenes u objetos sin texto no se interpretaron; no se aplica OCR.")
     for block in body:
         kind = local(block.tag)
@@ -121,7 +122,7 @@ def normalize_docx(upload):
         elif kind not in {"sectPr"}:
             warnings.append("Se omitieron bloques especiales; revisa que el texto extraído sea suficiente.")
     text = normalized_text(result)
-    if not text.strip():
+    if not text.strip() and not result["has_visual_content"]:
         raise ValidationError("No se encontró texto educativo interpretable. Usa un Word con párrafos o tablas.")
     if len(text) > 30000 or len(json.dumps(result, ensure_ascii=False).encode("utf-8")) > 256 * 1024:
         raise ValidationError("El material supera 30.000 caracteres o su límite de estructura. Reduce o selecciona el contenido.")

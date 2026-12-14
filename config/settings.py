@@ -176,7 +176,11 @@ EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
 EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
-EMAIL_TIMEOUT = 10
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
+RESEND_API_KEY = env.str("RESEND_API_KEY", default="")
+DOCUMENT_CONVERTER_IMAGE = env.str("DOCUMENT_CONVERTER_IMAGE", default="")
+DOCUMENT_DOCKER_EXECUTABLE = env.str("DOCUMENT_DOCKER_EXECUTABLE", default="docker")
+DOCUMENT_CONVERTER_TIMEOUT = 60
 DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="webmaster@localhost")
 if EMAIL_USE_TLS and EMAIL_USE_SSL:
     raise ImproperlyConfigured("Configura EMAIL_USE_TLS o EMAIL_USE_SSL, uno a la vez.")

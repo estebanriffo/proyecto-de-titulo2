@@ -20,12 +20,17 @@ class DraftEditorForm(forms.Form):
 
     def __init__(self, *args, draft, **kwargs):
         self.original = deepcopy(draft.content)
+        self.draft=draft
         initial = {key: draft.content[key] for key in ("title", "description", "learning_objective", "instructions", "worked_example")}
         initial.update(revision=draft.revision, educational_level=draft.educational_level,
             supports=[key for key, value in draft.supports.items() if value])
         super().__init__(*args, initial=initial, **kwargs)
         self.top_fields = [self[key] for key in self.fields if key != "revision"]
         self.sections = []
+        self.visual_fields={}
+        from .visual_fields import VisualField
+        self.fields["worked_example_visual"]=VisualField(label="Representación del ejemplo",required=False,initial=self.original.get("worked_example_visual"))
+        self.top_fields.append(self["worked_example_visual"])
         for index, item in enumerate(self.original["items"]):
             names = []
             kind = self.original["activity_type"]
@@ -35,6 +40,7 @@ class DraftEditorForm(forms.Form):
                 self.fields[name] = field
                 names.append(name)
             add("prompt", self.text("Consigna del ejercicio", 600), item["prompt"])
+            add("visual",VisualField(label="Figura de la consigna",required=False),item.get("visual"))
             for collection in ("left", "right", "elements", "categories", "options"):
                 labels = {"left": "Elemento para relacionar", "right": "Destino de relación", "elements": "Elemento", "categories": "Categoría", "options": "Opción"}
                 for position, element in enumerate(item.get(collection, [])):
@@ -42,6 +48,7 @@ class DraftEditorForm(forms.Form):
                     if collection == {"relacionar": "right", "clasificar": "categories", "elegir": "options", "ordenar": "elements"}[kind]:
                         field.widget.attrs["data-solution-label"] = element["id"]
                     add(f"{collection}_{position}", field, element["label"])
+                    add(f"{collection}_{position}_visual",VisualField(label=f"Figura de {labels[collection].lower()} {position+1}",required=False),element.get("visual"))
             if kind in ("relacionar", "clasificar"):
                 elements = item["left"] if kind == "relacionar" else item["elements"]
                 targets = item["right"] if kind == "relacionar" else item["categories"]
@@ -71,6 +78,7 @@ class DraftEditorForm(forms.Form):
         if self.errors:
             return cleaned
         content = deepcopy(self.original)
+        has_visual=bool(cleaned.get("worked_example_visual"))
         for key in ("title", "description", "learning_objective", "instructions", "worked_example"):
             content[key] = cleaned[key]
         content["supports"] = {key: key in cleaned["supports"] for key in SUPPORT_KEYS}
@@ -78,10 +86,14 @@ class DraftEditorForm(forms.Form):
             get = lambda suffix: cleaned[f"item_{index}_{suffix}"]
             for key in ("prompt", "feedback_correct", "feedback_incorrect"):
                 item[key] = get(key)
+            item["visual"]=get("visual")
+            has_visual=has_visual or bool(item["visual"])
             item["hints"] = [value for position in range(3) if (value := get(f"hint_{position}"))]
             for collection in ("left", "right", "elements", "categories", "options"):
                 for position, element in enumerate(item.get(collection, [])):
                     element["label"] = get(f"{collection}_{position}")
+                    element["visual"] = get(f"{collection}_{position}_visual")
+                    has_visual=has_visual or bool(element["visual"])
             kind = content["activity_type"]
             if kind in ("relacionar", "clasificar"):
                 collection, solution_key, source_key, target_key = (("left", "solution_pairs", "left_id", "right_id") if kind == "relacionar"
@@ -92,6 +104,15 @@ class DraftEditorForm(forms.Form):
             else:
                 item["correct_order"] = [get(f"solution_{position}") for position in range(len(item["elements"]))]
         try:
+            if has_visual or self.original["schema_version"]==2:
+                content.update(schema_version=2,worked_example_visual=cleaned.get("worked_example_visual"))
+                from .services.visual_assets import resolve_content_assets
+                content,_=resolve_content_assets(self.draft,content)
+            else:
+                for item in content["items"]:
+                    item.pop("visual",None)
+                    for collection in ("left","right","elements","categories","options"):
+                        for element in item.get(collection,[]):element.pop("visual",None)
             cleaned["content"] = validate_activity_content(content)
         except ValidationError as error:
             raise forms.ValidationError(error.messages) from None

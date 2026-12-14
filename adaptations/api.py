@@ -17,6 +17,7 @@ from .services.generation import _user, prepare_adaptation, generate_adaptation,
 def job_response(job, code=""):
     draft = ActivityAdaptation.objects.get(pk=job.adaptation_id)
     return {"id": str(draft.pk), "request_key": str(job.request_key), "status": draft.status,
+        "validation_diagnostics": job.validation_diagnostics,
         "request_status": job.status, "error_code": code or job.error_code,
         "message": MESSAGES.get(code or job.error_code, "Propuesta pendiente de revisión." if job.status == "succeeded" else "Generando adaptación."),
         "next_eligible_at": job.next_eligible_at.isoformat() if job.next_eligible_at else None,
@@ -30,7 +31,8 @@ def generate(request):
     user = _user(request.user.pk)
     data = request.data
     if (not isinstance(data, dict) or set(data) - {"source_id", "request_key", "parent_id", "simulated",
-            "reviewed_text", "learning_objective", "educational_level", "activity_type", "supports"}
+            "reviewed_text", "learning_objective", "educational_level", "activity_type", "supports",
+            "input_mode", "representation_id", "representation_reviewed", "visual_mode"}
             or type(data.get("simulated", False)) is not bool):
         return Response({"error": "Envía únicamente la configuración educativa y la clave de solicitud."}, status=400)
     form = SourceConfigurationForm(data)

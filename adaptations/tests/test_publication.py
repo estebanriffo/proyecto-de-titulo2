@@ -108,6 +108,23 @@ class PublicationTests(PackageFixture, AdaptationFixture):
             with self.subTest(changes=changes), self.assertRaises(ValidationError): self.publish(**changes)
         self.assertFalse(Activity.objects.get(pk=self.proposal.activity_id).is_active)
 
+    def test_visual_publication_requires_six_checks_and_compatible_template(self):
+        import json
+        from adaptations.models import review_keys
+        content=deepcopy(self.proposal.content);content['schema_version']=2
+        content['items'][0]['visual']={'kind':'tokens','count':3,'description':'Fichas para observar.'}
+        self.proposal.content=content;self.proposal.save();self.prepare()
+        checks=dict.fromkeys(review_keys(content),True)
+        with self.assertRaises(ValidationError):self.publish(checks=checks)
+        path=self.registry_root/'registry.json';registry=json.loads(path.read_text())
+        for versions in registry['templates'].values():versions['1.0.0']['visual_protocol']=1
+        path.write_text(json.dumps(registry))
+        for missing in ('visual_fidelity','visual_accessibility'):
+            with self.subTest(missing=missing),self.assertRaises(ValidationError):self.publish(checks={**checks,missing:False})
+        activity=self.publish(checks=checks)
+        self.assertTrue(activity.is_active)
+        self.proposal.refresh_from_db();self.assertEqual(self.proposal.review_checks,checks)
+
     def test_portada_y_destinatarios_modificados_invalidan_revision_y_correos_no_verificados(self):
         self.prepare()
         self.review(self.proposal)

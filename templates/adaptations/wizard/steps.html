@@ -1,0 +1,8 @@
+<nav class="creation-steps" aria-label="Pasos para crear la actividad"><ol>
+<li><a href="{% url 'adaptations:prepare' material_id %}?stage=1"{% if current_stage == 1 %} aria-current="step"{% endif %}>1. Material</a></li>
+<li><a href="{% url 'adaptations:prepare' material_id %}?stage=2"{% if current_stage == 2 %} aria-current="step"{% endif %}>2. Actividad</a></li>
+<li><a href="{% url 'adaptations:prepare' material_id %}?stage=3"{% if current_stage == 3 %} aria-current="step"{% endif %}>3. Generación</a></li>
+<li><a href="{% url 'adaptations:prepare' material_id %}?stage=4{% if draft %}&amp;draft={{ draft.pk }}{% endif %}"{% if current_stage == 4 %} aria-current="step"{% endif %}>4. Edición</a></li>
+<li><a href="{% url 'adaptations:prepare' material_id %}?stage=5{% if draft %}&amp;draft={{ draft.pk }}{% endif %}"{% if current_stage == 5 %} aria-current="step"{% endif %}>5. Prueba</a></li>
+<li><a href="{% url 'adaptations:prepare' material_id %}?stage=6{% if draft %}&amp;draft={{ draft.pk }}{% endif %}"{% if current_stage == 6 %} aria-current="step"{% endif %}>6. Publicación</a></li>
+</ol></nav>

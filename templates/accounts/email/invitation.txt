@@ -1,6 +1,7 @@
 Has recibido una invitación para crear tu cuenta en Aprendo a mi Ritmo.
 
 Abre el siguiente enlace para establecer tu contraseña:
+Abre la bienvenida y crea tu contraseña personal para completar el registro:
 {{ invitation_url }}
 
 El enlace vence 48 horas después de su envío y permite completar el registro una sola vez.

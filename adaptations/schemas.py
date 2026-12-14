@@ -231,7 +231,26 @@ def _schema_error(error):
         if detail["type"] == "value_error":
             reason = detail["msg"].removeprefix("Value error, ")
         messages.append(f"{location}: {reason}")
-    return ValidationError(messages, code="invalid_activity_content")
+    result = ValidationError(messages, code="invalid_activity_content")
+    permitted_codes = {"missing", "extra_forbidden", "value_error", "string_too_long", "string_too_short", "too_long", "too_short", "literal_error", "string_pattern_mismatch", "bool_type", "string_type", "list_type", "dict_type", "union_tag_invalid", "union_tag_not_found"}
+    result.diagnostics = [{"code": detail["type"] if detail["type"] in permitted_codes else "invalid_value",
+        "path": ".".join(str(part) if (isinstance(part, int) and 0 <= part <= 9999) or part in _KNOWN_LOCATIONS else "campo"
+                          for part in detail["loc"][:4]) or "contenido"}
+        for detail in error.errors(include_input=False, include_context=False, include_url=False)[:8]]
+    return result
+
+
+def validate_diagnostics(value):
+    codes = {"missing", "extra_forbidden", "value_error", "string_too_long", "string_too_short", "too_long", "too_short", "literal_error", "string_pattern_mismatch", "bool_type", "string_type", "list_type", "dict_type", "union_tag_invalid", "union_tag_not_found", "invalid_value", "invalid_json", "configuration_mismatch"}
+    if not isinstance(value, list) or len(value) > 8:
+        raise ValidationError("El diagnóstico debe ser una lista acotada de códigos y rutas permitidos.")
+    for item in value:
+        if (not isinstance(item, dict) or set(item) != {"code", "path"} or item["code"] not in codes
+                or not isinstance(item["path"], str) or not 1 <= len(item["path"]) <= 160
+                or any(part not in _KNOWN_LOCATIONS and part not in {"campo", "contenido"}
+                       and not (part.isascii() and part.isdigit() and len(part) <= 4) for part in item["path"].split("."))):
+            raise ValidationError("El diagnóstico contiene códigos o rutas no permitidos.")
+    return value
 
 
 def _unique_object(pairs):
@@ -262,10 +281,12 @@ def _bounded_object(value):
         if len(encoded) > MAX_CONTENT_BYTES:
             raise ValueError
     except (TypeError, ValueError, RecursionError):
-        raise ValidationError(
+        error = ValidationError(
             "Usa un objeto JSON UTF-8 válido de hasta 256 KiB, sin claves duplicadas.",
             code="invalid_activity_content",
-        ) from None
+        )
+        error.diagnostics = [{"code": "invalid_json", "path": "contenido"}]
+        raise error from None
     return value
 
 
@@ -273,7 +294,11 @@ def validate_activity_content(value, *, activity_type=None, learning_objective=N
     """Devuelve una copia normalizada. Los parámetros fijan la decisión docente."""
     value = _bounded_object(value)
     try:
-        activity = _CONTENT.validate_python(value)
+        if type(value.get("schema_version")) is int and value["schema_version"] == 2:
+            from .visual_schemas import CONTENT
+            activity = CONTENT.validate_python(value)
+        else:
+            activity = _CONTENT.validate_python(value)
         if learning_objective is not None:
             learning_objective = _OBJECTIVE.validate_python(learning_objective)
         if supports is not None:
@@ -283,16 +308,21 @@ def validate_activity_content(value, *, activity_type=None, learning_objective=N
     if ((activity_type is not None and activity.activity_type != activity_type)
             or (learning_objective is not None and activity.learning_objective != learning_objective)
             or (supports is not None and activity.supports.model_dump() != supports)):
-        raise ValidationError(
+        error = ValidationError(
             "La propuesta debe conservar el tipo, el objetivo y los apoyos seleccionados por el docente.",
             code="adaptation_configuration_mismatch",
         )
+        error.diagnostics = [{"code": "configuration_mismatch", "path": name}
+            for name, expected, actual in (("activity_type", activity_type, activity.activity_type),
+                ("learning_objective", learning_objective, activity.learning_objective),
+                ("supports", supports, activity.supports.model_dump())) if expected is not None and expected != actual]
+        raise error
     normalized = activity.model_dump(mode="json")
     _bounded_object(normalized)
     return normalized
 
 
-def activity_json_schema(activity_type):
+def activity_json_schema(activity_type, *, version=1):
     """Esquema de la variante seleccionada para salida estructurada; sin llamadas de IA.
 
     Las referencias entre elementos, la unicidad y las decisiones del docente se
@@ -300,4 +330,7 @@ def activity_json_schema(activity_type):
     """
     if not isinstance(activity_type, str) or activity_type not in ACTIVITY_MODELS:
         raise ValidationError("Selecciona un tipo de actividad válido.", code="invalid_activity_type")
+    if version == 2:
+        from .visual_schemas import MODELS
+        return MODELS[activity_type].model_json_schema()
     return ACTIVITY_MODELS[activity_type].model_json_schema()

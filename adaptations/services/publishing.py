@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from activities.models import Activity
 from adaptations.access import visible_adaptations, visible_sources
-from adaptations.models import ActivityAdaptation, REVIEW_KEYS
+from adaptations.models import ActivityAdaptation, REVIEW_KEYS, review_keys
 from adaptations.storage import PrivateSourceStorage
 from learning.access import can_record_results
 from .generation import _user
@@ -113,9 +113,14 @@ def publish_adaptation(*, user, adaptation_id, revision, checks):
                 return draft.activity  # Reenvío de la misma revisión, sin otra copia.
             if draft.status != "draft" or not draft.activity_id or not draft.publication_settings:
                 raise ValidationError("Prepara la portada y los destinatarios antes de revisar.")
-            if set(checks) != set(REVIEW_KEYS) or any(value is not True for value in checks.values()):
+            if set(checks) != set(review_keys(draft.content)) or any(value is not True for value in checks.values()):
                 raise ValidationError("Confirma claridad, pertinencia, distractores y apoyos de esta revisión.")
             students = _students(draft.publication_settings["student_ids"])
+            if draft.content.get("schema_version")==2:
+                visual_record,_=template_record(draft.activity_type,draft.template_version)
+                if visual_record.get("visual_protocol")!=1:raise ValidationError("Esta actividad necesita una plantilla visual compatible.")
+                from .visual_assets import verify_attachments
+                verify_attachments(draft)
             storage = PrivateSourceStorage()
             with storage.open(draft.publication_settings["cover_name"], "rb") as source:
                 image = source.read()

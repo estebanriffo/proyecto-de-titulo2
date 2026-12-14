@@ -10,6 +10,10 @@
       const data = Object.fromEntries(['request_key', 'parent_id', 'reviewed_text', 'learning_objective', 'educational_level', 'activity_type'].map(name => [name, fields.get(name)]));
       data.supports = fields.getAll('supports'); data.source_id = form.dataset.sourceId;
       data.simulated = event.submitter.value === 'simulate';
+      data.input_mode = fields.get('input_mode') || 'text';
+      data.visual_mode = fields.get('visual_mode') || 'text';
+      data.representation_id = fields.get('representation_id');
+      data.representation_reviewed = fields.get('representation_reviewed') === 'on';
       document.getElementById('generation-status').textContent = 'Generando adaptación. Conserva esta página hasta recibir el resultado.';
       form.setAttribute('aria-busy', 'true');
       try {
@@ -24,6 +28,9 @@
           status.append(link); return;
         }
         status.textContent = result.message;
+        if (result.validation_diagnostics && result.validation_diagnostics.length) {
+          status.textContent += ' Revisa estos campos de la respuesta generada: ' + result.validation_diagnostics.map(item => item.path).join(', ') + '. Puedes ajustar la solicitud y crear un reintento desde Materiales.';
+        }
       } catch (_) { status.textContent = 'No se pudo consultar el resultado. Conserva el formulario y vuelve a enviar para consultar la misma solicitud sin duplicarla.'; }
       finally { form.setAttribute('aria-busy', 'false'); }
     }

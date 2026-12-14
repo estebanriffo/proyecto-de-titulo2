@@ -48,7 +48,7 @@ class GenerationTests(PackageFixture, SourceFixture):
                 self.assertEqual(draft.status, "draft")
                 self.assertIsNone(draft.activity_id)
                 self.assertIsNone(draft.reviewed_revision)
-                self.assertEqual(draft.prompt_version, "adaptation-v1")
+                self.assertEqual(draft.prompt_version, "adaptation-v5")
                 url = reverse("adaptations:draft_preview", args=[draft.pk])
                 response = self.client.get(url)
                 self.assertContains(response, "Pedir una pista")
@@ -67,6 +67,26 @@ class GenerationTests(PackageFixture, SourceFixture):
         self.assertEqual(GeminiRequest.objects.count(), 1)
         self.assertEqual(ActivityAdaptation.objects.count(), 1)
         self.assertEqual(job.pk, same.pk)
+
+    def test_visual_generation_preserves_four_formats_and_prunes_unused_images(self):
+        from .test_visual_assets import png
+        from adaptations.services.visual_assets import create_asset
+        path=self.registry_root/'registry.json';registry=json.loads(path.read_text())
+        registry['visual_version']='1.0.0'
+        for versions in registry['templates'].values():versions['1.0.0']['visual_protocol']=1
+        path.write_text(json.dumps(registry))
+        asset=create_asset(user=self.teacher,source=self.original,data=png(),description='Figura educativa ficticia.')
+        with override_settings(GEMINI_REQUESTS_PER_MINUTE=10):
+            for kind in ('relacionar','clasificar','elegir','ordenar'):
+                job=self.job(configuration={**configuration(kind),'visual_mode':'visual','selected_assets':[str(asset.pk)]})
+                self.assertEqual(job.adaptation.visual_attachments.count(),1)
+                result,code=generate_adaptation(job.pk,user=self.teacher)
+                self.assertEqual((result.status,code),('succeeded',''))
+                draft=ActivityAdaptation.objects.get(pk=job.adaptation_id)
+                self.assertEqual(draft.content['schema_version'],2)
+                self.assertEqual(draft.content['items'][0]['visual']['kind'],'sequence')
+                self.assertEqual(draft.visual_attachments.count(),0)
+                self.assertIsNone(draft.activity_id)
 
     def test_clave_no_se_reutiliza_para_otro_contenido_docente_o_modalidad(self):
         job = self.job()
@@ -257,6 +277,8 @@ class RealAdapterTests(SimpleTestCase):
     def response(self, **changes):
         config = configuration()
         content = activity_content(learning_objective=config["learning_objective"], supports=config["supports"])
+        for key in ("schema_version", "activity_type", "learning_objective", "supports"):
+            content.pop(key)
         data = {"candidates": [{"finish_reason": "STOP", "content": {"parts": [{"text": json.dumps(content)}]}}],
             "usage_metadata": {"prompt_token_count": 12, "candidates_token_count": 24}}
         data.update(changes)
@@ -285,8 +307,40 @@ class RealAdapterTests(SimpleTestCase):
         self.assertEqual(call["config"].tools, [])
         self.assertTrue(call["config"].automatic_function_calling.disable)
         self.assertIsNotNone(call["config"].response_json_schema)
+        remote_schema=call["config"].response_json_schema
+        for name in ("schema_version", "activity_type", "learning_objective", "supports"):
+            self.assertNotIn(name, remote_schema["properties"])
+            self.assertNotIn(name, remote_schema["required"])
+        self.assertEqual(result.content["learning_objective"],config["learning_objective"])
+        self.assertEqual(result.content["supports"],config["supports"])
         self.assertIn("DATOS", call["config"].system_instruction)
         method.assert_called_once()
+
+    def test_pdf_inline_uses_reviewed_bytes_without_internal_metadata(self):
+        _, method = self.call()
+        GeminiProvider().generate({**configuration(), "input_mode": "pdf", "_pdf_bytes": b"%PDF-fictitious",
+            "representation_id": str(uuid4()), "representation_sha256": "a" * 64})
+        contents = method.call_args.kwargs["contents"]
+        self.assertEqual(contents[1].inline_data.mime_type, "application/pdf")
+        self.assertEqual(contents[1].inline_data.data, b"%PDF-fictitious")
+        self.assertNotIn("representation_id", contents[0].text)
+        self.assertNotIn("_pdf_bytes", contents[0].text)
+
+    def test_generated_settings_cannot_override_authoritative_teacher_fields(self):
+        response=self.response(candidates=[{"finish_reason":"STOP","content":{"parts":[{"text":json.dumps({"learning_objective":"Cambiar objetivo"})}]}}])
+        self.call(response)
+        with self.assertRaises(ProviderFailure) as result:
+            GeminiProvider().generate(configuration())
+        self.assertEqual(result.exception.diagnostics,[{"code":"extra_forbidden","path":"learning_objective"}])
+
+    def test_invalid_solutions_are_not_repaired_by_server_envelope(self):
+        content=activity_content("clasificar")
+        for key in ("schema_version", "activity_type", "learning_objective", "supports"):content.pop(key)
+        content["items"][0]["solution_categories"][0]["category_id"]="inexistente"
+        response=self.response(candidates=[{"finish_reason":"STOP","content":{"parts":[{"text":json.dumps(content)}]}}])
+        self.call(response)
+        with self.assertRaises(ProviderFailure) as result:GeminiProvider().generate(configuration())
+        self.assertEqual(result.exception.code,"invalid_structure")
 
     def test_bloqueo_incompleta_json_invalido_y_sin_contenido(self):
         cases = [

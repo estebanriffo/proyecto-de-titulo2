@@ -75,6 +75,8 @@ def play(request, pk):
     from adaptations.models import ActivityAdaptation
     adaptation = ActivityAdaptation.objects.filter(activity=activity).first()
     if adaptation is not None:
+        if can_publish(request.user) and adaptation.content.get("schema_version") == 2:
+            return redirect("adaptations:publish" if request.method == "POST" else "adaptations:draft_preview", adaptation_id=adaptation.pk)
         if request.method == "POST":
             from adaptations.forms import PublicationReviewForm
             from adaptations.models import REVIEW_KEYS

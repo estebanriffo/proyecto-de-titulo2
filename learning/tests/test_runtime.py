@@ -67,9 +67,12 @@ class RuntimeTests(RunFixture):
     def test_pista_habilitada_por_unidad_uuid_repetido_no_duplica(self):
         activity, _ = self.publication(supports={**self.adaptation.supports, "graded_hints": True})
         run, _ = self.start(activity_id=activity.pk)
+        for _ in range(3):
+            self.post("attempt", {"run_id": str(run.pk), "event_id": str(uuid4()), "item_id": "ejercicio_1",
+                "element_id": "oveja", "selection": "frutas"}, activity)
         payload = {"run_id": str(run.pk), "event_id": str(uuid4()), "unit_key": "ejercicio_1:oveja", "hint_index": 0}
         for _ in range(2): self.assertEqual(self.post("hint", payload, activity).status_code, 200)
-        self.assertEqual(run.events.count(), 1)
+        self.assertEqual(run.events.count(), 4)
         for value in (True, -1, 3):
             self.assertEqual(self.post("hint", {**payload, "event_id": str(uuid4()), "hint_index": value}, activity).status_code, 400)
         other_run, _ = self.start()

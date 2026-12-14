@@ -1,0 +1,39 @@
+{% extends 'activities/base.html' %}{% load static %}
+{% block title %}Preparar actividad · Aprendo a mi Ritmo{% endblock %}
+{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}"><link rel="stylesheet" href="{% static 'adaptations/visuals.css' %}">{% endblock %}
+{% block main %}
+<div class="page-heading"><h1>Preparar una actividad</h1><p>Del material original a una propuesta que puedas revisar y publicar.</p></div>
+{% include 'adaptations/wizard/steps.html' with material_id=source.pk current_stage=stage %}
+{% if message %}<p class="creation-notice" role="status">{{ message }}</p>{% endif %}
+{% if stage == 1 %}
+<h2>1. Revisa el material y selecciona imágenes</h2><p>El original permanece privado. No uses datos personales ni fotografías identificables de menores.</p>
+<p><a href="{% url 'adaptations:source' source.pk %}">Revisar texto y preparar PDF</a> · <a href="{% url 'adaptations:source_original' source.pk %}">Descargar original</a></p>
+{% if representation %}<p><a href="{% url 'adaptations:source_pdf' source.pk representation.pk %}">Revisar PDF preparado</a></p>{% endif %}
+{% if source.kind == 'docx' %}<form method="post">{% csrf_token %}<button name="action" value="extract">Obtener imágenes del Word</button></form>{% endif %}
+<details><summary>Cargar una imagen educativa</summary><form method="post" enctype="multipart/form-data">{% csrf_token %}
+<label for="new-image">PNG, JPEG o WebP estático (hasta 5 MiB)</label><input type="file" id="new-image" name="image" accept="image/png,image/jpeg,image/webp" required>
+<label for="image-description">Descripción accesible y uso previsto</label><input id="image-description" name="description" maxlength="600" required>
+<button name="action" value="upload">Preparar imagen</button></form></details>
+<form method="post" id="asset-selection">{% csrf_token %}<input type="hidden" name="workspace_revision" value="{{ workspace.revision|default:0 }}">
+<h3>Imágenes disponibles</h3><p>Selecciona hasta 20 recursos. También puedes crear figuras automáticamente sin seleccionar imágenes.</p>
+<div class="asset-gallery">{% for asset in assets %}<article><img src="{% url 'adaptations:visual_candidate' asset.pk %}" alt="{{ asset.description }}" loading="lazy"><label for="asset-{{ asset.pk }}"><input id="asset-{{ asset.pk }}" type="checkbox" name="selected_assets" value="{{ asset.pk }}"{% if asset.pk|stringformat:'s' in selected_assets %} checked{% endif %}>{{ asset.description }}</label><p>{{ asset.width }} × {{ asset.height }} píxeles.</p></article>{% empty %}<p>No hay imágenes seleccionables. Puedes extraerlas del Word o cargar otra.</p>{% endfor %}</div>
+<button name="action" value="material">Guardar selección y continuar</button></form>
+{% for asset in assets %}<details><summary>Recortar o girar: {{ asset.description }}</summary><form method="post">{% csrf_token %}<input type="hidden" name="asset_id" value="{{ asset.pk }}">
+<p>Las coordenadas corresponden a la imagen después del giro. El recorte crea otro recurso.</p>
+<label for="rot-{{ asset.pk }}">Giro</label><select name="rotation" id="rot-{{ asset.pk }}"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
+<div class="crop-fields"><label>Izquierda<input name="left" type="number" min="0" value="0" required></label><label>Arriba<input name="top" type="number" min="0" value="0" required></label><label>Derecha<input name="right" type="number" min="1" value="{{ asset.width }}" required></label><label>Abajo<input name="bottom" type="number" min="1" value="{{ asset.height }}" required></label></div>
+<label for="desc-{{ asset.pk }}">Descripción del nuevo recurso</label><input id="desc-{{ asset.pk }}" name="description" maxlength="600" value="{{ asset.description }}" required><button name="action" value="crop">Crear recorte revisable</button></form><form method="post">{% csrf_token %}<input type="hidden" name="asset_id" value="{{ asset.pk }}"><label><input type="checkbox" name="confirmed" value="yes" required>Confirmo retirar este candidato sin uso; el original se conserva.</label><button name="action" value="remove">Retirar candidato sin uso</button></form></details>{% endfor %}
+{% elif stage == 2 %}
+<h2>2. Define la actividad</h2><p>Elige qué aprender y cómo se presentarán los ejercicios. Los apoyos visuales se dibujan desde datos; no se contrata una IA de imágenes.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="workspace_revision" value="{{ workspace.revision|default:0 }}">{% include 'shared/form_fields.html' with form=form %}<button name="action" value="settings">Guardar configuración y continuar</button></form>
+{% elif stage == 3 %}
+<h2>3. Genera una propuesta para revisión</h2>
+{% if workspace.configuration %}<dl><dt>Objetivo</dt><dd>{{ workspace.configuration.learning_objective }}</dd><dt>Nivel</dt><dd>{{ workspace.configuration.educational_level }}</dd><dt>Formato</dt><dd>{{ workspace.configuration.activity_type }}</dd><dt>Presentación</dt><dd>{{ workspace.configuration.visual_mode }}</dd></dl>
+<p>Se enviarán el material educativo revisado, los apoyos y el catálogo seleccionado. En modalidad PDF también se enviará ese documento. Confirma que no contiene información personal.</p>
+{% if workspace.adaptation %}<p>Estado: {{ workspace.adaptation.get_status_display }}.</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="workspace_revision" value="{{ workspace.revision }}">
+{% if workspace.adaptation.status == 'error' %}<button name="action" value="retry">Preparar reintento explícito</button>{% else %}<button name="action" value="generate">Generar adaptación con Gemini</button>{% if allow_simulated %}<button name="action" value="simulate">Probar flujo con ejemplo ficticio fijo</button>{% endif %}{% endif %}</form>
+{% else %}<p>Primero guarda el material y la configuración en los pasos anteriores.</p>{% endif %}
+{% else %}<h2>Primero necesitas una propuesta</h2><p>Completa Material, Actividad y Generación. Después podrás editar, probar y publicar.</p>{% endif %}
+<p><a href="{% url 'adaptations:list' %}">Volver a materiales y propuestas</a></p>
+{% endblock %}

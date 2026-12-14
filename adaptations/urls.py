@@ -1,10 +1,13 @@
 from django.urls import path
 
-from . import views, preview, api
+from . import views, preview, api, visual_views, wizard
 
 app_name = "adaptations"
 
 urlpatterns = [
+    path("sources/<uuid:source_id>/prepare/",wizard.prepare,name="prepare"),
+    path("visuals/<uuid:asset_id>/",visual_views.candidate,name="visual_candidate"),
+    path("drafts/<uuid:adaptation_id>/visuals/<str:key>/",visual_views.attached,name="visual_attached"),
     path("", views.adaptation_list, name="list"),
     path("new/", views.source_upload, name="new"),
     path("generate/", api.generate, name="generate"),
@@ -24,4 +27,5 @@ urlpatterns = [
     path("drafts/<uuid:adaptation_id>/answer/", preview.answer, name="draft_answer"),
     path("drafts/<uuid:adaptation_id>/hint/", preview.hint, name="draft_hint"),
     path("sources/<uuid:pk>/original/", views.source_original, name="source_original"),
+    path("sources/<uuid:pk>/pdf/<uuid:representation_id>/", views.source_pdf, name="source_pdf"),
 ]

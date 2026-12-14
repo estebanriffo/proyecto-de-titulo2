@@ -31,8 +31,9 @@
         if (prepared.has(form)) { prepared.delete(form); return; }
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (busy.has(form)) return;
+        if (busy.has(form) || form.getAttribute("aria-busy") === "true") return;
         const submitter = event.submitter;
+        let handedOff = false;
         busy.add(form); form.setAttribute("aria-busy", "true");
         try {
             const response = await fetch(config.sessionStatusUrl, {
@@ -49,13 +50,17 @@
             if (typeof current.csrf_token !== "string" || !/^[A-Za-z0-9]{64}$/.test(current.csrf_token)) throw new Error("token");
             form.querySelector("[name=csrfmiddlewaretoken]").value = current.csrf_token;
             form.querySelector("[data-session-notice]")?.remove();
+            // El controlador del formulario administra su propio trabajo asíncrono.
+            form.removeAttribute("aria-busy");
+            handedOff = true;
             prepared.add(form);
             try { form.requestSubmit(submitter || undefined); }
             finally { prepared.delete(form); }
         } catch (_) {
             notice(form, "No se pudo comprobar tu sesión. El formulario no se ha enviado. Conserva esta pestaña y vuelve a intentarlo.");
         } finally {
-            busy.delete(form); form.removeAttribute("aria-busy");
+            busy.delete(form);
+            if (!handedOff) form.removeAttribute("aria-busy");
         }
     }, true);
 })();

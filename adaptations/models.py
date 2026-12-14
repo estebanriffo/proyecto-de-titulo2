@@ -14,13 +14,17 @@ from django.db import connections, models, router, transaction
 from accounts.access import can_manage_accounts
 from activities.access import can_publish, visible_activities
 
-from .fields import OriginalSourceFileField
+from .fields import OriginalSourceFileField, RepresentationFileField
 from .schemas import SUPPORT_KEYS, validate_activity_content
-from .storage import PrivateSourceStorage, source_upload_path
+from .storage import PrivateSourceStorage, source_upload_path, representation_upload_path, visual_upload_path
 
 logger = logging.getLogger(__name__)
 
 REVIEW_KEYS = ("clarity", "suitability", "distractions", "supports")
+
+
+def review_keys(content):
+    return REVIEW_KEYS + (("visual_fidelity", "visual_accessibility") if content.get("schema_version") == 2 else ())
 
 
 def default_supports():
@@ -123,6 +127,39 @@ class AdaptationSource(models.Model):
                 except OSError:
                     logger.warning("No se pudo limpiar el archivo de una fuente fallida: %s", self.pk)
             raise
+
+
+class AdaptationSourceRepresentation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    source = models.ForeignKey(AdaptationSource, on_delete=models.CASCADE, related_name="representations")
+    kind = models.CharField(max_length=8, default="pdf", editable=False)
+    converter_version = models.CharField(max_length=255)
+    source_sha256 = models.CharField(max_length=64)
+    status = models.CharField(max_length=16, default="pending", choices=[
+        ("pending", "Pendiente"), ("processing", "Preparando"), ("ready", "Listo"), ("error", "Error")])
+    file = RepresentationFileField(storage=PrivateSourceStorage(), upload_to=representation_upload_path,
+                                   max_length=255, blank=True)
+    sha256 = models.CharField(max_length=64, blank=True)
+    size = models.PositiveIntegerField(default=0)
+    pages = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
+    reservation_key = models.UUIDField(null=True, blank=True)
+    error_code = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["source", "source_sha256", "converter_version"], name="source_representation_unique"),
+            models.CheckConstraint(condition=models.Q(kind="pdf", status__in=["pending", "processing", "ready", "error"]), name="source_representation_state_valid"),
+            models.CheckConstraint(condition=~models.Q(status="ready") | (models.Q(size__gt=0, size__lte=10485760, pages__gt=0, pages__lte=20) & ~models.Q(file="") & ~models.Q(sha256="")), name="source_representation_ready_valid"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Las representaciones se actualizan solo desde el preparador.")
+        if self.status != "pending" or self.file or self.source_sha256 != self.source.sha256 or self.source.kind != "docx":
+            raise ValidationError("La representación debe comenzar pendiente y corresponder a un Word original.")
+        return super().save(*args, **kwargs)
 
 
 class ActivityAdaptation(models.Model):
@@ -271,10 +308,10 @@ class ActivityAdaptation(models.Model):
         if has_review and (
             self.reviewed_revision != self.revision or self.reviewer_id is None or self.reviewed_at is None
             or self.status not in (self.Status.DRAFT, self.Status.PUBLISHED)
-            or not isinstance(self.review_checks, dict) or set(self.review_checks) != set(REVIEW_KEYS)
+            or not isinstance(self.review_checks, dict) or set(self.review_checks) != set(review_keys(self.content))
             or any(value is not True for value in self.review_checks.values())
         ):
-            errors["review_checks"] = "Confirma los cuatro criterios para la revisión vigente del borrador."
+            errors["review_checks"] = "Confirma todos los criterios para la revisión vigente del borrador."
         if self.status == self.Status.PUBLISHED and (not has_review or not self.activity_id or not self.template_version):
             errors["status"] = "Publicar requiere una copia, versión de plantilla y revisión pedagógica vigente."
         if errors:
@@ -366,6 +403,68 @@ class ActivityAdaptation(models.Model):
                 self._state.fields_cache.clear()
 
 
+class ActivityPreparation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    source = models.ForeignKey(AdaptationSource, on_delete=models.PROTECT, related_name="preparations")
+    adaptation = models.ForeignKey(ActivityAdaptation, on_delete=models.SET_NULL, null=True, blank=True)
+    configuration = models.JSONField(default=dict, blank=True)
+    selected_assets = models.JSONField(default=list, blank=True)
+    stage = models.PositiveSmallIntegerField(default=1)
+    revision = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(stage__gte=1, stage__lte=6, revision__gte=1), name="preparation_stage_valid"),
+            models.UniqueConstraint(fields=["owner","source"],name="preparation_owner_source_unique")]
+
+
+class AdaptationVisualAsset(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    source = models.ForeignKey(AdaptationSource, on_delete=models.PROTECT, related_name="visual_candidates")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    origin = models.CharField(max_length=8, choices=[("docx","Word"),("upload","Carga"),("crop","Recorte")])
+    parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True)
+    provenance = models.JSONField(default=dict, blank=True)
+    file = RepresentationFileField(storage=PrivateSourceStorage(), upload_to=visual_upload_path, max_length=255)
+    sha256 = models.CharField(max_length=64)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    size = models.PositiveIntegerField()
+    description = models.CharField(max_length=600)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(width__gte=1,width__lte=1024,height__gte=1,height__lte=1024,size__gte=1,size__lte=524288),name="visual_asset_limits")]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Los recursos visuales son inmutables. Crea otro recurso.")
+        if not getattr(self,"_writing_representation",False):
+            raise ValidationError("Los recursos se crean mediante el servicio de imágenes.")
+        self.full_clean()
+        return super().save(*args,**kwargs)
+
+
+class AdaptationVisualAttachment(models.Model):
+    adaptation = models.ForeignKey(ActivityAdaptation,on_delete=models.CASCADE,related_name="visual_attachments")
+    asset = models.ForeignKey(AdaptationVisualAsset,on_delete=models.PROTECT,related_name="attachments")
+    resource_key = models.CharField(max_length=40,validators=[RegexValidator(r"\A[a-z][a-z0-9_]{0,39}\Z")])
+    sha256 = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["adaptation","resource_key"],name="visual_attachment_unique")]
+
+    def save(self,*args,**kwargs):
+        if self.adaptation.status == "published":
+            raise ValidationError("No se pueden cambiar los recursos de una publicación.")
+        if self.asset.source_id != self.adaptation.source_id or self.sha256 != self.asset.sha256:
+            raise ValidationError("El recurso no corresponde a la fuente y hash de la adaptación.")
+        self.full_clean()
+        return super().save(*args,**kwargs)
+
+
 class GeminiRequest(models.Model):
     class Purpose(models.TextChoices):
         ADAPTATION = "adaptation", "Adaptación"
@@ -394,6 +493,7 @@ class GeminiRequest(models.Model):
     input_tokens = models.PositiveIntegerField(null=True, blank=True)
     output_tokens = models.PositiveIntegerField(null=True, blank=True)
     error_code = models.CharField(max_length=64, blank=True, validators=[RegexValidator(r"\A[a-z][a-z0-9_]*\Z")])
+    validation_diagnostics = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["created_at", "id"]
@@ -411,6 +511,8 @@ class GeminiRequest(models.Model):
 
     def clean(self):
         super().clean()
+        from .schemas import validate_diagnostics
+        validate_diagnostics(self.validation_diagnostics)
         if self.status == self.Status.PROCESSING and (
             self.started_at is None or self.lease_expires_at is None or self.lease_expires_at <= self.started_at
         ):
@@ -438,7 +540,7 @@ class GeminiRequest(models.Model):
                 if update_fields is not None:
                     if not update_fields:
                         return
-                    mutable = {"status", "started_at", "finished_at", "lease_expires_at", "next_eligible_at", "input_tokens", "output_tokens", "error_code"}
+                    mutable = {"status", "started_at", "finished_at", "lease_expires_at", "next_eligible_at", "input_tokens", "output_tokens", "error_code", "validation_diagnostics"}
                     if set(update_fields) - mutable:
                         raise ValidationError("El destino y la identidad de la solicitud son inmutables.")
                     candidate = deepcopy(previous)

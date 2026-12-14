@@ -1,5 +1,11 @@
 # Aprendo a mi Ritmo
 
+## Correcciones de invitaciones y adaptación — SPEC 08
+
+Se incorporaron el backend Resend, bienvenida con contraseña obligatoria, preparación textual o PDF privado y diagnósticos de formato educativo. Se retiró el apartado del asistente; adaptación, métricas, informes con IA y pistas docentes se conservan. La ruta visual se comprobó en Docker Desktop con un Word real de 15 páginas y con una adaptación PDF ficticia de Gemini; requiere Docker activo y el trabajador de documentos ejecutándose.
+
+Configuración, límites y evidencia: [guía de la SPEC 08](docs/spec-08-configuracion-y-pruebas.md). El remitente de pruebas `onboarding@resend.dev` solo permite enviar al correo de la propia cuenta Resend; para otros destinatarios debe configurarse un dominio verificado.
+
 ## Implementación de la SPEC 04
 
 Validación local de Gemini, 7 de diciembre de 2026: se comprobó una llamada real
@@ -426,7 +432,7 @@ y la revisión se vuelven a comprobar al guardar la propuesta.
 
 El adaptador `google-genai` usa timeout en milisegundos, `HttpRetryOptions(attempts=1)`
 y desactiva herramientas y llamadas automáticas a funciones. El prompt
-`adaptation-v1` separa reglas de material educativo, conserva decisiones docentes
+`adaptation-v4` separa reglas de material educativo y explicita límites del contrato. El servidor aporta versión, formato, objetivo y apoyos desde la configuración docente; Gemini genera los ejercicios y el contenido explicativo, sin poder sobrescribir esas decisiones. Se conserva la validación canónica completa
 y solicita ejemplos distintos y pistas sin soluciones. Se envía una proyección
 explícita de cinco campos educativos; no se envían originales ni identificadores
 de cuentas. La salida se valida otra vez con el esquema canónico. Se distinguen
@@ -530,7 +536,8 @@ exportación que ya estaba versionada se conserva.
 
 El estudiante asignado abre la copia publicada desde sus actividades. HTML y
 Godot utilizan el mismo evaluador del servidor y la misma ejecución. El primer
-envío válido o la solicitud de una pista inicia o reanuda mediante POST; abrir la
+envío válido o la alternancia de modo inicia o reanuda mediante POST; una clave
+ya conservada también permite recuperar el estado al cargar la página. Abrir la
 página por GET no crea una ejecución. La pestaña conserva en `sessionStorage`
 solamente la clave de inicio por estudiante y actividad. No guarda selecciones.
 
@@ -541,6 +548,41 @@ devuelve su resultado original; no duplica contadores. En una respuesta HTML
 con varios elementos se conservan los UUID del lote hasta recibirlo completo,
 para poder reenviarlo si se pierde una respuesta. Las selecciones permanecen
 solo en memoria transitoria y se descartan en el servidor tras evaluarlas.
+
+### Pistas revisadas por el docente (SPEC 06)
+
+En el editor, habilitar **Pistas graduadas** y preparar entre una y tres pistas
+por ejercicio. Revisar que expliquen un criterio, recuerden la consigna u ofrezcan
+un ejemplo diferente sin revelar la respuesta. Probarlas en la previsualización y
+confirmar la revisión de los apoyos antes de publicar. La previsualización docente
+permite pedirlas desde el inicio y no registra resultados estudiantiles.
+
+Para el alumno, **Pedir una pista** permanece oculto hasta tres errores acumulados
+en la misma unidad de la ejecución. En elegir y ordenar es el ejercicio completo;
+en relacionar y clasificar es cada elemento evaluable. El selector de elemento
+consulta su propia disponibilidad: los errores de elementos distintos no se suman.
+
+Las pistas se muestran por orden y se conservan como texto al agotarlas. No se
+generan con IA ni se consulta un proveedor para entregarlas. Si se habilitó lectura
+opcional, **Leer pistas en voz alta** usa el volumen de lectura de Configuración y
+**Detener lectura** la interrumpe. La voz nunca comienza automáticamente.
+
+Recargar, navegar entre ejercicios y alternar HTML/Godot conserva el estado. Otra
+actividad o **Volver a practicar** después del cierre tiene contadores propios.
+**Volver a intentar** limpia el formulario, sin borrar los eventos de la práctica.
+
+`GET /activities/<actividad>/runs/<ejecución>/hints/` recupera estado y solo textos
+de pistas ya solicitadas, con sesión, permisos y caducidad vigentes. Consultar no
+genera eventos. El POST de pista valida el umbral y orden bajo bloqueo, rechaza
+saltos de índice y mantiene los reenvíos idempotentes con el mismo UUID.
+
+Verificación técnica el 2026-12-12: **500 pruebas completas en PostgreSQL**, con
+36 pruebas enfocadas de estado, HTTP y concurrencia, y comprobaciones JavaScript
+del reproductor, apoyos, voz, editor y protocolo (23 casos de protocolo).
+No se requieren migraciones. Se revisaron en navegador elegir y clasificar,
+incluido elegir en el motor Godot real por teclado, recarga, reinicio, pistas
+progresivas, previsualización docente, fuente/paleta/volumen y anchuras 320/390.
+Esto no sustituye la validación pedagógica ni acredita conformidad WCAG completa.
 
 **Finalizar actividad** cierra bajo el mismo bloqueo que los eventos y prepara
 una única solicitud de informe en la misma transacción. No espera a Gemini y
@@ -1148,3 +1190,40 @@ Detalles: [SPEC 07](specs/07-tutorial.md). Regresiones de interacción:
 node accounts/tests/tutorial.test.cjs
 node accounts/tests/tutorial-intro.test.cjs
 ```
+## Integración y pruebas del 12 de diciembre de 2026
+
+Se incorporó `spec-06-interfaz-requisitos-senadis` (`951ed4c`) a la rama local de
+pistas, conservando ambas funcionalidades. Pasaron 518 pruebas PostgreSQL y las
+comprobaciones JavaScript y de navegador. Se corrigió el bloqueo de generación
+causado por la interacción entre la guardia de sesión y el estado ocupado del
+formulario. Alcance, recorridos, respaldo y pendientes en el
+[informe de integración](docs/pruebas-integracion-2026-12-12.md).
+
+En una actualización posterior se integró también `spec-07-tutorial` (`1be5c33`),
+conservando las pistas y la corrección de generación. Se aplicó
+`accounts.0004_user_tutorial_intro_seen` y pasaron 544 pruebas completas PostgreSQL
+y las once suites JavaScript. La plataforma local se reinició en el puerto 8000.
+
+## Actividades visuales y creación guiada — SPEC 09
+
+En **Adaptar actividades → Preparar material** se puede seguir el recorrido
+Material, Actividad, Generación, Edición, Prueba y Publicación. Los cuatro formatos
+admiten fichas, secuencias y recursos privados del Word o cargados por el docente.
+La presentación textual sigue disponible. Elegir una modalidad visual permite a
+Gemini proponer figuras estructuradas; la plataforma las dibuja sin otra IA de imágenes.
+
+El editor ofrece cantidades, formas, colores, celdas, etapas y descripciones con
+vista previa. Los cambios se guardan explícitamente y dejan pendiente la revisión.
+La publicación visual requiere seis controles y una plantilla compatible; nunca
+se publica automáticamente. Una publicación existente puede convertirse en otro
+borrador mediante **Crear otra versión con apoyos visuales**.
+
+Se conservó un borrador visual revisable de «Quema de secuencias», sin cambiar la
+actividad anterior. Las rutas, límites de imágenes, pruebas, restricciones del
+proveedor y pendientes pedagógicos están en el
+[registro de la SPEC 09](docs/spec-09-validacion.md).
+
+En instalaciones nuevas, aplicar migraciones y construir las plantillas siguiendo
+el [README de Godot](godot/adaptive-activities/README.md). La exportación visual es
+`1.1.3`; las actividades textuales conservan su versión anterior. Consultar candidatos
+sin uso con `manage.py purge_visual_preparations`; el borrado requiere `--apply`.

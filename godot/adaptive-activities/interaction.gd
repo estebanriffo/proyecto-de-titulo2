@@ -5,6 +5,22 @@ signal answer(selection: Variant, element_id: Variant)
 var current: Dictionary = {}
 var ordered: Array = []
 var group: ButtonGroup
+var visual_resources: Dictionary = {}
+
+func _visual_card(element: Dictionary) -> Control:
+	var label := Label.new()
+	label.text = str(element.label)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 200
+	if not element.get("visual"):
+		return label
+	var card := VBoxContainer.new()
+	card.add_child(label)
+	var visual := VBoxContainer.new()
+	visual.set_script(load("res://visual.gd"))
+	card.add_child(visual)
+	visual.configure(element.visual, visual_resources)
+	return card
 
 func configure(item: Dictionary) -> void:
 	current = item
@@ -12,12 +28,12 @@ func configure(item: Dictionary) -> void:
 	if activity_kind == "relacionar" or activity_kind == "clasificar":
 		var elements: Array = item.get("left", item.get("elements", []))
 		var categories: Array = item.get("right", item.get("categories", []))
+		for category in categories:
+			if category.get("visual"):
+				add_child(_visual_card(category))
 		for element in elements:
-			var row := HBoxContainer.new()
-			var label := Label.new()
-			label.text = element.label
-			label.custom_minimum_size.x = 230
-			row.add_child(label)
+			var row: BoxContainer = VBoxContainer.new() if element.get("visual") else HBoxContainer.new()
+			row.add_child(_visual_card(element))
 			var options := OptionButton.new()
 			options.add_item("Elige un grupo", -1)
 			for category in categories:
@@ -33,6 +49,8 @@ func configure(item: Dictionary) -> void:
 	elif activity_kind == "elegir":
 		group = ButtonGroup.new()
 		for option in item.options:
+			if option.get("visual"):
+				add_child(_visual_card(option))
 			var button := CheckBox.new()
 			button.text = option.label
 			button.button_group = group
@@ -68,11 +86,8 @@ func _draw_order() -> void:
 		remove_child(child)
 		child.queue_free()
 	for index in range(ordered.size()):
-		var row := HBoxContainer.new()
-		var label := Label.new()
-		label.text = str(index + 1) + ". " + ordered[index].label
-		label.custom_minimum_size.x = 360
-		row.add_child(label)
+		var row: BoxContainer = VBoxContainer.new() if ordered[index].get("visual") else HBoxContainer.new()
+		row.add_child(_visual_card(ordered[index]))
 		for delta in [-1, 1]:
 			var button := Button.new()
 			button.text = "Subir" if delta == -1 else "Bajar"

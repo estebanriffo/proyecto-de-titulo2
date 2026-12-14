@@ -1,5 +1,12 @@
 # Plantillas adaptables de actividades
 
+La SPEC 09 añade la exportación visual **1.1.3** para fichas, secuencias e imágenes
+privadas en los cuatro formatos. `visual_version` selecciona esa versión, mientras
+que `default_version` conserva la exportación textual **1.0.2**. Los registros y
+artefactos anteriores no se sobrescriben. El build ejecuta también
+`test_visuals.gd`, que carga los scripts gráficos y verifica posiciones y foco.
+Ver [validación de la SPEC 09](../../docs/spec-09-validacion.md).
+
 Proyecto editable de Godot para relacionar, clasificar, elegir una respuesta y
 ordenar secuencias. El código es propio y controlado; la IA futura únicamente
 propondrá contenido estructurado para revisión docente.

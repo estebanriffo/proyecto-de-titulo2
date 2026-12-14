@@ -10,7 +10,6 @@ urlpatterns = [
     path("", views.entry, name="entry"),
     path("home/", views.authorized, name="authorized"),
     path("progress/", views.tutorial_section, {"section": "progress"}, name="progress"),
-    path("assistant/", views.tutorial_section, {"section": "assistant"}, name="assistant"),
     path("support/", views.tutorial_section, {"section": "support"}, name="support"),
     path("pending/", views.pending, name="pending"),
     path("password/reset/", views.PasswordResetView.as_view(), name="password_reset"),

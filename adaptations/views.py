@@ -5,6 +5,7 @@ from uuid import uuid4
 from django.db import transaction, IntegrityError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -15,6 +16,7 @@ from .models import AdaptationSource, ActivityAdaptation, GeminiRequest
 from .forms import SourceConfigurationForm, SourceUploadForm, PublicationPreparationForm, PublicationReviewForm
 from .schemas import SUPPORT_KEYS
 from .services.docx import normalize_docx, normalized_text
+from .services.evaluation import public_content
 
 
 @never_cache
@@ -25,7 +27,7 @@ def adaptation_list(request):
         raise PermissionDenied
     from .services.generation import expire_requests
     expire_requests(request.user)
-    return render(request, "adaptations/list.html", {"sources": visible_sources(request.user), "adaptations": visible_adaptations(request.user)})
+    return render(request, "adaptations/list.html", {"sources": visible_sources(request.user), "adaptations": visible_adaptations(request.user),"copy_key":uuid4()})
 
 
 @never_cache
@@ -67,6 +69,10 @@ def draft_editor(request, adaptation_id):
         else:
             status = 400
     source = draft.source
+    from .visual_views import visual_urls
+    catalog={"img_"+asset.pk.hex:{"description":asset.description,"url":reverse("adaptations:visual_candidate",args=[asset.pk])} for asset in source.visual_candidates.all()}
+    for attachment in draft.visual_attachments.select_related("asset"):
+        catalog[attachment.resource_key]={"description":attachment.asset.description,"url":reverse("adaptations:visual_candidate",args=[attachment.asset_id])}
     if source.kind == AdaptationSource.Kind.DOCX:
         source_text = normalized_text(source.normalized_content)
         source_objective = ""
@@ -81,6 +87,7 @@ def draft_editor(request, adaptation_id):
     return render(request, "adaptations/editor.html", {"draft": draft, "form": form, "source_text": source_text,
         "reviewed_text": draft.input_snapshot.get("reviewed_text", ""),
         "reference_objective": draft.input_snapshot.get("learning_objective", source_objective or draft.learning_objective),
+        "visual_catalog":catalog,"preview_content":public_content(draft.content),
         "has_unsaved_changes": request.method == "POST"}, status=status)
 
 
@@ -90,14 +97,14 @@ def draft_editor(request, adaptation_id):
 @verified_email_required
 def publication(request, adaptation_id):
     from .services.publishing import prepare_publication, publish_adaptation
-    from .models import REVIEW_KEYS
+    from .models import review_keys
     if not can_publish(request.user):
         raise PermissionDenied
     draft = get_object_or_404(visible_adaptations(request.user), pk=adaptation_id)
     preparing = request.method == "POST" and request.POST.get("action") == "prepare"
     reviewing = request.method == "POST" and request.POST.get("action") == "publish"
     form = PublicationPreparationForm(request.POST if preparing else None, request.FILES if preparing else None, draft=draft)
-    review = PublicationReviewForm(request.POST if reviewing else None, initial={"revision": draft.revision})
+    review = PublicationReviewForm(request.POST if reviewing else None, draft=draft, initial={"revision": draft.revision})
     status = 200
     if preparing and form.is_valid():
         try:
@@ -111,7 +118,7 @@ def publication(request, adaptation_id):
     elif reviewing and review.is_valid():
         try:
             activity = publish_adaptation(user=request.user, adaptation_id=draft.pk, revision=review.cleaned_data["revision"],
-                checks={key: review.cleaned_data[key] for key in REVIEW_KEYS})
+                    checks={key: review.cleaned_data[key] for key in review_keys(draft.content)})
         except (ValidationError, OSError) as error:
             review.add_error(None, error if isinstance(error, ValidationError) else "No se pudo publicar. Se conserva el borrador para volver a intentarlo.")
             status = 409 if getattr(error, "code", None) == "revision_conflict" else 400
@@ -161,6 +168,7 @@ def source_upload(request):
         except OSError:
             form.add_error("material", "No se pudo conservar el original. Vuelve a intentar la carga.")
         else:
+            if request.GET.get("guided")=="1":return redirect("adaptations:prepare",source_id=source.pk)
             return redirect("adaptations:source", pk=source.pk)
     return render(request, "adaptations/upload.html", {"form": form})
 
@@ -184,7 +192,23 @@ def source_review(request, pk):
                 lines.extend(element["label"] for element in item.get(collection, []))
             lines.extend(item["hints"])
         text = "\n".join(line for line in lines if line)
-    initial = {"reviewed_text": text, "supports": list(SUPPORT_KEYS), "request_key": uuid4()}
+    from .services.document_preparation import has_visual_content, request_preparation
+    from .services.pdf_conversion import PreparationFailure
+    from .models import AdaptationSourceRepresentation
+    representations = AdaptationSourceRepresentation.objects.filter(source=source).order_by("-created_at")
+    representation = representations.first()
+    preparation_message = None
+    if request.method == "POST" and request.POST.get("action") == "prepare_pdf":
+        try:
+            request_preparation(user=request.user, source=source)
+            return redirect("adaptations:source", pk=source.pk)
+        except PreparationFailure as error:
+            preparation_message = str(error)
+        except ValidationError:
+            preparation_message = "No se puede preparar este material como PDF."
+    initial = {"reviewed_text": text, "supports": list(SUPPORT_KEYS), "request_key": uuid4(),
+        "input_mode": "pdf" if has_visual_content(source) else "text",
+        "representation_id": representation.pk if representation and representation.status == "ready" else None}
     if source.kind == AdaptationSource.Kind.GODOT_ZIP:
         initial.update({"activity_type": content.get("activity_type", "relacionar"),
             "learning_objective": content.get("learning_objective", ""), "educational_level": content.get("educational_level", "")})
@@ -211,7 +235,7 @@ def source_review(request, pk):
         initial.update(parent.input_snapshot)
         initial["supports"] = [key for key, enabled in parent.supports.items() if enabled]
         initial["parent_id"] = parent.pk
-    form = SourceConfigurationForm(request.POST or None, initial=initial)
+    form = SourceConfigurationForm(request.POST if request.method == "POST" and request.POST.get("action") != "prepare_pdf" else None, initial=initial)
     prepared = form.cleaned_data if request.method == "POST" and form.is_valid() else None
     if prepared and request.POST.get("action") in {"generate", "simulate"}:
         from .services.generation import prepare_adaptation, generate_adaptation
@@ -231,7 +255,28 @@ def source_review(request, pk):
             except ValidationError as error:
                 form.add_error(None, error)
     return render(request, "adaptations/source.html", {"source": source, "form": form, "prepared": prepared,
-        "generation_message": generation_message, "allow_simulated": settings.ADAPTATION_ALLOW_SIMULATED_PROVIDER})
+        "generation_message": generation_message, "allow_simulated": settings.ADAPTATION_ALLOW_SIMULATED_PROVIDER,
+        "has_visual_content": has_visual_content(source), "representations": representations,
+        "representation": representation, "preparation_message": preparation_message,
+        "preparation_error": PreparationFailure.MESSAGES.get(representation.error_code, "No se pudo preparar el PDF.") if representation and representation.status == "error" else None})
+
+
+@never_cache
+@require_safe
+@verified_email_required
+def source_pdf(request, pk, representation_id):
+    from .models import AdaptationSourceRepresentation
+    if not can_publish(request.user):
+        raise PermissionDenied
+    source = get_object_or_404(visible_sources(request.user), pk=pk)
+    item = get_object_or_404(AdaptationSourceRepresentation, pk=representation_id, source=source, status="ready")
+    try:
+        response = FileResponse(item.file.open("rb"), as_attachment=True, filename="material-revisado.pdf", content_type="application/pdf")
+    except OSError:
+        raise Http404 from None
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    return response
 
 
 @never_cache

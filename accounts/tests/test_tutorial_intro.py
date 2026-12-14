@@ -88,15 +88,15 @@ class TutorialIntroTests(TestCase):
         self.assertNotContains(response,self.user.password)
 
     def test_every_supported_page_has_a_specific_guide_and_only_one_panel(self):
-        student=["accounts:authorized","activities:list","activities:play","accounts:progress","accounts:assistant","accounts:support","accessibility_help","site_map"]
-        teacher=["accounts:authorized","activities:manage","activities:upload","activities:play","adaptations:list","adaptations:new","adaptations:source","adaptations:editor","adaptations:publish","adaptations:example_preview","adaptations:source_preview","adaptations:draft_preview","learning:results","learning:student_history","learning:analysis_status","accounts:invitations","accounts:assistant","accounts:support","accessibility_help","site_map"]
+        student=["accounts:authorized","activities:list","activities:play","accounts:progress","accounts:support","accessibility_help","site_map"]
+        teacher=["accounts:authorized","activities:manage","activities:upload","activities:play","adaptations:list","adaptations:new","adaptations:source","adaptations:editor","adaptations:publish","adaptations:example_preview","adaptations:source_preview","adaptations:draft_preview","learning:results","learning:student_history","learning:analysis_status","accounts:invitations","accounts:support","accessibility_help","site_map"]
         for role,names in (("estudiante",student),("docente",teacher)):
             for name in names:
                 with self.subTest(role=role,page=name):
                     guide=tutorial_for_view(name,role)
                     self.assertTrue(guide and guide["paragraphs"])
                     if name!="accounts:authorized":self.assertNotEqual(guide["title"],tutorial_for_view("accounts:authorized",role)["title"])
-        for name in ("accounts:authorized","activities:list","accounts:progress","accounts:assistant","accounts:support","site_map","accessibility_help"):
+        for name in ("accounts:authorized","activities:list","accounts:progress","accounts:support","site_map","accessibility_help"):
             response=self.client.get(reverse(name))
             self.assertEqual(response.content.decode().count('id="tutorial-panel"'),1)
             self.assertEqual(response.content.decode().count('id="tutorial-toggle"'),1)

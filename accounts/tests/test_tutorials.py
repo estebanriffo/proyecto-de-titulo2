@@ -36,7 +36,7 @@ class TutorialTests(TestCase):
         self.login("student")
         response = self.client.get(reverse("accounts:authorized"))
         titles = " ".join(response.context["tutorial"]["paragraphs"])
-        for title in ("Actividades", "Mi progreso", "Asistente de inteligencia artificial", "Soporte", "Configuración", "Escuchar los textos"):
+        for title in ("Actividades", "Mi progreso", "Soporte", "Configuración", "Escuchar los textos"):
             self.assertIn(title, titles)
         for title in ("Adaptar actividades", "Gestionar actividades", "Revisar resultados", "Enviar invitaciones"):
             self.assertNotIn(title, titles)
@@ -61,7 +61,7 @@ class TutorialTests(TestCase):
 
     def test_future_sections_only_have_tutorial_content_in_main(self):
         self.login("student")
-        for name in ("progress", "assistant", "support"):
+        for name in ("progress", "support"):
             with self.subTest(section=name):
                 response = self.client.get(reverse("accounts:" + name))
                 self.assertEqual(response.status_code, 200)
@@ -77,7 +77,7 @@ class TutorialTests(TestCase):
     def test_common_sections_have_role_specific_help(self):
         for role, help_text in (("student", "a tu docente"), ("teacher", "al administrador de tu institución")):
             self.login(role)
-            for name in ("assistant", "support"):
+            for name in ("support",):
                 response = self.client.get(reverse("accounts:" + name))
                 self.assertContains(response, help_text)
 
@@ -85,37 +85,37 @@ class TutorialTests(TestCase):
         for user in ("student", "teacher"):
             self.login(user)
             response = self.client.get(reverse("site_map"))
-            for name in ("assistant", "support"):
+            for name in ("support",):
                 self.assertContains(response, 'href="' + reverse("accounts:" + name) + '"')
             check = self.assertContains if user == "student" else self.assertNotContains
             check(response, 'href="' + reverse("accounts:progress") + '"')
-            response = self.client.get(reverse("accounts:assistant"))
+            response = self.client.get(reverse("accounts:support"))
             self.assertContains(response, 'aria-current="page"')
 
     def test_pending_and_conflicting_roles_cannot_open_sections(self):
         for user in ("pending", "conflict", "admin"):
             self.login(user)
-            for name in ("progress", "assistant", "support"):
+            for name in ("progress", "support"):
                 with self.subTest(user=user, section=name):
                     self.assertEqual(self.client.get(reverse("accounts:" + name)).status_code, 403)
             self.assertNotContains(self.client.get(reverse("accounts:authorized"), follow=True), "data-open-tutorial")
 
     def test_anonymous_users_are_redirected_to_login(self):
-        for name in ("progress", "assistant", "support"):
+        for name in ("progress", "support"):
             response = self.client.get(reverse("accounts:" + name))
             self.assertEqual(response.status_code, 302)
             self.assertIn(reverse("account_login"), response.url)
 
     def test_unverified_users_cannot_read_tutorial_sections(self):
         self.login("unverified")
-        for name in ("progress", "assistant", "support"):
+        for name in ("progress", "support"):
             response = self.client.get(reverse("accounts:" + name))
             self.assertTemplateUsed(response, "account/verified_email_required.html")
             self.assertNotContains(response, 'id="tutorial-panel"')
 
     def test_tutorial_role_cannot_be_chosen_in_query_string(self):
         self.login("student")
-        response = self.client.get(reverse("accounts:assistant"), {"role": "docente"})
+        response = self.client.get(reverse("accounts:support"), {"role": "docente"})
         self.assertContains(response, "a tu docente")
         self.assertNotContains(response, "al administrador de tu institución")
 
@@ -128,7 +128,7 @@ class TutorialTests(TestCase):
 
     def test_pages_are_read_only_and_never_cached(self):
         self.login("student")
-        for name in ("progress", "assistant", "support"):
+        for name in ("progress", "support"):
             url = reverse("accounts:" + name)
             self.assertEqual(self.client.post(url, {"message": "No enviar"}).status_code, 405)
             response = self.client.head(url)
@@ -144,7 +144,7 @@ class TutorialTests(TestCase):
         self.assertNotContains(response, "data-tutorial-next")
         self.assertNotContains(response, "data-tutorial-previous")
         for role in ("estudiante", "docente"):
-            for name in ("accounts:authorized", "accounts:assistant", "accounts:support", "activities:play"):
+            for name in ("accounts:authorized", "accounts:support", "activities:play"):
                 text = " ".join(tutorial_for_view(name, role)["paragraphs"])
                 self.assertLess(len(text.split()), 100)
 
@@ -154,3 +154,12 @@ class TutorialTests(TestCase):
         self.assertContains(response, "<noscript><section")
         self.assertContains(response, 'id="tutorial-fallback-title"')
         self.assertContains(response, 'aria-controls="tutorial-panel"')
+
+    def test_removed_assistant_is_not_linked_or_accessible(self):
+        for user in ("student", "teacher"):
+            self.login(user)
+            for route in ("accounts:authorized", "site_map", "accessibility_help"):
+                response = self.client.get(reverse(route))
+                self.assertNotContains(response, "Asistente de inteligencia artificial")
+                self.assertNotContains(response, "/accounts/assistant/")
+            self.assertEqual(self.client.get("/accounts/assistant/").status_code, 404)

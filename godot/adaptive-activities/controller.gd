@@ -5,6 +5,7 @@ var bridge: JavaScriptObject
 var layout: VBoxContainer
 var feedback: Label
 var item_id: String = ""
+var visual_resources: Dictionary = {}
 
 func _ready() -> void:
 	var activity_theme := Theme.new()
@@ -35,7 +36,12 @@ func _ready() -> void:
 	add_child(margin)
 	layout = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 18)
-	margin.add_child(layout)
+	var scrolling := ScrollContainer.new()
+	scrolling.follow_focus = true
+	scrolling.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_child(scrolling)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scrolling.add_child(layout)
 	var waiting := Label.new()
 	waiting.text = "Preparando la actividad…"
 	layout.add_child(waiting)
@@ -50,6 +56,9 @@ func _receive(arguments: Array) -> void:
 		return
 	if packet.get("command") == "content":
 		_render(packet.payload)
+	elif packet.get("command") == "visual_resource":
+		if visual_resources.size() < 8 or visual_resources.has(packet.payload.resource_key):
+			visual_resources[packet.payload.resource_key] = packet.payload
 	elif packet.get("command") == "result" and feedback:
 		feedback.text = packet.payload.feedback
 
@@ -59,6 +68,7 @@ func _render(payload: Dictionary) -> void:
 		child.queue_free()
 	var title := Label.new()
 	title.text = payload.title
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_size_override("font_size", 30)
 	layout.add_child(title)
 	var instructions := Label.new()
@@ -66,6 +76,11 @@ func _render(payload: Dictionary) -> void:
 	instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(instructions)
 	item_id = payload.item.id
+	if payload.item.get("visual"):
+		var visual := VBoxContainer.new()
+		visual.set_script(load("res://visual.gd"))
+		layout.add_child(visual)
+		visual.configure(payload.item.visual, visual_resources)
 	var scene_path: String = "res://" + str(payload.activity_type) + ".tscn"
 	if not scene_path in ["res://relacionar.tscn", "res://clasificar.tscn", "res://elegir.tscn", "res://ordenar.tscn"]:
 		return
@@ -73,6 +88,7 @@ func _render(payload: Dictionary) -> void:
 	var interaction := scene.instantiate()
 	layout.add_child(interaction)
 	interaction.answer.connect(_answer)
+	interaction.visual_resources = visual_resources
 	interaction.configure(payload.item)
 	feedback = Label.new()
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

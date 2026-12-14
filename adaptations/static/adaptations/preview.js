@@ -15,6 +15,9 @@
     htmlButton.setAttribute('aria-pressed', String(!engine));
     if (godotButton) godotButton.setAttribute('aria-pressed', String(engine));
     if (engine && !iframe.src) iframe.src = iframe.dataset.src + '#nonce=' + nonce;
+    if (document.getElementById('preview-config').dataset.runsUrl) {
+      AprendoRuntime.refreshHints().catch(error => { status.textContent = error.message; });
+    }
   };
   htmlButton.addEventListener('click', () => { show(false); if (iframe) iframe.removeAttribute('src'); });
   if (godotButton) godotButton.addEventListener('click', () => show(true));
@@ -39,28 +42,69 @@
     status.textContent = 'Puedes volver a intentar esta misma consigna.';
   });
   let hintIndex = 0;
-  const hintIndices = new Map();
   const hintUnit = document.getElementById('hint-unit');
   const hint = document.getElementById('request-hint');
+  const hintText = document.getElementById('hint-text');
+  const hintStatus = document.getElementById('hint-status');
+  const readHints = document.getElementById('read-hints');
+  const isRuntime = Boolean(config.dataset.runsUrl);
+  let hintState = null, hintBusy = false;
+  const currentUnit = () => hintUnit ? hintUnit.value : packet.item.id;
+  const selectedHintState = () => hintState?.units.find(unit => unit.unit_key === currentUnit());
+  const renderHints = () => {
+    if (!hint || !isRuntime) return;
+    const state = selectedHintState();
+    const available = Boolean(state?.unlocked && hintState.status === 'in_progress');
+    hint.hidden = !available;
+    hint.disabled = !available || hintBusy || state.exhausted;
+    const texts = state?.requested_hints || [];
+    if (readHints) readHints.hidden = texts.length === 0;
+    const textKey = JSON.stringify([currentUnit(), texts]);
+    if (hintText.dataset.hintKey !== textKey) {
+      hintText.replaceChildren(...texts.map(text => {
+        const paragraph = document.createElement('p'); paragraph.textContent = text; return paragraph;
+      }));
+      hintText.dataset.hintKey = textKey;
+    }
+    let message = '';
+    if (state?.exhausted && texts.length) message = 'Ya consultaste todas las pistas de este ejercicio.';
+    else if (available && !texts.length) message = 'Ya puedes pedir una pista para este ejercicio.';
+    if (hintStatus.textContent !== message) hintStatus.textContent = message;
+  };
+  if (isRuntime) window.addEventListener('aprendo:hint-state', event => {
+    hintState = event.detail; renderHints();
+  });
   if (hint) hint.addEventListener('click', async () => {
+    if (hintBusy) return;
+    const state = selectedHintState();
+    if (isRuntime && (!state?.unlocked || state.exhausted || hintState.status !== 'in_progress')) return;
+    hintBusy = true;
     hint.disabled = true;
     try {
-      const unit = hintUnit ? hintUnit.value : packet.item.id;
-      if (config.dataset.runsUrl) hintIndex = hintIndices.get(unit) || 0;
-      const result = config.dataset.runsUrl ? await AprendoRuntime.hint(unit, hintIndex)
+      const unit = currentUnit();
+      const result = isRuntime ? await AprendoRuntime.hint(unit, state.next_hint_index)
         : await post(config.dataset.hintUrl, {item_id: packet.item.id, hint_index: hintIndex});
-      document.getElementById('hint-text').textContent = result.hint;
-      hintIndex++; hintIndices.set(unit, hintIndex); hint.disabled = !result.has_more;
-    } catch (_) { status.textContent = 'No se pudo obtener la pista. Puedes volver a intentarlo.'; hint.disabled = false; }
+      if (!isRuntime) {
+        hintText.textContent = result.hint; hintIndex++; hint.disabled = !result.has_more;
+        if (readHints) readHints.hidden = false;
+      }
+    } catch (_) {
+      status.textContent = 'No se pudo obtener la pista. Puedes volver a intentarlo.';
+      if (isRuntime) {
+        try { await AprendoRuntime.refreshHints(); } catch (_) { hintState = null; }
+      } else hint.disabled = false;
+    } finally { hintBusy = false; renderHints(); }
   });
-  if (hintUnit) hintUnit.addEventListener('change', () => { hint.disabled = false; });
-  if (config.dataset.runsUrl) window.addEventListener('aprendo:new-run', () => {
-    hintIndex = 0; hintIndices.clear();
-    if (hint) { hint.disabled = false; document.getElementById('hint-text').textContent = ''; }
+  if (hintUnit) hintUnit.addEventListener('change', () => {
+    if (isRuntime) renderHints();
+    else { hintIndex = 0; hint.disabled = false; hintText.textContent = ''; }
+  });
+  if (isRuntime) window.addEventListener('aprendo:new-run', () => {
+    hintState = null; hintIndex = 0; renderHints();
     document.getElementById('activity-form').reset(); document.getElementById('html-feedback').textContent = '';
     if (iframe && iframe.src) send('content', packet);
   });
-  if (config.dataset.runsUrl) document.getElementById('activity-form').addEventListener('submit', async event => {
+  if (isRuntime) document.getElementById('activity-form').addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
@@ -82,14 +126,25 @@
     const speech = AprendoSpeech(window.speechSynthesis, window.SpeechSynthesisUtterance,
       text => { voiceStatus.textContent = text; }, () => window.AprendoPersonalization?.voiceVolume() ?? 1);
     read.addEventListener('click', () => speech.read(packet.item.prompt));
+    if (readHints) readHints.addEventListener('click', () => {
+      if (speech.read(hintText.innerText || hintText.textContent)) voiceStatus.textContent = 'Leyendo las pistas.';
+    });
     document.getElementById('stop-reading').addEventListener('click', () => { speech.stop(); voiceStatus.textContent = 'Lectura detenida.'; });
     window.addEventListener('pagehide', speech.stop);
     window.addEventListener('aprendo:stop-speech', speech.stop);
   }
+  let preparingVisuals=false;
   window.addEventListener('message', async event => {
     if (!iframe || !AprendoProtocol.validMessage(event, iframe.contentWindow, nonce)) return;
     const data = event.data;
     if (data.command === 'ready') {
+      if(preparingVisuals)return;
+      if(packet.schema_version===2){preparingVisuals=true;
+        try{const resources=await AprendoVisuals.resources(packet);if(event.source!==iframe.contentWindow||!iframe.src)return;
+          for(const resource of resources)send('visual_resource',resource);
+        }catch(error){document.getElementById('engine-status').textContent=error.message;return;}
+        finally{preparingVisuals=false;}
+      }
       document.getElementById('engine-status').textContent = 'Actividad preparada.';
       send('content', packet); return;
     }

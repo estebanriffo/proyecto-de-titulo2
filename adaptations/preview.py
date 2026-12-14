@@ -98,8 +98,15 @@ def preview(request, kind=None, source_id=None, adaptation_id=None):
         pass
     route, identifier = ("draft", adaptation_id) if adaptation_id else (("source", source_id) if source_id else ("example", kind))
     api = reverse(f"adaptations:{route}_answer", args=[identifier])
+    from .visual_views import visual_urls
+    from .models import ActivityAdaptation
+    draft = ActivityAdaptation.objects.get(pk=adaptation_id) if adaptation_id else None
+    urls=visual_urls(draft) if draft else {}
     return render(request, "adaptations/preview.html", {"content": public, "item": public_item, "form": form, "results": results,
-        "game_url": game_url, "packet": {"title": public["title"], "activity_type": kind, "item": public_item}, "api_url": api,
+        "draft": draft,
+        "game_url": game_url, "packet": {"title": public["title"], "activity_type": kind, "item": public_item,
+            "schema_version":public["schema_version"],"visual_urls":urls,"visual_assets":public.get("visual_assets",{}),
+            "worked_example_visual":public.get("worked_example_visual")}, "api_url": api,
         "hint_url": reverse(f"adaptations:{route}_hint", args=[identifier])})
 
 

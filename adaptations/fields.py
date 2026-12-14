@@ -30,3 +30,14 @@ class OriginalSourceFile(FieldFile):
 
 class OriginalSourceFileField(FileField):
     attr_class = OriginalSourceFile
+
+
+class RepresentationFile(OriginalSourceFile):
+    def save(self, name, content, save=True):
+        if not getattr(self.instance, "_writing_representation", False) or (self._committed and self.name):
+            raise ValidationError("El PDF solo puede guardarse mediante el preparador.")
+        return FieldFile.save(self, name, content, save=save)
+
+
+class RepresentationFileField(FileField):
+    attr_class = RepresentationFile

@@ -3,9 +3,11 @@
 {% block title %}Crear mi cuenta · Aprendo a mi Ritmo{% endblock %}
 
 {% block main %}
-    <h1>Crear mi cuenta</h1>
+    <h1>Bienvenido a Aprendo a mi Ritmo</h1>
+    <p>Aquí podrás acceder a las actividades y herramientas habilitadas para tu perfil.</p>
+    <h2>Crear mi cuenta</h2>
     <p>Esta invitación corresponde al correo <strong>{{ invitation.email }}</strong>.</p>
-    <p>Elige una contraseña para completar tu registro.</p>
+    <p>Crea una contraseña nueva y confírmala para completar tu registro. Después podrás iniciar sesión; antes de este paso no tienes acceso a las actividades.</p>
     <form method="post">
         {% csrf_token %}
         {% include "shared/form_errors.html" %}

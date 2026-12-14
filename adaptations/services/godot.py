@@ -22,6 +22,13 @@ def default_template_version():
         raise ValidationError(INCOMPATIBLE) from None
 
 
+def visual_template_version():
+    registry_path=Path(getattr(settings,"GODOT_TEMPLATE_REGISTRY",settings.BASE_DIR/"godot/adaptive-activities/templates.json"))
+    version=read_json(registry_path.read_bytes()).get("visual_version")
+    if not version:raise ValidationError("La plantilla visual aún no está registrada.")
+    return version
+
+
 def _object(pairs):
     result = {}
     for key, value in pairs:

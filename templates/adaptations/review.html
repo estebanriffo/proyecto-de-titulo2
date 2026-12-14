@@ -2,6 +2,7 @@
 {% block title %}Revisar publicación · Aprendo a mi Ritmo{% endblock %}
 {% block main %}
 <h1>Revisar publicación de la copia</h1><p>Revisión {{ draft.revision }} · {{ draft.content.title }}</p>
+{% load static %}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}">{% include 'adaptations/wizard/steps.html' with material_id=draft.source_id current_stage=6 %}
 {% if draft.status == 'published' %}<p>Esta copia ya está publicada.</p><p><a href="{% url 'activities:play' draft.activity_id %}">Abrir actividad</a></p>{% else %}
 <h2>1. Preparar portada y estudiantes</h2><p>Cambiar estos datos invalida la revisión anterior. El original se conserva.</p>
 <form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "shared/form_fields.html" with form=form %}<button name="action" value="prepare" type="submit">Guardar preparación</button></form>

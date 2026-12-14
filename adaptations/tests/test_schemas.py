@@ -42,7 +42,7 @@ class ActivitySchemaTests(SimpleTestCase):
                     validate_activity_content(invalid)
 
     def test_sin_coerciones_de_tipos_ni_versiones_desconocidas(self):
-        for value in (True, 1.0, "1", 0, 2, None):
+        for value in (True, 1.0, "1", 0, 3, None):
             with self.subTest(version=value), self.assertRaises(ValidationError):
                 validate_activity_content(activity_content(schema_version=value))
         for field, value in (("title", 1), ("description", None), ("instructions", []),

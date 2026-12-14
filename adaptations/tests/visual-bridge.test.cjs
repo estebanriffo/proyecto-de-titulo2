@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const nonce='a'.repeat(48),parent={postMessage(){}},received=[];let handler;
+const ctx={window:{addEventListener:(_,callback)=>{handler=callback;}},parent,location:{hash:'#nonce='+nonce},URLSearchParams,setInterval:()=>1,clearInterval:()=>{}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('godot/adaptive-activities/bridge.js','utf8'),ctx);
+ctx.window.AprendoBridge.bind(value=>received.push(JSON.parse(value)));
+const payload={version:1,resource_key:'img_1',sha256:'b'.repeat(64),data:'aGVsbG8='};
+const event={source:parent,data:{protocol:'aprendo.v1',nonce,command:'visual_resource',payload}};
+handler(event);assert.equal(received.length,1);
+for(const bad of [{...event,source:{}},{...event,data:{...event.data,nonce:'wrong'}},{...event,data:{...event.data,payload:{...payload,version:2}}},{...event,data:{...event.data,payload:{...payload,data:'!invalid'}}},{...event,data:{...event.data,payload:{...payload,data:'x'.repeat(819201)}}}])handler(bad);
+assert.equal(received.length,1);console.log('Canal visual: ventana, nonce, versión, formato y tamaño rechazados: OK');

@@ -41,3 +41,13 @@ class PrivateSourceStorage(FileSystemStorage):
 def source_upload_path(instance, filename):
     extension = {"docx": "docx", "godot_zip": "zip"}[instance.kind]
     return f"sources/{instance.pk}/original.{extension}"
+
+
+def representation_upload_path(instance, filename):
+    from uuid import uuid4
+    return f"representations/{instance.pk}/{uuid4()}/material.pdf"
+
+
+def visual_upload_path(instance, filename):
+    from uuid import uuid4
+    return f"visuals/{instance.pk}/{uuid4()}/image.png"

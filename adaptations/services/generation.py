@@ -101,6 +101,22 @@ def prepare_adaptation(*, user, source, configuration, request_key, simulated=Fa
     selected = configuration["supports"]
     snapshot["supports"] = {key: (selected[key] if isinstance(selected, dict) else key in selected) for key in SUPPORT_KEYS}
     snapshot["provider"] = "simulated" if simulated else "gemini"
+    from .document_preparation import preparation_snapshot
+    preparation = preparation_snapshot(user=user, source=source, configuration=configuration)
+    snapshot.update(preparation)
+    visual_mode = configuration.get("visual_mode") or "text"
+    if visual_mode not in {"text", "visual", "mixed"}:raise ValidationError("Selecciona una modalidad visual válida.")
+    catalog = {}
+    if visual_mode != "text":
+        from adaptations.models import AdaptationVisualAsset
+        selected_assets = configuration.get("selected_assets", [])
+        if not isinstance(selected_assets,list) or len(selected_assets)>20 or len(set(map(str,selected_assets)))!=len(selected_assets):
+            raise ValidationError("Selecciona hasta 20 imágenes distintas.")
+        assets=list(AdaptationVisualAsset.objects.filter(source=source,pk__in=selected_assets).order_by("id"))
+        if len(assets)!=len(selected_assets):raise ValidationError("Una imagen seleccionada no pertenecece a este material.")
+        catalog={f"img_{index+1}":{"id":str(asset.pk),"sha256":asset.sha256,"width":asset.width,
+            "height":asset.height,"description":asset.description,"mime_type":"image/png"} for index,asset in enumerate(assets)}
+        snapshot.update(visual_mode=visual_mode,visual_asset_catalog=catalog)
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)
         user = _user(user.pk)
@@ -108,8 +124,11 @@ def prepare_adaptation(*, user, source, configuration, request_key, simulated=Fa
             raise PermissionDenied
         previous = GeminiRequest.objects.filter(request_key=key).first()
         if previous:
+            comparable = snapshot
+            if previous.adaptation_id and "preparation_version" not in previous.adaptation.input_snapshot and snapshot["input_mode"] == "text":
+                comparable = {key: value for key, value in snapshot.items() if key not in {"preparation_version", "input_mode"}}
             if (previous.requested_by_id != user.pk or not previous.adaptation_id
-                    or previous.adaptation.source_id != source.pk or previous.adaptation.input_snapshot != snapshot
+                    or previous.adaptation.source_id != source.pk or previous.adaptation.input_snapshot != comparable
                     or str(previous.adaptation.parent_id or "") != str(parent_id or "")):
                 raise ValidationError("La clave ya identifica otra solicitud. Recarga el formulario para generar otra.")
             return previous
@@ -117,12 +136,16 @@ def prepare_adaptation(*, user, source, configuration, request_key, simulated=Fa
             raise ValidationError("La clave ya identifica otra adaptación.")
         if parent_id and not visible_adaptations(user).filter(pk=parent_id, source=source, status="error").exists():
             raise ValidationError("El reintento debe referirse a una adaptación fallida de esta fuente.")
-        version = default_template_version()
+        from .godot import visual_template_version
+        version = visual_template_version() if visual_mode != "text" else default_template_version()
         template_record(snapshot["activity_type"], version)
         adaptation = ActivityAdaptation.objects.create(owner=user, source=source, parent_id=parent_id, request_key=key,
             activity_type=snapshot["activity_type"], learning_objective=snapshot["learning_objective"],
             educational_level=snapshot["educational_level"], supports=snapshot["supports"], input_snapshot=snapshot,
             template_version=version, prompt_version=PROMPT_VERSION)
+        from adaptations.models import AdaptationVisualAttachment
+        for resource_key,metadata in catalog.items():
+            AdaptationVisualAttachment.objects.create(adaptation=adaptation,asset_id=metadata["id"],resource_key=resource_key,sha256=metadata["sha256"])
         return GeminiRequest.objects.create(request_key=key, requested_by=user, purpose="adaptation", adaptation=adaptation)
 
 
@@ -150,7 +173,15 @@ def generate_adaptation(job_id, *, user, provider=None):
     # La llamada de red queda fuera de la transacción de reserva.
     failure, proposal = None, None
     try:
-        proposal = (provider or (SimulatedProvider() if simulated else GeminiProvider())).generate(deepcopy(configuration))
+        call_configuration = deepcopy(configuration)
+        if configuration.get("input_mode") == "pdf":
+            from .document_preparation import pdf_for_generation
+            from .pdf_conversion import PreparationFailure
+            try:
+                call_configuration["_pdf_bytes"] = pdf_for_generation(job.adaptation.source, configuration)
+            except (PreparationFailure, OSError):
+                raise ProviderFailure("pdf_invalid") from None
+        proposal = (provider or (SimulatedProvider() if simulated else GeminiProvider())).generate(call_configuration)
         validated_content = validate_proposal(proposal.content, configuration)
     except ProviderFailure as error:
         failure = error
@@ -174,9 +205,16 @@ def generate_adaptation(job_id, *, user, provider=None):
         elif adaptation.revision != expected_revision or adaptation.input_snapshot != configuration:
             failure = ProviderFailure("invalid_structure")
         job.finished_at = now
+        if not failure and validated_content.get("schema_version")==2:
+            from .visual_assets import verify_attachments
+            try:
+                adaptation.visual_attachments.exclude(resource_key__in=validated_content["visual_assets"]).delete()
+                verify_attachments(adaptation,content=validated_content)
+            except (ValidationError,OSError):failure=ProviderFailure("invalid_structure")
         if failure:
             job.status = GeminiRequest.Status.UNKNOWN if failure.unknown else GeminiRequest.Status.ERROR
             job.error_code = failure.code
+            job.validation_diagnostics = failure.diagnostics
             ActivityAdaptation.objects.filter(pk=adaptation.pk).update(status="error", error_code=failure.code, generation_finished_at=now)
         else:
             adaptation.content, adaptation.status = validated_content, ActivityAdaptation.Status.DRAFT

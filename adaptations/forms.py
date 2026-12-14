@@ -22,14 +22,29 @@ class SourceUploadForm(forms.Form):
 
 
 class SourceConfigurationForm(forms.Form):
+    visual_mode=forms.ChoiceField(label="Presentación de la actividad",choices=[("text","Textual"),("visual","Con figuras e imágenes"),("mixed","Texto y apoyos visuales")],required=False)
     request_key = forms.UUIDField(widget=forms.HiddenInput, required=False)
     parent_id = forms.UUIDField(widget=forms.HiddenInput, required=False)
-    reviewed_text = forms.CharField(label="Contenido educativo revisado", max_length=30000, widget=forms.Textarea(attrs={"rows": 12}))
+    input_mode = forms.ChoiceField(label="Contenido que se enviará", choices=[("text", "Texto revisado"), ("pdf", "PDF revisado con imágenes")], required=False)
+    representation_id = forms.UUIDField(required=False, widget=forms.HiddenInput)
+    representation_reviewed = forms.BooleanField(required=False, label="Revisé el PDF seleccionado, o describí en el texto todas las imágenes necesarias. El material no contiene datos personales.")
+    reviewed_text = forms.CharField(label="Contenido educativo revisado", required=False, max_length=30000, widget=forms.Textarea(attrs={"rows": 12}))
     learning_objective = forms.CharField(label="Objetivo de aprendizaje", max_length=1000, widget=forms.Textarea(attrs={"rows": 2}))
     educational_level = forms.CharField(label="Nivel educativo", max_length=120)
     activity_type = forms.ChoiceField(label="Formato de actividad", choices=ActivityAdaptation.ActivityType.choices)
     supports = forms.MultipleChoiceField(label="Apoyos", choices=[(key, SUPPORT_LABELS[key]) for key in SUPPORT_KEYS],
                                          widget=forms.CheckboxSelectMultiple, required=False)
+
+    def clean(self):
+        data = super().clean()
+        if (data.get("input_mode") or "text") == "text" and not data.get("reviewed_text", "").strip():
+            self.add_error("reviewed_text", "Completa el texto educativo antes de generar.")
+        if data.get("input_mode") == "pdf":
+            if not data.get("representation_reviewed"):
+                self.add_error("representation_reviewed", "Revisa el PDF y confirma el contenido antes de generar.")
+            if not data.get("representation_id"):
+                self.add_error(None, "Primero prepara el PDF y actualiza esta página cuando esté listo.")
+        return data
 
 
 class PublicationPreparationForm(forms.Form):
@@ -54,9 +69,12 @@ class PublicationPreparationForm(forms.Form):
 
 
 class PublicationReviewForm(forms.Form):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, draft=None, **kwargs):
         kwargs.setdefault("auto_id", "review_%s")
         super().__init__(*args, **kwargs)
+        if draft and draft.content.get("schema_version")==2:
+            self.fields["visual_fidelity"]=forms.BooleanField(label="Comparé cantidades, figuras y orden con el material original.")
+            self.fields["visual_accessibility"]=forms.BooleanField(label="Revisé legibilidad, contraste, descripciones y controles HTML/Godot.")
 
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     clarity = forms.BooleanField(label="Revisé la claridad de las instrucciones y las soluciones.")

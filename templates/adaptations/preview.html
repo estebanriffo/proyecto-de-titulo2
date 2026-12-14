@@ -1,14 +1,15 @@
 {% extends "activities/base.html" %}{% load static %}
 {% block title %}{{ content.title }}{% if not is_runtime %} · Previsualización{% endif %} · Aprendo a mi Ritmo{% endblock %}
-{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'adaptations/adaptations.css' %}">{% endblock %}
+{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'adaptations/adaptations.css' %}">{% if draft %}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}">{% endif %}{% endblock %}
 {% block main %}
+{% if draft %}{% include 'adaptations/wizard/steps.html' with material_id=draft.source_id current_stage=5 %}{% endif %}
 <div class="page-heading"><h1>{{ content.title }}</h1>{% if is_runtime %}<p>Puedes responder, pedir apoyo y finalizar a tu ritmo. Se guardan los resultados de tus intentos y las pistas solicitadas.</p>{% else %}<p>Previsualización docente. Las pruebas no guardan resultados de estudiantes.</p><p>Esta prueba no modifica la publicación ni registra resultados.</p>{% endif %}</div>
 <p>{{ content.instructions }}</p>
 <section aria-label="Apoyos para la actividad">
 {% if content.supports.worked_examples and content.worked_example %}<details><summary>Ver ejemplo</summary><p id="worked-example">{{ content.worked_example }}</p></details>{% endif %}
 <button id="repeat-instruction" type="button">Repetir consigna</button>
 {% if content.supports.unlimited_retries %}<button id="retry-task" type="button">Volver a intentar</button>{% endif %}
-{% if content.supports.graded_hints %}{% if hint_elements %}<label for="hint-unit">Elemento para el que quieres una pista</label><select id="hint-unit">{% for element in hint_elements %}<option value="{{ item.id }}:{{ element.id }}">{{ element.label }}</option>{% endfor %}</select>{% endif %}<button id="request-hint" type="button">Pedir una pista</button><p id="hint-text" aria-live="polite"></p>{% endif %}
+{% if content.supports.graded_hints %}{% if hint_elements %}<label for="hint-unit">Elemento para el que quieres una pista</label><select id="hint-unit">{% for element in hint_elements %}<option value="{{ item.id }}:{{ element.id }}">{{ element.label }}</option>{% endfor %}</select>{% endif %}<button id="request-hint" type="button" aria-controls="hint-text"{% if is_runtime %} hidden disabled{% endif %}>Pedir una pista</button><div id="hint-text" aria-live="polite" aria-atomic="true"></div><p id="hint-status" role="status"></p>{% if content.supports.optional_read_aloud %}<button id="read-hints" type="button" hidden>Leer pistas en voz alta</button>{% endif %}{% endif %}
 {% if content.supports.optional_read_aloud %}<button id="read-instruction" type="button">Leer consigna en voz alta</button><button id="stop-reading" type="button">Detener lectura</button><p id="voice-status" role="status"></p>{% endif %}
 </section>
 <nav aria-label="Ejercicios">{% for exercise in content.items %}<a class="exercise-link" href="?item={{ exercise.id }}"{% if exercise.id == item.id %} aria-current="step"{% endif %}>Ejercicio {{ forloop.counter }}</a>{% endfor %}</nav>
@@ -24,6 +25,7 @@
 {% if is_runtime %}<section aria-label="Finalizar o repetir"><button type="button" id="finish-run">Finalizar actividad</button><button type="button" id="new-run" hidden>Volver a practicar</button><p id="run-status" role="status"></p></section><p><a href="{% url 'activities:list' %}">Volver a actividades</a></p>{% else %}<p><a href="{% url 'adaptations:list' %}">Volver a materiales</a></p>{% endif %}
 {{ packet|json_script:"activity-packet" }}
 <div id="preview-config" data-answer-url="{{ api_url }}" data-hint-url="{{ hint_url }}" {% if is_runtime %}data-runs-url="{{ runs_url }}" data-storage-key="{{ runtime_storage_key }}"{% endif %} hidden></div>
-{% if is_runtime %}<script src="{% static 'learning/player.js' %}" defer></script>{% endif %}
-<script src="{% static 'adaptations/protocol.js' %}" defer></script><script src="{% static 'adaptations/speech.js' %}?v=preferences-v1" defer></script><script src="{% static 'adaptations/preview.js' %}?v=runtime-v2" defer></script>
+{% if is_runtime %}<script src="{% static 'learning/player.js' %}?v=teacher-hints-v1" defer></script>{% endif %}
+<link rel="stylesheet" href="{% static 'adaptations/visuals.css' %}"><script src="{% static 'adaptations/visual-renderer.js' %}" defer></script>
+<script src="{% static 'adaptations/protocol.js' %}" defer></script><script src="{% static 'adaptations/speech.js' %}?v=preferences-v1" defer></script><script src="{% static 'adaptations/preview.js' %}?v=visual-v2" defer></script>
 {% endblock %}

@@ -12,9 +12,9 @@ from django.core.exceptions import ValidationError
 from google import genai
 from google.genai import errors, types
 
-from adaptations.schemas import activity_json_schema, validate_activity_content
+from adaptations.schemas import activity_json_schema, validate_activity_content, _bounded_object
 
-PROMPT_VERSION = "adaptation-v1"
+PROMPT_VERSION = "adaptation-v5"
 
 
 def provider_json_schema(schema):
@@ -60,6 +60,31 @@ Comprueba que cada solución corresponde a la consigna y que los distractores so
 distintos. Los ejemplos resueltos usan elementos diferentes de los preguntados.
 Las pistas orientan el criterio o procedimiento sin revelar ni seleccionar la
 respuesta. No impongas cronómetro. La propuesta queda pendiente de revisión humana.
+Respeta también estos límites del contrato local: entre 1 y 20 ejercicios;
+título hasta 100 caracteres, descripción hasta 300, objetivo hasta 1000,
+instrucciones y consigna hasta 600, etiquetas hasta 120. Identificadores locales
+únicos: letra minúscula inicial y después letras minúsculas, números o guion bajo,
+hasta 40 caracteres. Hasta 3 pistas de 200 caracteres cada una.
+Relacionar: entre 2 y 6 elementos por lado y correspondencia completa uno a uno.
+Clasificar: entre 1 y 12 elementos y entre 2 y 4 categorías existentes.
+Elegir: entre 2 y 4 opciones distintas y una respuesta existente.
+Ordenar: entre 3 y 6 elementos y solución como permutación completa sin repetir.
+No cambies el formato para acomodar una solución que no cumpla estas reglas.
+Genera solo los campos solicitados por el esquema de respuesta. El servidor
+añadirá schema_version, activity_type, learning_objective y supports desde la
+configuración docente; no incluyas estos cuatro campos en la respuesta.
+"""
+
+VISUAL_PROMPT = """
+La actividad requiere apoyos visuales dentro de los ejercicios. Usa visual de
+tipo tokens, sequence o image según el esquema. No generes visual_assets: lo
+aporta el servidor. Usa fichas circulares/cuadradas/triangulares con conteos
+exactos; fila hasta 16, cuadrícula hasta 16x16 y posiciones únicas. Hasta 64
+fichas por grupo, 512 por ejercicio y 2048 por actividad. Secuencias de 2 a 6
+etapas sin anidar. Para dibujos complejos usa posiciones explícitas o una clave
+de available_images. No inventes recursos. Conserva las cantidades de la fuente;
+si no se pueden interpretar, no inventes fichas ni reglas. Describe lo observable
+sin revelar la respuesta. El ejemplo debe ser distinto del ejercicio.
 """
 
 MESSAGES = {
@@ -75,12 +100,14 @@ MESSAGES = {
     "insufficient_content": "El material no contiene información suficiente para preparar la actividad.",
     "permission_revoked": "La solicitud ya no dispone de los permisos necesarios.",
     "expired": "La generación venció sin un resultado confirmado. Puede existir consumo. Puedes preparar un reintento explícito.",
+    "pdf_invalid": "El PDF revisado ya no está disponible o cambió. Vuelve a prepararlo antes de generar.",
 }
 
 
 class ProviderFailure(Exception):
-    def __init__(self, code, *, unknown=False):
+    def __init__(self, code, *, unknown=False, diagnostics=None):
         self.code, self.unknown = code, unknown
+        self.diagnostics = diagnostics or []
         super().__init__(MESSAGES[code])
 
 
@@ -103,10 +130,16 @@ def validate_proposal(value, configuration):
     if value in ({}, "{}"):
         raise ProviderFailure("insufficient_content")
     try:
-        return validate_activity_content(value, activity_type=configuration["activity_type"],
+        content = validate_activity_content(value, activity_type=configuration["activity_type"],
             learning_objective=configuration["learning_objective"], supports=configuration["supports"])
-    except ValidationError:
-        raise ProviderFailure("invalid_structure") from None
+        if configuration.get("visual_mode")=="visual":
+            from adaptations.visual_schemas import visuals_in_item
+            if any(not list(visuals_in_item(item)) for item in content["items"]):
+                raise ProviderFailure("invalid_structure",diagnostics=[{"code":"missing","path":"items"}])
+        return content
+    except ValidationError as error:
+        raise ProviderFailure("invalid_structure", diagnostics=getattr(error, "diagnostics", [
+            {"code": "invalid_value", "path": "contenido"}])) from None
 
 
 class SimulatedProvider:
@@ -119,6 +152,10 @@ class SimulatedProvider:
         if not content["worked_example"] and configuration["supports"]["worked_examples"]:
             content["worked_example"] = "Para vestirte: primero elige la ropa, después póntela y al final abrocha los botones."
         content["title"] = "Prueba simulada: " + content["title"]
+        if configuration.get("visual_mode", "text") != "text":
+            content.update(schema_version=2,visual_assets={})
+            content["items"][0]["visual"]={"kind":"sequence","description":"Grupos de fichas para observar.",
+                "frames":[{"label":f"Figura {i}","visual":{"kind":"tokens","count":i,"description":"Grupo de fichas circulares."}} for i in (1,2,3)]}
         return Proposal(validate_proposal(content, configuration), "simulated")
 
 
@@ -126,10 +163,50 @@ class GeminiProvider:
     def generate(self, configuration):
         educational_data = {key: configuration[key] for key in (
             "reviewed_text", "learning_objective", "educational_level", "activity_type", "supports")}
-        response = self.request_json(educational_data, SYSTEM_PROMPT, activity_json_schema(configuration["activity_type"]))
-        return Proposal(validate_proposal(response.content, configuration), response.model_id, response.input_tokens, response.output_tokens)
+        visual = configuration.get("visual_mode", "text") != "text"
+        schema = activity_json_schema(configuration["activity_type"], version=2 if visual else 1)
+        # La configuración es un sobre del servidor, no contenido generado.
+        # El modelo produce ejercicios; no se le pide copiar decisiones docentes.
+        reserved = {"schema_version", "activity_type", "learning_objective", "supports"}
+        if visual:
+            reserved.add("visual_assets")
+            educational_data["visual_mode"] = configuration["visual_mode"]
+            educational_data["available_images"] = {key:{name:metadata[name] for name in ("description","width","height")}
+                for key,metadata in configuration.get("visual_asset_catalog",{}).items()}
+        for key in reserved:
+            schema["properties"].pop(key)
+        schema["required"] = [key for key in schema["required"] if key not in reserved]
+        schema.get("$defs", {}).pop("Supports", None)
+        if configuration.get("input_mode") == "pdf":
+            response = self.request_json(educational_data, SYSTEM_PROMPT + (VISUAL_PROMPT if visual else ""), schema, document=configuration["_pdf_bytes"])
+        else:
+            response = self.request_json(educational_data, SYSTEM_PROMPT + (VISUAL_PROMPT if visual else ""), schema)
+        if response.content in ({}, "{}"):
+            raise ProviderFailure("insufficient_content")
+        try:
+            generated = _bounded_object(response.content)
+        except ValidationError as error:
+            raise ProviderFailure("invalid_structure", diagnostics=getattr(error, "diagnostics", [])) from None
+        unexpected = reserved.intersection(generated)
+        if unexpected:
+            raise ProviderFailure("invalid_structure", diagnostics=[
+                {"code": "extra_forbidden", "path": key} for key in sorted(unexpected)])
+        candidate = {**generated, "schema_version": 1, "activity_type": configuration["activity_type"],
+            "learning_objective": configuration["learning_objective"], "supports": dict(configuration["supports"])}
+        if visual:
+            from adaptations.visual_schemas import visuals_in_item,leaves
+            try:
+                references={leaf["resource_key"] for item in generated.get("items",[]) for spec in visuals_in_item(item)
+                    for leaf in leaves(spec) if leaf["kind"]=="image"}
+                if generated.get("worked_example_visual"):
+                    references.update(leaf["resource_key"] for leaf in leaves(generated["worked_example_visual"]) if leaf["kind"]=="image")
+                catalog=configuration.get("visual_asset_catalog",{})
+                candidate.update(schema_version=2,visual_assets={key:{name:catalog[key][name] for name in
+                    ("sha256","width","height","mime_type")} for key in references})
+            except (KeyError,TypeError,ValueError):raise ProviderFailure("invalid_structure") from None
+        return Proposal(validate_proposal(candidate, configuration), response.model_id, response.input_tokens, response.output_tokens)
 
-    def request_json(self, educational_data, system_prompt, response_schema):
+    def request_json(self, educational_data, system_prompt, response_schema, *, document=None):
         if not configured():
             raise ProviderFailure("configuration_pending")
         options = types.HttpOptions(timeout=settings.GEMINI_TIMEOUT_SECONDS * 1000,
@@ -141,8 +218,11 @@ class GeminiProvider:
             kwargs.update(vertexai=True, project=settings.GOOGLE_CLOUD_PROJECT, location=settings.GOOGLE_CLOUD_LOCATION)
         try:
             with genai.Client(**kwargs) as client:
+                contents = json.dumps(educational_data, ensure_ascii=False)
+                if document is not None:
+                    contents = [types.Part.from_text(text=contents), types.Part.from_bytes(data=document, mime_type="application/pdf")]
                 response = client.models.generate_content(model=settings.GEMINI_MODEL,
-                    contents=json.dumps(educational_data, ensure_ascii=False),
+                    contents=contents,
                     config=types.GenerateContentConfig(system_instruction=system_prompt,
                         response_mime_type="application/json", response_json_schema=provider_json_schema(response_schema),
                         max_output_tokens=settings.GEMINI_MAX_OUTPUT_TOKENS,

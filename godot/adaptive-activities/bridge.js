@@ -12,7 +12,12 @@
   window.addEventListener('message', event => {
     const data = event.data;
     if (event.source !== parent || !data || data.protocol !== 'aprendo.v1' || data.nonce !== nonce
-        || !['content', 'result'].includes(data.command) || JSON.stringify(data).length > 100000) return;
+        || !['content', 'result','visual_resource'].includes(data.command) || JSON.stringify(data).length > (data.command==='visual_resource'?819200:270000)) return;
+    if(data.command==='visual_resource'){
+      const p=data.payload;
+      if(!p||p.version!==1||typeof p.resource_key!=='string'||!/^[a-z][a-z0-9_]{0,39}$/.test(p.resource_key)
+        ||typeof p.sha256!=='string'||!/^[a-f0-9]{64}$/.test(p.sha256)||typeof p.data!=='string'||p.data.length>700000||!/^[A-Za-z0-9+/]*={0,2}$/.test(p.data))return;
+    }
     if (data.command === 'content') clearInterval(readyTimer);
     if (callback) callback(JSON.stringify(data));
   });

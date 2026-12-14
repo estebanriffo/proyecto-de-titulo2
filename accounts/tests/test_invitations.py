@@ -242,7 +242,7 @@ class InvitationTests(TestCase):
     def test_fallo_smtp_muestra_error_sin_cuenta_ni_invitacion(self):
         with patch("accounts.services.send_mail", side_effect=SMTPException("detalle-privado")):
             response = self.client.post(self.url, {"email": "persona@colegio.example"})
-        self.assertContains(response, "No se pudo enviar el correo")
+        self.assertContains(response, "No se pudo confirmar el envío")
         self.assertNotContains(response, "detalle-privado")
         self.assertNotContains(response, "Invitación enviada")
         self.assertFalse(Invitation.objects.exists())

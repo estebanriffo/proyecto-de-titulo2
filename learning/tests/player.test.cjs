@@ -5,9 +5,11 @@ let counter = 0, loseSecond = true, loseFinish = true;
 const control = () => ({hidden:true, disabled:false, listeners:{}, addEventListener(name, fn) {this.listeners[name] = fn;}});
 const ids = {'preview-config':{dataset:{storageKey:'test-activity', runsUrl:'/runs/', answerUrl:'/attempt/', hintUrl:'/hint/'}},
   'run-status':{textContent:''}, 'finish-run':control(), 'new-run':control()};
-const context = {document:{getElementById:id => ids[id], querySelector:() => ({value:'csrf'})},
+const context = {document:{getElementById:id => ids[id], querySelector:() => ({value:'csrf'}), addEventListener:() => {}},
   crypto:{randomUUID:() => 'event-' + (++counter)}, sessionStorage:{getItem:key => storage.get(key), setItem:(key,value) => storage.set(key,value)},
-  window:{dispatchEvent:event => events.push(event.type)}, Event:class {constructor(type) {this.type=type;}},
+  window:{dispatchEvent:event => events.push(event.type), addEventListener:() => {}},
+  CustomEvent:class {constructor(type, options) {this.type=type; this.detail=options.detail;}},
+  Event:class {constructor(type) {this.type=type;}},
   fetch:async (url, options) => {
     const data = JSON.parse(options.body); requests.push({url, data});
     if (url === '/runs/') return {ok:true, json:async () => ({run_id:'run-one', status:'in_progress'})};

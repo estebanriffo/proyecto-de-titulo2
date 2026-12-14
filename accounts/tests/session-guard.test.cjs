@@ -4,6 +4,7 @@ let handler, response, sends=0, prevented=0, stopped=0, notice, focused=0;
 class Element {
  constructor(){this.children=[];this.dataset={};this.attrs={};}
  setAttribute(k,v){this.attrs[k]=v;} removeAttribute(k){delete this.attrs[k];}
+ getAttribute(k){return this.attrs[k]??null;}
  append(...items){this.children.push(...items);} replaceChildren(){this.children=[];}
  focus(){focused++;} remove(){notice=null;}
 }

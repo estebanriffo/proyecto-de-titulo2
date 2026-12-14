@@ -9,7 +9,7 @@ from activities.access import visible_activities
 from adaptations.models import ActivityAdaptation
 from adaptations.services.evaluation import public_content
 from adaptations.services.godot import read_json
-from .services import _student_from_request, start_or_resume_run, submit_answer, request_hint, finish_run
+from .services import _student_from_request, start_or_resume_run, submit_answer, request_hint, finish_run, get_hint_state
 from .metrics import run_metrics
 
 
@@ -42,7 +42,8 @@ def runs(request, pk):
     try:
         data = _data(request, ["request_key"])
         run, created = start_or_resume_run(request=request, activity_id=pk, request_key=data["request_key"])
-        return Response({"run_id": str(run.pk), "status": run.status, "created": created, "metrics": run_metrics(run)})
+        return Response({"run_id": str(run.pk), "status": run.status, "created": created, "metrics": run_metrics(run),
+            "hint_state": get_hint_state(request=request, activity_id=pk, run_id=run.pk)})
     except ValidationError as error:
         return _error(error)
 
@@ -63,6 +64,15 @@ def hint(request, pk):
     try:
         data = _data(request, ["run_id", "event_id", "unit_key", "hint_index"])
         return Response(request_hint(request=request, activity_id=pk, **data))
+    except ValidationError as error:
+        return _error(error)
+
+
+@never_cache
+@api_view(["GET"])
+def hint_state(request, pk, run_id):
+    try:
+        return Response(get_hint_state(request=request, activity_id=pk, run_id=run_id))
     except ValidationError as error:
         return _error(error)
 

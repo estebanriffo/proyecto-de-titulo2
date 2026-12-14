@@ -21,7 +21,8 @@ from .models import Invitation, User
 
 
 class InvitationDeliveryError(Exception):
-    pass
+    def __init__(self, message="No se pudo enviar el correo. Vuelve a intentar el envío."):
+        super().__init__(message)
 
 
 class InvalidInvitation(Exception):
@@ -85,8 +86,10 @@ def send_invitation(*, email, invited_by):
                     [email],
                     fail_silently=False,
                 )
-            except (SMTPException, OSError):
-                raise InvitationDeliveryError from None
+            except (SMTPException, OSError) as error:
+                from .backends.resend import ResendDeliveryError
+                message = str(error) if isinstance(error, ResendDeliveryError) else "No se pudo confirmar el envío. El correo podría llegar; si el enlace no funciona, solicita un reenvío."
+                raise InvitationDeliveryError(message) from None
             if delivered != 1:
                 raise InvitationDeliveryError
             return invitation
