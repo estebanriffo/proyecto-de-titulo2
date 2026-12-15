@@ -30,8 +30,8 @@
         {% if educational_role %}
             <a href="{% url 'accessibility_help' %}"{% if request.resolver_match.url_name == "accessibility_help" %} aria-current="page" class="nav-current"{% endif %}>Ayuda de uso</a>
             <button type="button" data-open-settings aria-controls="settings-panel" aria-expanded="false" hidden>Configuración</button>
-            <a href="{% url 'accounts:support' %}"{% if request.resolver_match.view_name == 'accounts:support' %} aria-current="page" class="nav-current"{% endif %}>Soporte<span data-no-speech>Solo tutorial</span></a>
         {% endif %}
+        {% if can_contact_support %}<a href="{% url 'accounts:support' %}"{% if request.resolver_match.view_name == 'accounts:support' %} aria-current="page" class="nav-current"{% endif %}>Soporte</a>{% endif %}
     </nav>
 {% else %}
 <a href="{% url 'home' %}">Aprendo a mi Ritmo</a>

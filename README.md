@@ -1225,5 +1225,77 @@ proveedor y pendientes pedagógicos están en el
 
 En instalaciones nuevas, aplicar migraciones y construir las plantillas siguiendo
 el [README de Godot](godot/adaptive-activities/README.md). La exportación visual es
-`1.1.3`; las actividades textuales conservan su versión anterior. Consultar candidatos
+`1.1.4` para nuevas creaciones; las publicaciones anteriores conservan su versión. Consultar candidatos
 sin uso con `manage.py purge_visual_preparations`; el borrado requiere `--apply`.
+
+## Creación de actividades — SPEC 10
+
+El paso **Actividad** explica los cuatro formatos y enlaza demostraciones sin
+consumir cuota. **Generación** resume objetivo, nivel, apoyos, imágenes y modalidad
+texto/PDF; los errores orientan sobre el campo que debe revisarse. El prompt
+`adaptation-v6` exige contexto visible y permite abstenerse sin generar una actividad.
+Las propuestas siguen necesitando corrección y aprobación humana.
+
+Se comprobó generación real, edición, publicación temporal, respuesta y registro
+de resultados en los cuatro formatos. Se conserva un nuevo borrador visual de
+«Quema de secuencias», generado desde su fragmento textual revisado. El PDF completo
+agotó el tiempo de espera y no se declara validado. El timeout predeterminado es
+75 segundos, con reintentos explícitos y las mismas cuotas.
+
+La exportación 1.1.4 corrige el contraste de las opciones en Godot. Las versiones
+anteriores no se sobrescriben. Duplicar/eliminar ejercicios se pospuso (P1) para
+priorizar la estabilidad del recorrido completo. Evidencia, rutas y límites en el
+[registro de la SPEC 10](docs/spec-10-validacion.md).
+
+Las páginas abiertas comprueban cambios de cuenta o permisos entre pestañas y
+ocultan la vista anterior, conservando los formularios sin enviar. Para probar
+docente y alumno simultáneamente, usar perfiles de navegador separados o una
+ventana de incógnito. Causa, pruebas y límites en el
+[registro del cambio de sesión](docs/correccion-cambio-cuenta-2026-12-15.md).
+
+## Servicio al cliente — SPEC 11
+
+**Soporte** permite a alumnos, docentes y administradores con correo verificado
+enviar una consulta: tema, mensaje de 10–3000 caracteres y una imagen opcional
+PNG/JPG/WebP de hasta 5 MiB y 16 megapíxeles. La imagen se valida y recodifica
+sin conservarla en archivos públicos. El correo de respuesta proviene de la cuenta.
+La confirmación aparece después de la aceptación del envío; un resultado incierto
+ofrece **Comprobar envío**, sin reenviar automáticamente. Sin JavaScript se muestra
+una confirmación textual; después de un error hay que seleccionar otra vez la imagen.
+
+Aplicar `python manage.py migrate` y configurar en el servidor:
+
+```dotenv
+EMAIL_BACKEND=accounts.backends.resend.EmailBackend
+RESEND_API_KEY=
+DEFAULT_FROM_EMAIL=
+SUPPORT_TO_EMAIL=
+SUPPORT_REQUESTS_PER_HOUR=3
+SUPPORT_REQUESTS_PER_DAY=10
+SUPPORT_METADATA_RETENTION_DAYS=7
+```
+
+Usar un remitente autorizado. Con `onboarding@resend.dev`, el destinatario de
+pruebas debe ser el dueño de la cuenta Resend. Los valores privados van en `.env`.
+Si falta la configuración, Soporte informa el problema sin intentar enviar.
+Los límites cuentan llamadas iniciadas, incluidos rechazos; repetir la misma
+solicitud o consultar su estado no consume otro intento. Los errores definitivos
+permiten un intento manual nuevo, mientras que un timeout conserva el resultado
+incierto. Una pestaña sin enviar conserva texto e imagen mientras permanezca abierta.
+
+PostgreSQL guarda únicamente metadatos temporales para evitar duplicados, sin
+cuerpo, captura ni nombre original. Programar una ejecución diaria en el entorno
+de despliegue, bajo la misma configuración de la aplicación:
+
+```powershell
+python manage.py purge_support_submissions --dry-run
+python manage.py purge_support_submissions --apply
+```
+
+Sin `--apply` el comando solo consulta. La programación del despliegue y la
+retención del buzón son tareas independientes. Para la carga HTTP, permitir al
+menos 8 MiB en el proxy/WAF, incluidos campos y envoltura multipart; conservar
+la validación de 5 MiB de la imagen en Django. El servidor local se probó con
+carga multipart y archivos temporales; no se validó un proxy de producción.
+
+Evidencia de pruebas y entrega real en el [registro de la SPEC 11](docs/spec-11-validacion.md).

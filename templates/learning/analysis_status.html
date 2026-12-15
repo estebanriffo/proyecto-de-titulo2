@@ -1,36 +1,31 @@
 {% extends "learning/base.html" %}{% load static %}
 {% block title %}Informe pedagógico · Aprendo a mi Ritmo{% endblock %}
 {% block main %}
-<h1>Informe pedagógico</h1>
-<p>{{ report.student.email }} · {{ report.trigger_run.activity.title }}</p>
-<p>Estado: <strong>{{ report.get_status_display }}</strong>. Revisión {{ report.revision }}.</p>
-<p>{{ message }}</p><p>Solicitud: {{ technical_status }}.</p>
-<p>Corte de la evidencia: {{ report.cutoff_at|date:"d/m/Y H:i" }}. Disponible hasta {{ report.expires_at|date:"d/m/Y H:i" }}.</p>
-{% if action_form.errors %}<div role="alert" tabindex="-1" id="report-errors"><h2>No se pudo confirmar la operación</h2>{{ action_form.errors }}</div>{% endif %}
-<h2>Resultados registrados de la ejecución de referencia</h2>
-{% include "learning/metrics.html" %}
-{% if report.content %}
-<h2>Interpretación propuesta por IA</h2>
-<p>Apoyo pedagógico sujeto a revisión humana. No constituye un diagnóstico ni una calificación oficial. Las sugerencias no cambian actividades o permisos.</p>
-<p>{{ report.content.summary }}</p>
-{% for label, statements in sections %}<h3>{{ label }}</h3><ul>{% for statement in statements %}<li>{{ statement.text }} Evidencias: {% for ref in statement.evidence_refs %}<a href="#evidence-{{ ref }}">{{ ref }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</li>{% empty %}<li>Sin observaciones en esta sección.</li>{% endfor %}</ul>{% endfor %}
-<h3>Limitaciones de la interpretación</h3><ul>{% for text in report.content.limitations %}<li>{{ text }}</li>{% endfor %}</ul>
-<p>Modelo: {{ report.model_id }}. Versión de instrucciones: {{ report.prompt_version }}.</p>
-{% endif %}
-{% if evidence %}<h2>Evidencia calculada por el servidor</h2>
-<p>{{ projection.runs_count }} ejecuciones y {{ projection.activities_count }} actividades.</p>
-{% if projection.limitations.single_run %}<p>Una sola ejecución no permite comparar evolución longitudinal.</p>{% endif %}
-{% if projection.limitations.limited_by_permissions %}<p>Historial limitado por permisos.</p>{% endif %}
-{% if projection.limitations.limited_by_expiry %}<p>Se excluyeron resultados vencidos.</p>{% endif %}
-{% if projection.limitations.limited_by_size or projection.limitations.grouped_for_size %}<p>El contexto enviado se limitó o agrupó por tamaño.</p>{% endif %}
-<p>Dos actividades distintas no tienen necesariamente la misma dificultad.</p>
-{% for entry in evidence %}<section aria-labelledby="evidence-{{ entry.ref }}"><h3 id="evidence-{{ entry.ref }}">{{ entry.ref }} · Actividad {{ entry.activity_ref }} · Variante {{ entry.content_variant }}</h3>
-<p>Objetivo: {{ entry.objective }}. Formato: {{ entry.format }}. Revisión {{ entry.content_revision }}.</p>
-<p>Apoyos de esta variante:</p><ul>{% for name, enabled in entry.support_labels %}<li>{{ name }}: {{ enabled|yesno:"activado,desactivado" }}</li>{% endfor %}</ul>
-{% include "learning/metrics.html" with metrics=entry.metrics %}</section>{% endfor %}{% endif %}
-{% if report.status == "draft" %}<h2>Revisión docente</h2><form method="post" action="{% url 'learning:review_analysis' report.pk %}">{% csrf_token %}{% include "shared/form_fields.html" with form=review_form %}<button type="submit">Marcar interpretación como revisada</button></form>{% endif %}
-{% if report.status == "reviewed" %}<p>Revisado por {{ report.reviewed_by.email }} el {{ report.reviewed_at|date:"d/m/Y H:i" }}.</p>{% endif %}
-{% if report.status == "error" %}<h2>Reintentar análisis</h2><p>Una llamada fallida o sin respuesta puede haber consumido cuota. El reintento conserva las evidencias y su caducidad.</p><form method="post" action="{% url 'learning:retry_analysis' report.pk %}">{% csrf_token %}{% include "shared/form_fields.html" with form=retry_form %}<button type="submit">Solicitar un nuevo análisis</button></form>{% endif %}
-<p><a href="{% url 'learning:student_history' report.student_id %}">Ver historial del estudiante</a> · <a href="{% url 'learning:results' %}">Volver a resultados</a></p>
+<a class="back-link" href="{% url 'learning:student_history' report.student_id %}">Ver historial del estudiante</a>
+<div class="page-heading result-row-heading"><div><h1>Informe pedagógico</h1><p class="result-student">{{ report.student.email }}</p></div><span class="result-state result-state--{{ report.status }}">{{ report.get_status_display }}</span></div>
+<div class="report-context"><h2>{{ report.trigger_run.activity.title }}</h2><p>Práctica de referencia finalizada el {{ report.cutoff_at|date:"d/m/Y · H:i" }}. Disponible hasta {{ report.expires_at|date:"d/m/Y" }}.</p></div>
+<nav class="results-nav" aria-label="Secciones del informe"><a href="#metricas">Resultados registrados</a>{% if report.content %}<a href="#interpretacion">Interpretación de IA</a>{% endif %}{% if evidence %}<a href="#evidencias">Evidencias</a>{% endif %}{% if report.status == 'draft' or report.status == 'reviewed' or report.status == 'error' %}<a href="#revision">{% if report.status == 'error' %}Opciones de análisis{% else %}Revisión docente{% endif %}</a>{% endif %}</nav>
+{% if action_form.errors %}<div class="results-notice results-notice--error" role="alert" tabindex="-1" id="report-errors"><h2>No se pudo confirmar la operación</h2>{{ action_form.non_field_errors }}<p>Revisa los campos señalados. Los resultados registrados se conservan.</p></div>{% endif %}
+{% if not report.content %}<aside class="results-notice" aria-label="Estado de la interpretación"><p><strong>{% if report.status == 'pending' or report.status == 'processing' %}La interpretación todavía no está disponible.{% elif report.status == 'insufficient_data' %}No hay respuestas suficientes para una interpretación.{% else %}El análisis no se completó.{% endif %}</strong></p><p>{{ message }}</p><p>Puedes consultar los resultados registrados de esta práctica.</p>{% if report.status == 'pending' or report.status == 'processing' %}<a class="result-button result-button--secondary" href="{% url 'learning:analysis_status' report.pk %}">Actualizar estado</a>{% endif %}</aside>{% endif %}
+<section class="results-section" aria-labelledby="metricas"><div class="results-section-heading"><h2 id="metricas" tabindex="-1">Resultados registrados</h2><p>Datos de la práctica de referencia, calculados a partir de los intentos enviados.</p></div>
+<div class="result-history">{% include "learning/metrics.html" %}<p class="result-help">Estos datos se conservan aunque la interpretación de IA todavía no esté lista.</p></div></section>
+{% if report.content %}<section class="results-section" aria-labelledby="interpretacion"><div class="results-section-heading"><h2 id="interpretacion" tabindex="-1">Interpretación propuesta por IA</h2><p>Apoyo pedagógico sujeto a revisión humana. No constituye un diagnóstico ni una calificación oficial. Las sugerencias no cambian actividades o permisos.</p></div>
+<div class="report-reading"><p class="report-summary">{{ report.content.summary }}</p>
+{% for label, statements in sections %}<section class="report-statements"><h3>{{ label }}</h3><ul>{% for statement in statements %}<li><p>{{ statement.text }}</p><p class="result-meta">Consultar evidencias: {% for ref in statement.evidence_refs %}<a href="#evidence-{{ ref }}">{{ ref }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p></li>{% empty %}<li>Sin observaciones en esta sección.</li>{% endfor %}</ul></section>{% endfor %}
+<section class="results-notice"><h3>Limitaciones de la interpretación</h3><ul>{% for text in report.content.limitations %}<li>{{ text }}</li>{% endfor %}</ul></section>
+</div></section>{% endif %}
+{% if evidence %}<section class="results-section" aria-labelledby="evidencias"><div class="results-section-heading"><h2 id="evidencias" tabindex="-1">Evidencias del informe</h2><p>{{ projection.runs_count }} {{ projection.runs_count|pluralize:"práctica,prácticas" }} y {{ projection.activities_count }} {{ projection.activities_count|pluralize:"actividad,actividades" }} en el contexto del informe.</p></div>
+<div class="results-notice">{% if projection.limitations.single_run %}<p>Una sola ejecución no permite comparar evolución longitudinal.</p>{% endif %}
+{% if projection.limitations.limited_by_permissions %}<p>Historial limitado por permisos.</p>{% endif %}{% if projection.limitations.limited_by_expiry %}<p>Se excluyeron resultados vencidos.</p>{% endif %}
+{% if projection.limitations.limited_by_size or projection.limitations.grouped_for_size %}<p>El contexto enviado se limitó o agrupó por tamaño.</p>{% endif %}<p>Dos actividades distintas no tienen necesariamente la misma dificultad.</p></div>
+{% for entry in evidence %}<section class="result-history" aria-labelledby="evidence-{{ entry.ref }}"><h3 id="evidence-{{ entry.ref }}" tabindex="-1">Evidencia {{ entry.ref }}</h3><p><strong>Objetivo:</strong> {{ entry.objective }}</p><p><strong>Formato:</strong> {{ entry.format_label }}.</p>
+{% include "learning/metrics.html" with metrics=entry.metrics %}
+<details class="results-explanation"><summary>Apoyos y referencia de esta evidencia</summary><ul>{% for name, enabled in entry.support_labels %}<li>{{ name }}: {{ enabled|yesno:"activado,desactivado" }}</li>{% endfor %}</ul><p>Actividad {{ entry.activity_ref }} · Revisión {{ entry.content_revision }} · Variante {{ entry.content_variant }}.</p></details></section>{% endfor %}</section>{% endif %}
+{% if report.status == 'draft' %}<section class="report-action" aria-labelledby="revision"><h2 id="revision" tabindex="-1">Revisión docente</h2><p>Comprueba la interpretación, sus evidencias y sus limitaciones antes de confirmar. Esta acción no modifica las respuestas ni las actividades del estudiante.</p><form method="post" action="{% url 'learning:review_analysis' report.pk %}">{% csrf_token %}{% include "shared/form_fields.html" with form=review_form %}<button type="submit">Marcar interpretación como revisada</button></form></section>{% endif %}
+{% if report.status == 'reviewed' %}<section class="report-action" aria-labelledby="revision"><h2 id="revision" tabindex="-1">Interpretación revisada</h2><p>Revisado por {{ report.reviewed_by.email }} el {{ report.reviewed_at|date:"d/m/Y H:i" }}.</p></section>{% endif %}
+{% if report.status == 'error' %}<section class="report-action" aria-labelledby="revision"><h2 id="revision" tabindex="-1">Reintentar análisis</h2><p>Los resultados ya están guardados. Una llamada fallida o sin respuesta puede haber consumido cuota. El reintento conserva las evidencias y su caducidad.</p><form method="post" action="{% url 'learning:retry_analysis' report.pk %}">{% csrf_token %}{% include "shared/form_fields.html" with form=retry_form %}<button type="submit">Solicitar un nuevo análisis</button></form></section>{% endif %}
+<details class="results-explanation"><summary>Detalles técnicos del informe</summary><p>Estado de la solicitud: {{ technical_status }}. Revisión {{ report.revision }}.</p>{% if report.model_id %}<p>Modelo: {{ report.model_id }}. Versión de instrucciones: {{ report.prompt_version }}.</p>{% endif %}<p>Corte de la evidencia: {{ report.cutoff_at|date:"d/m/Y H:i" }}. Disponible hasta {{ report.expires_at|date:"d/m/Y H:i" }}.</p></details>
+{% include 'learning/results_help.html' %}
+<p><a class="back-link" href="{% url 'learning:results' %}">Volver a resultados</a></p>
 <script src="{% static 'learning/results.js' %}" defer></script>
 {% endblock %}

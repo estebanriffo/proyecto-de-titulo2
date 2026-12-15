@@ -29,6 +29,7 @@ func verify() -> void:
 	await process_frame
 	var scrolls = main.find_children("*", "ScrollContainer", true, false)
 	assert(scrolls.size() == 1 and scrolls[0].follow_focus, "El foco debe permanecer visible al navegar")
+	assert(main.theme.get_color("font_color", "CheckBox") == Color.WHITE, "Las opciones deben contrastar con el fondo del botón")
 	main.queue_free()
 	print("Visuales nativos: compilación, posiciones y secuencia: OK")
 	drawing.queue_free()

@@ -13,8 +13,9 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 from .access import visible_sources,visible_adaptations
-from .models import ActivityPreparation,AdaptationVisualAsset,ActivityAdaptation
-from .forms import SourceConfigurationForm
+from .models import ActivityPreparation,AdaptationVisualAsset,ActivityAdaptation,GeminiRequest
+from .forms import SourceConfigurationForm, SUPPORT_LABELS
+from .template_guidance import TEMPLATE_GUIDANCE, INPUT_LABELS, VISUAL_LABELS
 from .services.docx import normalized_text
 from .services.generation import _user,prepare_adaptation,generate_adaptation
 from .services.visual_assets import create_asset,word_images
@@ -134,7 +135,20 @@ def prepare(request,source_id):
         chosen=request.GET.get("draft") or (workspace.adaptation_id if workspace else None)
         current=get_object_or_404(drafts,pk=chosen) if chosen else drafts.order_by("-created_at").first()
         if current:return redirect({4:"adaptations:editor",5:"adaptations:draft_preview",6:"adaptations:publish"}[stage],adaptation_id=current.pk)
+    configuration=workspace.configuration if workspace else {}
+    from .diagnostics import diagnostic_messages
+    job=GeminiRequest.objects.filter(adaptation_id=workspace.adaptation_id).first() if workspace and workspace.adaptation_id else None
+    diagnostics=diagnostic_messages(job.validation_diagnostics) if job else []
+    from .services.document_preparation import has_visual_content
     return render(request,"adaptations/wizard/prepare.html",{"source":source,"workspace":workspace,"stage":stage,
+        "template_guidance":TEMPLATE_GUIDANCE,"has_visual_content":has_visual_content(source),
+        "format_label":dict(ActivityAdaptation.ActivityType.choices).get(configuration.get("activity_type"),"Sin seleccionar"),
+        "input_label":INPUT_LABELS.get(configuration.get("input_mode") or "text"),
+        "visual_label":VISUAL_LABELS.get(configuration.get("visual_mode") or "text"),
+        "support_labels":[label for key,label in SUPPORT_LABELS.items() if (
+            configuration.get("supports",{}).get(key,False) if isinstance(configuration.get("supports"),dict)
+            else key in configuration.get("supports",[]))],
+        "generation_diagnostics":diagnostics,
         "stages":STAGES,"form":form,"message":message,"assets":source.visual_candidates.order_by("created_at"),
         "selected_assets":workspace.selected_assets if workspace else [],"representation":representation,
         "allow_simulated":settings.ADAPTATION_ALLOW_SIMULATED_PROVIDER},status=status)

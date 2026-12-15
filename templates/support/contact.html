@@ -1,0 +1,27 @@
+{% extends "activities/base.html" %}
+{% load static %}
+{% block title %}Soporte · Aprendo a mi Ritmo{% endblock %}
+{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'support/contact.css' %}"><script src="{% static 'support/contact.js' %}" defer></script>{% endblock %}
+{% block main %}
+<div class="support-page">
+  <header class="support-heading"><p class="support-eyebrow">Estamos para ayudarte</p><h1>Soporte</h1><p>Cuéntanos qué ocurrió o qué podríamos mejorar.</p></header>
+  {% if confirmation %}<div class="support-notice" role="status">Tu mensaje se envió correctamente al correo de soporte.</div>{% endif %}
+  <div class="support-layout">
+    <section class="support-card" aria-labelledby="support-form-title">
+      <h2 id="support-form-title">Envía tu mensaje</h2>
+      <p>Podremos responder al correo de tu cuenta: <strong>{{ user.email }}</strong>.</p>
+      {% if configuration_error %}<p class="support-warning" role="alert">{{ configuration_error }}</p>{% endif %}
+      <form id="support-contact-form" method="post" enctype="multipart/form-data" data-status-url="{{ form_status_url }}">
+        {% csrf_token %}{% include "shared/form_fields.html" %}
+        <div id="support-preview" hidden><img alt="Vista previa de la imagen adjunta"><p id="support-image-name"></p><button type="button" id="support-remove-image">Quitar imagen</button></div>
+        {% if form.is_bound %}<p>Si enviaste el formulario sin JavaScript y hubo un error, vuelve a seleccionar la imagen antes de reintentar.</p>{% endif %}
+        <div id="support-live" role="status" aria-live="polite">{% if submission and not confirmation %}{{ submission.get_status_display }}{% endif %}</div>
+        <div class="support-actions"><button type="submit" id="support-submit"{% if configuration_error %} disabled{% endif %}>Enviar mensaje</button><button type="button" id="support-check"{% if not submission or confirmation %} hidden{% endif %}{% if submission %} data-url="{% url 'accounts:support_status' submission.pk %}"{% endif %}>Comprobar envío</button></div>
+        <noscript><p>Después del envío verás la confirmación en esta página. Si el resultado queda sin confirmar, no reenvíes el mensaje automáticamente.</p></noscript>
+      </form>
+    </section>
+    <aside class="support-help" aria-labelledby="support-help-title"><h2 id="support-help-title">¿Qué puedes incluir?</h2><ol><li>La página en la que estabas.</li><li>Lo que intentabas hacer.</li><li>Lo que apareció en pantalla.</li></ol><p>Una captura puede ayudarnos a entender el problema.</p><p><strong>Cuida tu información.</strong> No compartas contraseñas, diagnósticos ni datos de otras personas.</p><p>El mensaje y la imagen llegan al correo de soporte para su revisión.</p></aside>
+  </div>
+  <dialog id="support-success" aria-labelledby="support-success-title" aria-describedby="support-success-description"{% if show_confirmation %} data-open="true"{% endif %}><h2 id="support-success-title">Mensaje enviado</h2><p id="support-success-description">Tu mensaje se envió correctamente al correo de soporte.</p><button type="button" id="support-close" autofocus>Cerrar</button></dialog>
+</div>
+{% endblock %}

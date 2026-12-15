@@ -1,2 +1,3 @@
 {% extends "activities/base.html" %}{% load static %}
-{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'learning/results.css' %}">{% endblock %}
+{% block body_class %}{{ block.super }} results-page{% endblock %}
+{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'learning/results.css' %}?v=2">{% endblock %}

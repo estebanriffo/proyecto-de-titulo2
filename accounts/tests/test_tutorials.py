@@ -61,7 +61,7 @@ class TutorialTests(TestCase):
 
     def test_future_sections_only_have_tutorial_content_in_main(self):
         self.login("student")
-        for name in ("progress", "support"):
+        for name in ("progress",):
             with self.subTest(section=name):
                 response = self.client.get(reverse("accounts:" + name))
                 self.assertEqual(response.status_code, 200)
@@ -93,7 +93,7 @@ class TutorialTests(TestCase):
             self.assertContains(response, 'aria-current="page"')
 
     def test_pending_and_conflicting_roles_cannot_open_sections(self):
-        for user in ("pending", "conflict", "admin"):
+        for user in ("pending", "conflict"):
             self.login(user)
             for name in ("progress", "support"):
                 with self.subTest(user=user, section=name):
@@ -128,7 +128,7 @@ class TutorialTests(TestCase):
 
     def test_pages_are_read_only_and_never_cached(self):
         self.login("student")
-        for name in ("progress", "support"):
+        for name in ("progress",):
             url = reverse("accounts:" + name)
             self.assertEqual(self.client.post(url, {"message": "No enviar"}).status_code, 405)
             response = self.client.head(url)

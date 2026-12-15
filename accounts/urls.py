@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from support import views as support_views
 
 app_name = "accounts"
 
@@ -10,7 +11,8 @@ urlpatterns = [
     path("", views.entry, name="entry"),
     path("home/", views.authorized, name="authorized"),
     path("progress/", views.tutorial_section, {"section": "progress"}, name="progress"),
-    path("support/", views.tutorial_section, {"section": "support"}, name="support"),
+    path("support/", support_views.contact, name="support"),
+    path("support/status/<uuid:request_key>/", support_views.status, name="support_status"),
     path("pending/", views.pending, name="pending"),
     path("password/reset/", views.PasswordResetView.as_view(), name="password_reset"),
     path("invitations/", views.invitations, name="invitations"),

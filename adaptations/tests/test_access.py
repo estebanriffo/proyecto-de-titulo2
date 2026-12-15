@@ -32,7 +32,7 @@ class FoundationAccessTests(TestCase):
             for url in self.urls:
                 with self.subTest(role=role, url=url):
                     response = self.client.get(url)
-                    self.assertContains(response, "Propuestas guardadas" if url == reverse("adaptations:list") else "Últimas ejecuciones")
+                    self.assertContains(response, "Propuestas guardadas" if url == reverse("adaptations:list") else "Últimas prácticas")
                     self.assertIn("no-store", response.headers["Cache-Control"])
 
     def test_estudiante_sin_grupo_y_roles_en_conflicto_no_acceden(self):

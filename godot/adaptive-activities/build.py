@@ -19,7 +19,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from activities.packages import ALLOWED_EXTENSIONS
 from adaptations.services.godot import import_adaptable_zip
 
-TEMPLATE_VERSION = "1.1.3"
+TEMPLATE_VERSION = "1.1.4"
 
 
 def run(command):

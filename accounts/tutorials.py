@@ -1,7 +1,7 @@
 """Guías breves de la página actual, sin acciones ni seguimiento de pasos."""
 from .access import get_educational_roles, get_roles
 
-SECTION_TITLES = {"progress": "Mi progreso", "support": "Soporte"}
+SECTION_TITLES = {"progress": "Mi progreso"}
 
 
 def tutorial_role(user, roles=None):
@@ -18,19 +18,17 @@ def guide(title, *paragraphs):
 def section_tutorial(section, role):
     if role not in {"estudiante", "docente"} or (section == "progress" and role != "estudiante"):
         return None
-    help_text = "a tu docente" if role == "estudiante" else "al administrador de tu institución"
     texts = {
         "progress": "Este será tu espacio para consultar tus avances; todavía no muestra resultados. Por ahora solo contiene esta guía. Puedes practicar las actividades asignadas desde Actividades.",
-        "support": "Este espacio está reservado para resolver dificultades con la plataforma. Por ahora solo contiene esta guía y no permite enviar mensajes. Si necesitas ayuda, explica qué página usabas y qué ocurrió " + help_text + ", sin compartir tu contraseña.",
     }
     return guide(SECTION_TITLES[section], texts[section]) if section in texts else None
 
 
 def home_tutorial(role):
     if role == "estudiante":
-        text = "Desde este inicio puedes abrir Actividades para practicar lo que te haya asignado tu docente. Mi progreso y Soporte solo tienen una guía por ahora. Configuración permite ajustar la presentación y el volumen; Escuchar los textos permite elegir un texto y oírlo con la bocina lateral. Ayuda de uso explica los controles."
+        text = "Desde este inicio puedes abrir Actividades para practicar lo que te haya asignado tu docente. Mi progreso solo tiene una guía por ahora. Soporte permite enviar un mensaje con una imagen opcional. Configuración permite ajustar la presentación y el volumen; Escuchar los textos permite elegir un texto y oírlo con la bocina lateral. Ayuda de uso explica los controles."
     elif role == "docente":
-        text = "Desde este inicio puedes Adaptar actividades, Gestionar actividades Godot, Revisar resultados y Enviar invitaciones. Toda propuesta de inteligencia artificial requiere revisión docente antes de publicarse. Soporte solo tiene una guía por ahora. Configuración ajusta la presentación y el volumen; la bocina lateral permite escuchar los textos. Ayuda de uso explica los controles."
+        text = "Desde este inicio puedes Adaptar actividades, Gestionar actividades Godot, Revisar resultados y Enviar invitaciones. Toda propuesta de inteligencia artificial requiere revisión docente antes de publicarse. Soporte permite enviar un mensaje con una imagen opcional. Configuración ajusta la presentación y el volumen; la bocina lateral permite escuchar los textos. Ayuda de uso explica los controles."
     else:
         return None
     return guide("Inicio", text)
@@ -61,6 +59,9 @@ def adaptive_activity_tutorial(content):
 
 
 def tutorial_for_view(view_name, role):
+    if view_name == "accounts:support" and role in {"estudiante", "docente", "administrador"}:
+        helper = "a tu docente" if role == "estudiante" else "al administrador de tu institución"
+        return guide("Soporte", "Elige un tema y explica qué ocurrió. Puedes añadir una imagen PNG, JPG o WebP. Enviar mensaje lo remite al correo de soporte; la confirmación aparece después del envío aceptado. Comprobar envío consulta un envío pendiente sin repetirlo. No compartas contraseñas ni datos de otras personas. Si el servicio no está disponible, pide ayuda " + helper + ".")
     if role not in {"estudiante", "docente"}:
         return None
     if view_name == "accounts:authorized":
@@ -86,7 +87,7 @@ def tutorial_for_view(view_name, role):
         "adaptations:new": ("Preparar material", "Puedes cargar un documento Word o paquete adaptable con sus datos. Las ayudas indican los tamaños permitidos. Revisar material valida el archivo y abre su revisión, conservando el original. Incluye solo contenido educativo, sin identidades ni datos de salud."),
         "adaptations:source": ("Revisar material", "Comprueba el texto extraído, objetivo, nivel, formato y apoyos. Si hay imágenes, prepara y descarga el PDF para revisarlo, o descríbelas en el texto. Actualizar estado permite consultar la preparación. Confirma la revisión antes de enviar contenido visual. Retira los datos personales. Generar adaptación prepara una propuesta para revisión, sin publicarla."),
         "adaptations:editor": ("Editar borrador", "Edita textos, soluciones y apoyos. Puedes añadir fichas, secuencias e imágenes autorizadas, corregir sus cantidades y describirlas sin revelar la solución. La vista del ejercicio se actualiza mientras editas. Guarda antes de salir y usa Prueba para revisar HTML y Godot. Un conflicto no sobrescribe tu trabajo; guardar no publica."),
-        "adaptations:prepare": ("Preparar una actividad", "Sigue Material, Actividad y Generación para preparar una propuesta. Selecciona imágenes del Word o sube otra, revisa su descripción y guarda la selección. Elige objetivo, nivel, formato y apoyos. Generar es una acción explícita. Después podrás editar, probar y revisar la publicación. Guardar no llama a la IA ni publica."),
+        "adaptations:prepare": ("Preparar una actividad", "Sigue Material, Actividad y Generación para preparar una propuesta. Selecciona imágenes, revisa su descripción y guarda la selección. En Actividad puedes comparar cómo funcionan los cuatro formatos y abrir sus demostraciones. Distingue entre enviar texto revisado o el PDF que confirmes: seleccionar imágenes no significa que Gemini haya leído sus píxeles. Revisa objetivo, nivel y apoyos en el resumen. Los errores indican qué revisar antes de reintentar. Después podrás editar, probar y aprobar la publicación. Guardar no llama a la IA ni publica."),
         "adaptations:publish": ("Revisar publicación", "Puedes preparar la portada y los destinatarios de la copia. Guarda esa preparación, prueba la versión y confirma la rúbrica antes de publicar. Cambiar la preparación invalida la revisión anterior; publicar habilita únicamente la copia revisada a sus estudiantes seleccionados."),
         "learning:results": ("Resultados de estudiantes", "Aquí puedes consultar ejecuciones e informes de actividades compatibles dentro de tus permisos. Los enlaces abren el historial del estudiante o el detalle del informe; la paginación muestra más registros. Los paquetes sin registro no generan métricas ni informes."),
         "learning:student_history": ("Historial del estudiante", "Aquí puedes revisar las prácticas autorizadas del estudiante, con su actividad, estado y métricas disponibles. Los enlaces de informes abren su detalle. Solo se muestran resultados vigentes dentro de tus permisos."),

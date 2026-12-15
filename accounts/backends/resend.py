@@ -1,9 +1,42 @@
 """Correo por Resend. Nunca registra cuerpos, destinatarios ni credenciales."""
+import base64
+import io
+import warnings
 from smtplib import SMTPException
 
 import httpx2
 from django.conf import settings
 from django.core.mail.backends.base import BaseEmailBackend
+from django.views.decorators.debug import sensitive_variables
+from PIL import Image, UnidentifiedImageError
+
+
+@sensitive_variables()
+def _attachments(message):
+    if len(message.attachments) > 1 or message.extra_headers:
+        raise ResendDeliveryError("rejected")
+    result = []
+    for attachment in message.attachments:
+        if not isinstance(attachment, tuple) or len(attachment) != 3:
+            raise ResendDeliveryError("rejected")
+        _, content, mimetype = attachment
+        if not isinstance(content, bytes) or not 0 < len(content) <= 5 * 1024 * 1024:
+            raise ResendDeliveryError("rejected")
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(io.BytesIO(content)) as image:
+                    formats = {"PNG": ("png", "image/png"), "JPEG": ("jpg", "image/jpeg"), "WEBP": ("webp", "image/webp")}
+                    if image.format not in formats or image.width * image.height > 16_000_000 or getattr(image, "n_frames", 1) != 1:
+                        raise ResendDeliveryError("rejected")
+                    extension, expected_mime = formats[image.format]
+                    if mimetype != expected_mime:
+                        raise ResendDeliveryError("rejected")
+                    image.verify()
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombWarning, Image.DecompressionBombError):
+            raise ResendDeliveryError("rejected") from None
+        result.append({"filename": f"captura-soporte.{extension}", "content": base64.b64encode(content).decode("ascii")})
+    return result
 
 
 class ResendDeliveryError(SMTPException):
@@ -23,12 +56,14 @@ class ResendDeliveryError(SMTPException):
 
 
 class EmailBackend(BaseEmailBackend):
+    @sensitive_variables()
     def send_messages(self, email_messages):
         sent = 0
         for message in email_messages:
             try:
                 if not message.recipients():
                     continue
+                attachments = _attachments(message)
                 # Fuerza la validación de cabeceras de Django antes del transporte.
                 message.message()
                 if not settings.RESEND_API_KEY.strip() or not message.from_email:
@@ -41,9 +76,8 @@ class EmailBackend(BaseEmailBackend):
                 for alternative in getattr(message, "alternatives", []):
                     if alternative.mimetype == "text/html":
                         data["html"] = alternative.content
-                # Este backend no descarta adjuntos/cabeceras silenciosamente.
-                if message.attachments or message.extra_headers:
-                    raise ResendDeliveryError("rejected")
+                if attachments:
+                    data["attachments"] = attachments
                 try:
                     with httpx2.Client(timeout=settings.EMAIL_TIMEOUT, follow_redirects=False) as client:
                         response = client.post("https://api.resend.com/emails", json=data, headers={

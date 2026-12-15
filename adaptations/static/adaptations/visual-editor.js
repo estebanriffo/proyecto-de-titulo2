@@ -14,7 +14,14 @@
     input.value=value??'';
     if(type==='number'){input.min='0';input.max='64';input.step='1';}
     input.addEventListener('change',()=>change(type==='number'?Number(input.value):input.value));
-    wrap.append(lab,input);parent.append(wrap);return input;
+    wrap.append(lab,input);
+    const hints={'Cantidad de fichas':'Entre 0 y 64; en fila, hasta 16. En celdas se calcula al colocarlas.',
+      'Filas de la cuadrícula':'Entre 1 y 16 filas. Conserva espacio para todas las fichas.',
+      'Columnas de la cuadrícula':'Entre 1 y 16 columnas. Las fichas no pueden quedar fuera.',
+      'Distribución':'Fila, cuadrícula o celdas individuales para conservar huecos y formas.',
+      'Descripción accesible (sin revelar la solución)':'Describe lo observable, sin indicar la opción correcta ni la figura futura.'};
+    if(hints[label]){const help=el('p',hints[label]);help.id=id+'-help';input.setAttribute('aria-describedby',help.id);wrap.append(help);}
+    parent.append(wrap);return input;
   }
   function controls(parent,get,set,sequenceAllowed=true){
     const v=get();

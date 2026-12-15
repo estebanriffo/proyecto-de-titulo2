@@ -4,6 +4,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError
+from django.db.models import Prefetch
 from django.http import Http404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe, require_POST
@@ -15,6 +16,14 @@ from .forms import ReviewAnalysisForm, RetryAnalysisForm
 from .metrics import run_metrics
 from .reports import update_report
 from adaptations.forms import SUPPORT_LABELS
+
+
+def _result_rows(page):
+    from .models import StudentInteractionEvent
+    runs = page.object_list.prefetch_related(Prefetch(
+        "events", queryset=StudentInteractionEvent.objects.order_by("sequence"), to_attr="result_events"))
+    return [{"run": run, "position": page.start_index() + index,
+             "metrics": run_metrics(run, events=run.result_events)} for index, run in enumerate(runs)]
 
 
 @never_cache
@@ -35,8 +44,9 @@ def results(request):
         activity = get_object_or_404(with_recording_support(visible_activities(request.user)), pk=activity_id)
         runs = runs.filter(activity=activity)
         reports = reports.filter(trigger_run__activity=activity)
+    page = Paginator(runs, 25).get_page(request.GET.get("page"))
     return render(request, "learning/results.html", {
-        "page": Paginator(runs, 25).get_page(request.GET.get("page")),
+        "page": page, "rows": _result_rows(page),
         "reports": Paginator(reports, 25).get_page(request.GET.get("report_page")),
         "selected_activity": activity,
     })
@@ -53,10 +63,10 @@ def student_history(request, student_id):
     if first is None:
         raise Http404
     page = Paginator(runs, 25).get_page(request.GET.get("page"))
-    rows = [{"run": run, "metrics": run_metrics(run)} for run in page]
+    rows = _result_rows(page)
     return render(request, "learning/student_history.html", {"student": first.student,
         "page": page, "rows": rows,
-        "reports": Paginator(visible_analyses(request.user).filter(student_id=student_id).select_related("trigger_run__activity"), 25).get_page(request.GET.get("report_page"))})
+        "reports": Paginator(visible_analyses(request.user).filter(student_id=student_id).select_related("student", "trigger_run__activity"), 25).get_page(request.GET.get("report_page"))})
 
 
 @never_cache
@@ -85,7 +95,10 @@ def _analysis_page(request, analysis_id, *, action_form=None, action=None, statu
     sections = [(label, report.content.get(key, [])) for key, label in (
         ("observations", "Observaciones"), ("strengths", "Fortalezas"),
         ("observed_difficulties", "Dificultades observadas"), ("suggestions", "Sugerencias de apoyos"))]
-    evidence = [{**entry, "support_labels": [(SUPPORT_LABELS[key], enabled)
+    from adaptations.models import ActivityAdaptation
+    format_labels = dict(ActivityAdaptation.ActivityType.choices)
+    evidence = [{**entry, "format_label": format_labels.get(entry.get("format"), entry.get("format")),
+        "support_labels": [(SUPPORT_LABELS[key], enabled)
         for key, enabled in entry.get("supports", {}).items() if key in SUPPORT_LABELS]}
         for entry in report.evidence_snapshot.get("runs", [])]
     return render(request, "learning/analysis_status.html", {"report": report,

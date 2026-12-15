@@ -48,7 +48,7 @@ class GenerationTests(PackageFixture, SourceFixture):
                 self.assertEqual(draft.status, "draft")
                 self.assertIsNone(draft.activity_id)
                 self.assertIsNone(draft.reviewed_revision)
-                self.assertEqual(draft.prompt_version, "adaptation-v5")
+                self.assertEqual(draft.prompt_version, "adaptation-v6")
                 url = reverse("adaptations:draft_preview", args=[draft.pk])
                 response = self.client.get(url)
                 self.assertContains(response, "Pedir una pista")
@@ -272,7 +272,7 @@ class GenerationTests(PackageFixture, SourceFixture):
         self.assertEqual(response.status_code, 400)
 
 
-@override_settings(GEMINI_ENABLED=True, GEMINI_BACKEND="developer", GEMINI_MODEL="model-test", GEMINI_API_KEY="fake-test-key")
+@override_settings(GEMINI_ENABLED=True, GEMINI_BACKEND="developer", GEMINI_MODEL="model-test", GEMINI_API_KEY="fake-test-key", GEMINI_TIMEOUT_SECONDS=45)
 class RealAdapterTests(SimpleTestCase):
     def response(self, **changes):
         config = configuration()
@@ -307,7 +307,7 @@ class RealAdapterTests(SimpleTestCase):
         self.assertEqual(call["config"].tools, [])
         self.assertTrue(call["config"].automatic_function_calling.disable)
         self.assertIsNotNone(call["config"].response_json_schema)
-        remote_schema=call["config"].response_json_schema
+        remote_schema=call["config"].response_json_schema["anyOf"][0]
         for name in ("schema_version", "activity_type", "learning_objective", "supports"):
             self.assertNotIn(name, remote_schema["properties"])
             self.assertNotIn(name, remote_schema["required"])

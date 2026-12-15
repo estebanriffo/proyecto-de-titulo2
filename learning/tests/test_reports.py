@@ -47,6 +47,45 @@ class TeacherReportTests(PipelineFixture):
         self.assertContains(response, "Registro 1")
         self.assertContains(response, "Registro 2")
 
+    def test_listado_muestra_metricas_canonicas_sin_consultas_por_cada_evento(self):
+        from django.core.paginator import Paginator
+        from learning.views import _result_rows
+        from learning.metrics import run_metrics
+        self.draft()
+        page = Paginator(visible_runs(self.teacher).select_related('student', 'activity'), 25).page(1)
+        page.paginator.count  # La paginación ya cuenta las filas antes de prepararlas.
+        with self.assertNumQueries(2):
+            rows = _result_rows(page)
+        for row in rows:
+            self.assertEqual(row['metrics'], run_metrics(row['run']))
+        response = self.client.get(reverse('learning:results'))
+        self.assertContains(response, 'Ver intentos y apoyos')
+        self.assertContains(response, 'No se conserva la opción elegida')
+        self.assertEqual(response.context['rows'][0]['metrics'], rows[0]['metrics'])
+
+    def test_sin_respuestas_no_presenta_una_fraccion_cero_de_cero_como_nota(self):
+        response = self.client.get(reverse('learning:student_history', args=[self.student.pk]))
+        self.assertContains(response, 'Sin respuestas todavía')
+        self.assertNotContains(response, 'de 0 respondidas')
+        self.assertNotContains(response, 'NaN')
+
+    def test_informe_separa_metricas_interpretacion_y_revision_con_enlaces_validos(self):
+        from accounts.tests.test_accessibility import Markup
+        report, _ = self.draft()
+        response = self.client.get(self.url(report))
+        for text in ('Resultados registrados', 'Interpretación propuesta por IA', 'Evidencias del informe',
+                     'Revisión docente', 'Detalles técnicos del informe'):
+            self.assertContains(response, text)
+        nodes = Markup(response.content.decode()).nodes
+        identifiers = [attrs['id'] for _, attrs in nodes if 'id' in attrs]
+        self.assertEqual(len(identifiers), len(set(identifiers)))
+        for _, attrs in nodes:
+            if attrs.get('href', '').startswith('#'):
+                self.assertIn(attrs['href'][1:], identifiers)
+        self.assertContains(response, 'Marcar interpretación como revisada')
+        report.refresh_from_db()
+        self.assertEqual(report.status, 'draft')
+
     def test_historial_y_narrativa_con_evidencias_y_metricas_canonicas(self):
         report, _ = self.draft()
         response = self.client.get(reverse("learning:results"))

@@ -3,6 +3,13 @@
 Módulo de negocio dentro de Django, con PostgreSQL y DRF con sesión/CSRF.
 El navegador y el iframe no acceden directamente a la base de datos ni a Gemini.
 
+La interfaz docente presenta prácticas con desglose de intentos, historial e
+informes separados en métricas, interpretación, evidencias y revisión. Los estados
+en curso, pendiente, error y sin datos explican qué está disponible; los detalles
+técnicos permanecen desplegables. La ayuda aclara que no se conservan las opciones
+elegidas ni el texto de respuestas. Ver la
+[validación de interfaz del 15 de diciembre](../docs/interfaz-resultados-2026-12-15.md).
+
 ## Registro y contratos
 
 `StudentActivityRun` fija estudiante de sesión, revisión, hash y manifiesto de

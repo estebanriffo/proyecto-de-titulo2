@@ -10,7 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_safe
 
-from .access import can_invite, get_landing_url, get_roles
+from .access import can_invite, get_landing_url, get_roles, page_session_scope
 from .adapters import PasswordResetDeliveryError
 from .forms import InvitationAcceptForm, InvitationForm
 from .tutorials import SECTION_TITLES, section_tutorial, tutorial_role
@@ -163,7 +163,8 @@ def form_session_status(request):
     ).exists():
         return JsonResponse({"state": "blocked"}, status=403)
     scope = salted_hmac("aamr.form-user", str(request.user.pk)).hexdigest()
-    return JsonResponse({"state": "ready", "user_scope": scope, "csrf_token": get_token(request)})
+    return JsonResponse({"state": "ready", "user_scope": scope,
+        "page_scope": page_session_scope(request.user), "csrf_token": get_token(request)})
 
 
 @never_cache

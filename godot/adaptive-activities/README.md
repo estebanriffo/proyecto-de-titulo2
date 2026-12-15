@@ -161,3 +161,10 @@ Desde la raíz, verificar la integridad del registro local antes de publicar:
 Una versión registrada no se sobrescribe con otros hashes. Si faltan componentes
 de la herramienta o se cambia su versión, volver al instalador/exportador
 documentado al inicio y publicar otra versión cuando corresponda.
+
+La SPEC 10 registra `1.1.4` para corregir el contraste de las opciones `CheckBox`
+en estados normal, hover, pulsado y foco. La prueba del motor comprueba el color
+explícito. Las nuevas generaciones y el guardado explícito de borradores del
+nuevo prompt usan esa revisión; las publicaciones anteriores y el registro de
+importación predeterminado 1.0.2 se conservan. Véase la
+[validación de la SPEC 10](../../docs/spec-10-validacion.md).

@@ -136,8 +136,8 @@ def prepare_adaptation(*, user, source, configuration, request_key, simulated=Fa
             raise ValidationError("La clave ya identifica otra adaptación.")
         if parent_id and not visible_adaptations(user).filter(pk=parent_id, source=source, status="error").exists():
             raise ValidationError("El reintento debe referirse a una adaptación fallida de esta fuente.")
-        from .godot import visual_template_version
-        version = visual_template_version() if visual_mode != "text" else default_template_version()
+        from .godot import generation_template_version
+        version = generation_template_version(visual=visual_mode != "text")
         template_record(snapshot["activity_type"], version)
         adaptation = ActivityAdaptation.objects.create(owner=user, source=source, parent_id=parent_id, request_key=key,
             activity_type=snapshot["activity_type"], learning_objective=snapshot["learning_objective"],

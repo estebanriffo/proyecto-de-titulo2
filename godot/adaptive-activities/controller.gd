@@ -11,7 +11,8 @@ func _ready() -> void:
 	var activity_theme := Theme.new()
 	activity_theme.default_font_size = 24
 	activity_theme.set_color("font_color", "Label", Color("#17354a"))
-	activity_theme.set_color("font_color", "CheckBox", Color("#17354a"))
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		activity_theme.set_color(state, "CheckBox", Color.WHITE)
 	for control in ["Button", "OptionButton"]:
 		for state in ["normal", "hover", "pressed"]:
 			var background := StyleBoxFlat.new()

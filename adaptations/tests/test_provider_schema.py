@@ -19,8 +19,8 @@ class ProviderSchemaTests(SimpleTestCase):
                 self.assertEqual(original, saved)
                 self.assertEqual(projected["required"], original["required"])
                 self.assertEqual(set(projected["properties"]), set(original["properties"]))
-                self.assertEqual(projected["properties"]["activity_type"]["const"], kind)
-                self.assertEqual(projected["properties"]["schema_version"]["const"], 1)
+                self.assertEqual(projected["properties"]["activity_type"]["enum"], [kind])
+                self.assertEqual(projected["properties"]["schema_version"]["enum"], [1])
                 self.assertEqual(projected["additionalProperties"], False)
                 self.assertNotIn("maxItems", projected["properties"]["items"])
                 self.assertIn("maxItems", original["properties"]["items"])
@@ -33,6 +33,22 @@ class ProviderSchemaTests(SimpleTestCase):
         content["items"][0]["solution_categories"] = []
         with self.assertRaises(ValidationError):
             validate_activity_content(content)
+
+    def test_visual_tagged_unions_use_explicit_enums_remotely(self):
+        original=activity_json_schema('elegir',version=2)
+        projected=provider_json_schema(original)
+        definitions=projected['$defs']
+        self.assertEqual(definitions['Sequence']['properties']['kind']['enum'],['sequence'])
+        self.assertIn('frames',definitions['Sequence']['required'])
+        union=definitions['VisualChooseItem']['properties']['visual']['anyOf'][0]
+        self.assertNotIn('discriminator',union);self.assertIn('anyOf',union)
+        self.assertEqual(original['$defs']['Sequence']['properties']['kind']['const'],'sequence')
+        tokens=definitions['Tokens']
+        self.assertEqual(set(tokens['required']),set(tokens['properties']))
+        self.assertIn('rows',tokens['required']);self.assertIn('positions',tokens['required'])
+        content=activity_content('elegir');content['schema_version']=2
+        content['items'][0]['visual']={'kind':'sequence','resource_key':'','description':'Figura.'}
+        with self.assertRaises(ValidationError):validate_activity_content(content)
 
     def test_aplica_la_misma_proyeccion_a_informes(self):
         schema = analysis_json_schema()

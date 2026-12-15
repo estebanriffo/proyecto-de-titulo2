@@ -29,6 +29,14 @@ def visual_template_version():
     return version
 
 
+def generation_template_version(*,visual=False):
+    """Nueva creación usa la revisión corregida; importaciones antiguas no cambian."""
+    if visual:return visual_template_version()
+    registry_path=Path(getattr(settings,"GODOT_TEMPLATE_REGISTRY",settings.BASE_DIR/"godot/adaptive-activities/templates.json"))
+    registry=read_json(registry_path.read_bytes())
+    return registry.get("visual_version") or registry.get("default_version","1.0.0")
+
+
 def _object(pairs):
     result = {}
     for key, value in pairs:

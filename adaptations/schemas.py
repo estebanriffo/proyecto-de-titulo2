@@ -215,27 +215,39 @@ _KNOWN_LOCATIONS = frozenset(ACTIVITY_MODELS) | {
         BaseActivity, Supports, Element, BaseItem, MatchPair, MatchItem, CategoryAssignment,
         ClassifyItem, ChooseItem, OrderItem,
     ) for name in model.model_fields
-} | {"items", "activity_type"}
+} | {"items", "activity_type", "visual", "worked_example_visual", "visual_assets", "tokens", "sequence", "image",
+    "kind", "count", "shape", "layout", "rows", "columns", "positions", "row", "column", "fill", "frames",
+    "resource_key", "sha256", "width", "height", "mime_type"}
+
+
+def _safe_location(parts):
+    safe=[str(part) if (isinstance(part,int) and 0<=part<=9999) or part in _KNOWN_LOCATIONS else "campo" for part in parts[:8]]
+    location=".".join(safe) or "contenido"
+    return location if len(location)<=160 else ".".join(safe[:4])
 
 
 def _schema_error(error):
     messages = []
     for detail in error.errors(include_input=False, include_context=False, include_url=False):
         # Nunca incluir valores, soluciones ni claves arbitrarias del documento en el error.
-        location = ".".join(str(part) if isinstance(part, int) or part in _KNOWN_LOCATIONS else "campo"
-                            for part in detail["loc"]) or "contenido"
+        location = _safe_location(detail["loc"])
         reason = {
             "missing": "Falta un campo obligatorio.",
             "extra_forbidden": "Este campo no está permitido.",
         }.get(detail["type"], "El valor no cumple el tipo, límite o relación exigidos.")
         if detail["type"] == "value_error":
             reason = detail["msg"].removeprefix("Value error, ")
+        elif "count" in detail["loc"]:
+            reason="La cantidad debe ser un entero entre 0 y 64. En fila, hasta 16 fichas."
+        elif any(part in detail["loc"] for part in ("rows","columns")):
+            reason="La cuadrícula admite entre 1 y 16 filas y columnas."
+        elif "frames" in detail["loc"] and detail["type"] in {"too_long","too_short"}:
+            reason="La secuencia debe tener entre 2 y 6 etapas."
         messages.append(f"{location}: {reason}")
     result = ValidationError(messages, code="invalid_activity_content")
     permitted_codes = {"missing", "extra_forbidden", "value_error", "string_too_long", "string_too_short", "too_long", "too_short", "literal_error", "string_pattern_mismatch", "bool_type", "string_type", "list_type", "dict_type", "union_tag_invalid", "union_tag_not_found"}
     result.diagnostics = [{"code": detail["type"] if detail["type"] in permitted_codes else "invalid_value",
-        "path": ".".join(str(part) if (isinstance(part, int) and 0 <= part <= 9999) or part in _KNOWN_LOCATIONS else "campo"
-                          for part in detail["loc"][:4]) or "contenido"}
+        "path": _safe_location(detail["loc"])}
         for detail in error.errors(include_input=False, include_context=False, include_url=False)[:8]]
     return result
 

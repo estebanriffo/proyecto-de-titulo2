@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "adaptations.apps.AdaptationsConfig",
     "learning.apps.LearningConfig",
+    "support.apps.SupportConfig",
 ]
 
 MIDDLEWARE = [
@@ -135,7 +136,7 @@ GEMINI_MODEL = env.str("GEMINI_MODEL", default="").strip()
 GEMINI_API_KEY = env.str("GEMINI_API_KEY", default="")
 GOOGLE_CLOUD_PROJECT = env.str("GOOGLE_CLOUD_PROJECT", default="").strip()
 GOOGLE_CLOUD_LOCATION = env.str("GOOGLE_CLOUD_LOCATION", default="").strip()
-GEMINI_TIMEOUT_SECONDS = env.int("GEMINI_TIMEOUT_SECONDS", default=45)
+GEMINI_TIMEOUT_SECONDS = env.int("GEMINI_TIMEOUT_SECONDS", default=75)
 GEMINI_MAX_OUTPUT_TOKENS = env.int("GEMINI_MAX_OUTPUT_TOKENS", default=8192)
 GEMINI_REQUESTS_PER_MINUTE = env.int("GEMINI_REQUESTS_PER_MINUTE", default=3)
 GEMINI_REQUESTS_PER_DAY = env.int("GEMINI_REQUESTS_PER_DAY", default=20)
@@ -178,6 +179,10 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
 EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
 RESEND_API_KEY = env.str("RESEND_API_KEY", default="")
+SUPPORT_TO_EMAIL = env.str("SUPPORT_TO_EMAIL", default="").strip()
+SUPPORT_REQUESTS_PER_HOUR = env.int("SUPPORT_REQUESTS_PER_HOUR", default=3)
+SUPPORT_REQUESTS_PER_DAY = env.int("SUPPORT_REQUESTS_PER_DAY", default=10)
+SUPPORT_METADATA_RETENTION_DAYS = env.int("SUPPORT_METADATA_RETENTION_DAYS", default=7)
 DOCUMENT_CONVERTER_IMAGE = env.str("DOCUMENT_CONVERTER_IMAGE", default="")
 DOCUMENT_DOCKER_EXECUTABLE = env.str("DOCUMENT_DOCKER_EXECUTABLE", default="docker")
 DOCUMENT_CONVERTER_TIMEOUT = 60

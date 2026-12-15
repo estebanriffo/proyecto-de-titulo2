@@ -1,6 +1,13 @@
-<ul>{% for report in reports %}<li><a href="{% url 'learning:analysis_status' report.pk %}">Informe de {{ report.trigger_run.activity.title }} · {{ report.get_status_display }} · {{ report.cutoff_at|date:"d/m/Y H:i" }}</a></li>{% empty %}<li>No hay informes disponibles.</li>{% endfor %}</ul>
-{% if reports.has_other_pages %}<nav aria-label="Páginas de informes">
-{% if reports.has_previous %}<a href="?page={{ page.number }}&amp;report_page={{ reports.previous_page_number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}">Informes anteriores</a>{% endif %}
+<ul class="results-records">
+{% for report in reports %}<li><article class="result-row" aria-labelledby="report-{{ report.pk }}">
+    <div class="result-row-heading"><div><p class="result-student">{{ report.student.email }}</p><h3 id="report-{{ report.pk }}">{{ report.trigger_run.activity.title }}</h3></div><span class="result-state result-state--{{ report.status }}">{{ report.get_status_display }}</span></div>
+    <p class="result-meta">Práctica finalizada el {{ report.cutoff_at|date:"d/m/Y · H:i" }}</p>
+    {% if report.status == 'pending' or report.status == 'processing' %}<p class="result-help">Las métricas ya están disponibles. La interpretación aún no está lista.</p>{% elif report.status == 'draft' %}<p class="result-help">La interpretación necesita tu revisión antes de marcarla como revisada.</p>{% elif report.status == 'error' %}<p class="result-help">El análisis no se completó. Puedes consultar los resultados y revisar las opciones.</p>{% elif report.status == 'insufficient_data' %}<p class="result-help">No hay respuestas suficientes para una interpretación.</p>{% endif %}
+    <a class="result-button result-button--secondary" href="{% url 'learning:analysis_status' report.pk %}" aria-label="Abrir informe de {{ report.student.email }}: {{ report.trigger_run.activity.title }}">Abrir informe</a>
+</article></li>{% empty %}<li class="results-empty"><h3>No hay informes disponibles.</h3><p>Los informes se preparan después de finalizar una práctica compatible. Puedes consultar sus resultados registrados aunque la interpretación todavía no esté lista.</p></li>{% endfor %}
+</ul>
+{% if reports.has_other_pages %}<nav class="results-pagination" aria-label="Páginas de informes">
+{% if reports.has_previous %}<a href="?page={{ page.number }}&amp;report_page={{ reports.previous_page_number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}#informes">Informes anteriores</a>{% endif %}
 <span>Página de informes {{ reports.number }} de {{ reports.paginator.num_pages }}</span>
-{% if reports.has_next %}<a href="?page={{ page.number }}&amp;report_page={{ reports.next_page_number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}">Más informes</a>{% endif %}
+{% if reports.has_next %}<a href="?page={{ page.number }}&amp;report_page={{ reports.next_page_number }}{% if selected_activity %}&amp;activity={{ selected_activity.pk }}{% endif %}#informes">Más informes</a>{% endif %}
 </nav>{% endif %}

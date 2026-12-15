@@ -2,6 +2,7 @@ import json
 from django import forms
 from pydantic import ValidationError as SchemaError
 from .visual_schemas import VISUAL
+from .schemas import _schema_error
 
 
 class VisualWidget(forms.Widget):
@@ -23,4 +24,4 @@ class VisualField(forms.JSONField):
         value=super().to_python(value)
         if value is None:return None
         try:return VISUAL.validate_python(value).model_dump(mode="json")
-        except SchemaError:raise forms.ValidationError("Revisa cantidad, posiciones, etapas y descripción de la figura.") from None
+        except SchemaError as error:raise forms.ValidationError(_schema_error(error).messages) from None

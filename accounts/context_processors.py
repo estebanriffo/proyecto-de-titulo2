@@ -3,7 +3,7 @@ from allauth.account.models import EmailAddress
 from django.utils.crypto import salted_hmac
 from django.urls import reverse
 
-from .access import can_invite, can_manage_accounts, get_educational_roles, get_roles
+from .access import can_contact_support, can_invite, can_manage_accounts, get_educational_roles, get_roles, page_session_scope
 from .tutorials import tutorial_for_view
 
 
@@ -20,6 +20,9 @@ def personalization(request):
         "personalization_scope": salted_hmac("aamr.personalization", identity).hexdigest()[:24],
         "form_user_scope": salted_hmac("aamr.form-user", str(request.user.pk)).hexdigest()
         if request.user.is_authenticated else "",
+        "page_session_scope": page_session_scope(request.user) if request.user.is_authenticated
+        and request.user.is_active and EmailAddress.objects.filter(
+            user=request.user, primary=True, verified=True).exists() else "",
     }
 
 
@@ -76,9 +79,13 @@ def role_navigation(request):
 
     verified = educational_role and EmailAddress.objects.filter(user=request.user, primary=True, verified=True).exists()
     tutorial = tutorial_for_view(getattr(request.resolver_match, "view_name", ""), educational_role) if verified else None
+    support_allowed = can_contact_support(request.user, roles)
+    if support_allowed and getattr(request.resolver_match, "view_name", "") == "accounts:support":
+        tutorial = tutorial_for_view("accounts:support", educational_role or "administrador")
     return {
         "tutorial": tutorial,
-        "show_tutorial_intro": bool(tutorial and request.method == "GET" and not request.user.tutorial_intro_seen),
+        "show_tutorial_intro": bool(tutorial and educational_role and request.method == "GET" and not request.user.tutorial_intro_seen),
+        "can_contact_support": support_allowed,
         "current_function_url": section_url,
         "roles": roles,
         "educational_role": educational_role,

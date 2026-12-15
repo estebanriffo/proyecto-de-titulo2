@@ -35,6 +35,8 @@
     <link rel="stylesheet" href="{% static 'accounts/accessibility.css' %}?v=senadis-5">
     <script src="{% static 'accounts/accessibility.js' %}?v=senadis-3" defer></script>
     <script src="{% static 'accounts/session-guard.js' %}?v=3" defer></script>
+    <link rel="stylesheet" href="{% static 'accounts/page-session.css' %}?v=1">
+    <script src="{% static 'accounts/page-session.js' %}?v=1" defer></script>
     <link rel="stylesheet" href="{% static 'accounts/speech-selector.css' %}?v=5">
     <script src="{% static 'accounts/speech-selector.js' %}?v=3" defer></script>
 </head>
@@ -57,6 +59,7 @@
     <noscript><p class="no-script">Puedes navegar y completar formularios sin JavaScript. Las preferencias, la voz y las actividades interactivas lo necesitan.</p></noscript>
     {% include "accounts/settings_panel.html" %}
     {% include "accounts/speech_selector.html" %}
+    {% include "accounts/page_session_config.html" %}
     {% if tutorial and show_tutorial_intro %}{% include "accounts/tutorial_intro.html" %}{% endif %}
     {% block extra_body %}{% endblock %}
 </body>

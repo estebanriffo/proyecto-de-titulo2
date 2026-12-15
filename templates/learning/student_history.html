@@ -1,12 +1,17 @@
 {% extends "learning/base.html" %}
 {% block title %}Historial del estudiante · Aprendo a mi Ritmo{% endblock %}
 {% block main %}
-<h1>Historial de {{ student.email }}</h1>
-<p>Solo aparecen actividades y resultados que conservan autorización y vigencia. No se mide tiempo activo ni se equipara la dificultad de actividades distintas.</p>
-{% for row in rows %}<section aria-labelledby="run-{{ row.run.pk }}"><h2 id="run-{{ row.run.pk }}">{{ row.run.activity.title }} · Registro {{ forloop.counter }}</h2>
-<p>{{ row.run.get_status_display }} · {{ row.run.created_at|date:"d/m/Y H:i" }} · Revisión {{ row.run.content_revision }}.</p>
-{% include "learning/metrics.html" with metrics=row.metrics %}</section>{% endfor %}
-{% include "learning/pagination.html" %}
-<h2>Últimos informes</h2>{% include "learning/report_list.html" %}
-<p><a href="{% url 'learning:results' %}">Volver a resultados</a></p>
+<a class="back-link" href="{% url 'learning:results' %}">Volver a resultados</a>
+<div class="page-heading"><h1>Historial del estudiante</h1><p class="result-student">{{ student.email }}</p></div>
+<nav class="results-nav" aria-label="Secciones del historial"><a href="#practicas">Prácticas <span>{{ page.paginator.count }}</span></a><a href="#informes">Informes <span>{{ reports.paginator.count }}</span></a></nav>
+<section class="results-section" aria-labelledby="practicas"><div class="results-section-heading"><h2 id="practicas" tabindex="-1">Prácticas registradas</h2><p>Cada registro corresponde a una práctica independiente.</p></div>
+{% for row in rows %}<section class="result-history" aria-labelledby="run-{{ row.run.pk }}">
+    <div class="result-row-heading"><div><p class="result-meta">Registro {{ row.position }} · {{ row.run.created_at|date:"d/m/Y · H:i" }}</p><h3 id="run-{{ row.run.pk }}">{{ row.run.activity.title }}</h3></div><span class="result-state result-state--{{ row.run.status }}">{{ row.run.get_status_display }}</span></div>
+    {% if row.run.status == 'in_progress' %}<p class="results-notice">Esta práctica sigue abierta. El informe se prepara después de finalizarla.</p>{% endif %}
+    {% include "learning/metrics.html" with metrics=row.metrics %}
+    <p class="result-meta">Revisión de la actividad: {{ row.run.content_revision }}.</p>
+</section>{% endfor %}
+{% include "learning/pagination.html" %}</section>
+<section class="results-section" aria-labelledby="informes"><div class="results-section-heading"><h2 id="informes" tabindex="-1">Últimos informes</h2><p>Consulta el estado de cada análisis y su revisión docente.</p></div>{% include "learning/report_list.html" %}</section>
+{% include "learning/results_help.html" %}
 {% endblock %}

@@ -1,0 +1,11 @@
+{% autoescape off %}Consulta para el equipo de soporte de Aprendo a mi Ritmo
+
+Tema: {{ category }}
+Correo de contacto verificado: {{ contact_email }}
+
+Mensaje:
+{{ message }}
+
+La imagen adjunta, si existe, fue validada por la plataforma.
+Responde desde tu correo a la dirección de contacto indicada.
+{% endautoescape %}

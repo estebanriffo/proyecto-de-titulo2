@@ -32,6 +32,11 @@ def save_draft(*, user, adaptation_id, revision, content, educational_level):
             from .godot import template_record,visual_template_version
             version=visual_template_version();template_record(draft.activity_type,version)
             draft.template_version=version
+        elif draft.prompt_version=="adaptation-v6":
+            from .godot import generation_template_version,template_record
+            version=generation_template_version()
+            template_record(draft.activity_type,version)
+            draft.template_version=version
         draft.content = normalized
         draft.learning_objective = normalized["learning_objective"]
         draft.supports = normalized["supports"]

@@ -1,7 +1,8 @@
-<dl>
-<dt>Unidades respondidas</dt><dd>{{ metrics.units_answered }} de {{ metrics.units_expected }}; pendientes: {{ metrics.units_pending }}.</dd>
-<dt>Aciertos al primer intento</dt><dd>{{ metrics.first_attempt_correct }} de {{ metrics.units_answered }} respondidas.</dd>
-<dt>Unidades resueltas</dt><dd>{{ metrics.units_resolved }} de {{ metrics.units_answered }} respondidas.</dd>
-<dt>Intentos correctos / incorrectos</dt><dd>{{ metrics.correct_attempts }} / {{ metrics.incorrect_attempts }}</dd>
-<dt>Pistas solicitadas</dt><dd>{{ metrics.hints_requested }}</dd>
+<dl class="result-metrics">
+    <div><dt>Unidades respondidas</dt><dd><strong>{{ metrics.units_answered }}</strong> de {{ metrics.units_expected }}<span>{{ metrics.units_pending }} {{ metrics.units_pending|pluralize:"pendiente,pendientes" }}</span></dd></div>
+    <div><dt>Aciertos al primer intento</dt><dd><strong>{{ metrics.first_attempt_correct }}</strong>{% if metrics.units_answered %} de {{ metrics.units_answered }} {{ metrics.units_answered|pluralize:"respondida,respondidas" }}{% else %}<span>Sin respuestas todavía</span>{% endif %}</dd></div>
+    <div><dt>Unidades resueltas</dt><dd><strong>{{ metrics.units_resolved }}</strong>{% if metrics.units_answered %} de {{ metrics.units_answered }} {{ metrics.units_answered|pluralize:"respondida,respondidas" }}{% else %}<span>Sin respuestas todavía</span>{% endif %}</dd></div>
+    <div><dt>Intentos correctos</dt><dd><strong>{{ metrics.correct_attempts }}</strong></dd></div>
+    <div><dt>Intentos incorrectos</dt><dd><strong>{{ metrics.incorrect_attempts }}</strong></dd></div>
+    <div><dt>Pistas solicitadas</dt><dd><strong>{{ metrics.hints_requested }}</strong></dd></div>
 </dl>

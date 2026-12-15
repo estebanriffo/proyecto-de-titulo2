@@ -1,7 +1,7 @@
 """Métricas derivadas de eventos, sin selecciones ni medición de tiempo activo."""
-def run_metrics(run):
+def run_metrics(run, *, events=None):
     first, resolved, correct, incorrect, hints = {}, set(), 0, 0, 0
-    for event in run.events.order_by("sequence").all():
+    for event in (events if events is not None else run.events.order_by("sequence").all()):
         if event.kind == "hint":
             hints += 1
         else:
