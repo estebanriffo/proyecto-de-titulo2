@@ -144,7 +144,10 @@ sudo systemctl restart aprendo-web@8101 aprendo-web@8102 aprendo-analyses aprend
 ```
 
 Introduce solo los valores de `RESEND_API_KEY` y `GEMINI_API_KEY`, sin sus nombres
-ni comillas. Se conservan los permisos 0640, propietario y grupo del entorno y
+ni comillas. La comprobación admite claves Gemini de autorización `AQ.` y
+estándar `AIza`; el formato local no acredita por sí solo autenticación ni cuota.
+Google describe ambos tipos en [su documentación de claves](https://aistudio.google.com/docs/api-key).
+Se conservan los permisos 0640, propietario y grupo del entorno y
 las variables de base de datos, dirección y conversión. El comando activa Gemini
 con el modelo y parámetros utilizados en la demo adulta local, desactiva la
 simulación y usa el remitente de pruebas Resend y su destinatario previamente

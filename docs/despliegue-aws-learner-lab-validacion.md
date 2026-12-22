@@ -9,8 +9,10 @@ normal respondió HTTP 200 con `ssl_verify_result=0`, sin omitir validación TLS
 La pantalla se abrió en Edge sin advertencias y permitió abrir y cerrar el
 panel Configuración. Los seis servicios permanecieron activos tras el reinicio.
 
-No se acredita todavía un recorrido completo con usuarios en AWS, envío de
-invitaciones, generación de IA ni capacidad para 100 usuarios simultáneos.
+Resend y Gemini se configuraron y comprobaron desde la instancia con las claves
+locales, tras autorización explícita del usuario. No se acredita todavía un
+recorrido completo con usuarios en AWS, envío de invitaciones, adaptación educativa
+completa ni capacidad para 100 usuarios simultáneos.
 
 ## Recursos creados
 
@@ -90,16 +92,49 @@ la página real en el navegador. El servicio de dirección consulta IMDSv2 al ar
 actualiza el origen cuando AWS cambia la IP; su copia ejecutada como root está
 fuera del directorio modificable por el usuario web.
 
+## Configuración de Resend y Gemini
+
+El usuario autorizó copiar únicamente `RESEND_API_KEY` y `GEMINI_API_KEY` desde
+su `.env` local a esta EC2. Se cifró cada valor con RSA-OAEP/SHA-256 mediante
+`cryptography`, usando una clave pública generada en la instancia y cuya huella
+se comprobó antes del traslado. OpenSSL abrió el contenido solo en la instancia.
+No se copió el `.env` completo ni se imprimieron claves en claro en los comandos.
+La clave privada temporal del receptor se retiró al completar la escritura.
+El entorno conservó propietario root:aprendo y permisos 0640.
+
+La entrada manual anterior rechazaba el formato `AQ.` por una validación
+demasiado restrictiva. El commit `f6aefde` admite claves de autorización `AQ.`
+además del formato `AIza`, manteniendo el rechazo de espacios, asignaciones,
+comillas e intercambio de proveedores. Google documenta la transición a claves
+de autorización en [Using Gemini API keys](https://aistudio.google.com/docs/api-key).
+Las **23 pruebas** de configuración pasaron en Windows y en EC2 Linux.
+
+Se reiniciaron los dos procesos web y ambos trabajadores; los cuatro quedaron
+activos. `check --deploy` mantuvo únicamente las dos advertencias HSTS conocidas.
+La página HTTPS volvió a abrir correctamente en Edge después del reinicio.
+
+- **Resend:** backend de la aplicación, remitente de pruebas acordado y destino
+  de la cuenta Resend. Una llamada real de `send_mail` devolvió 1: el proveedor
+  aceptó el correo de prueba. Falta la confirmación humana de recepción; no se
+  probó todavía una invitación ni la verificación de la cuenta inicial en AWS.
+- **Gemini:** backend developer, modelo `gemini-3.5-flash`, pensamiento low
+  para adaptación y minimal para informes; simulación deshabilitada. Una llamada
+  real mediante el adaptador de la aplicación devolvió el JSON solicitado
+  `{"ok": true}`, con 30 tokens de entrada y 5 de salida reportados. Se usaron
+  únicamente datos ficticios sin identidades. Esta prueba comprueba conexión y
+  salida estructurada mínima; no valida el contrato educativo completo ni autoriza
+  uso con menores.
+
 ## Datos y funciones pendientes
 
 La base es nueva: la consulta comprobó **cero cuentas**. No se trasladaron
-cuentas, documentos ni datos estudiantiles del equipo Windows. Tampoco se
-copiaron las claves de su `.env`.
+cuentas, documentos ni datos estudiantiles del equipo Windows. Solo se copiaron
+las dos claves de proveedores autorizadas, según la comprobación anterior.
 `/etc/aprendo/production.env` tiene permisos root:aprendo 0640 y una SECRET_KEY
-generada en la instancia. Resend y Gemini no tienen claves configuradas;
-Gemini y el proveedor simulado permanecen deshabilitados.
+generada en la instancia. Resend y Gemini están configurados; el proveedor
+simulado permanece deshabilitado.
 
-Con HTTPS comprobado quedan la configuración privada de proveedores,
+Con HTTPS y los proveedores comprobados quedan
 la creación manual de la cuenta inicial y su verificación de correo, y el
 recorrido completo con datos ficticios. Las contraseñas y claves se introducen
 directamente en el entorno autorizado, sin guardarlas en este documento ni Git.
