@@ -115,8 +115,9 @@ La página HTTPS volvió a abrir correctamente en Edge después del reinicio.
 
 - **Resend:** backend de la aplicación, remitente de pruebas acordado y destino
   de la cuenta Resend. Una llamada real de `send_mail` devolvió 1: el proveedor
-  aceptó el correo de prueba. Falta la confirmación humana de recepción; no se
-  probó todavía una invitación ni la verificación de la cuenta inicial en AWS.
+  aceptó el correo de prueba. Posteriormente, el usuario recibió la confirmación
+  de su cuenta, verificó el correo e inició sesión en el administrador. No se
+  probó todavía la aceptación de una invitación por otra cuenta en AWS.
 - **Gemini:** backend developer, modelo `gemini-3.5-flash`, pensamiento low
   para adaptación y minimal para informes; simulación deshabilitada. Una llamada
   real mediante el adaptador de la aplicación devolvió el JSON solicitado
@@ -127,15 +128,19 @@ La página HTTPS volvió a abrir correctamente en Edge después del reinicio.
 
 ## Datos y funciones pendientes
 
-La base es nueva: la consulta comprobó **cero cuentas**. No se trasladaron
+La base es nueva: inicialmente la consulta comprobó cero cuentas. El usuario
+creó después la cuenta inicial con su propia contraseña, verificó su correo y
+completó el acceso al panel. La consulta final confirmó **una cuenta activa de
+administrador**, con correo principal verificado e inicio de sesión registrado.
+Se revisaron 24 rutas base del perfil: [resultados y límites de la revisión](revision-administrador-aws.md).
+No se trasladaron
 cuentas, documentos ni datos estudiantiles del equipo Windows. Solo se copiaron
 las dos claves de proveedores autorizadas, según la comprobación anterior.
 `/etc/aprendo/production.env` tiene permisos root:aprendo 0640 y una SECRET_KEY
 generada en la instancia. Resend y Gemini están configurados; el proveedor
 simulado permanece deshabilitado.
 
-Con HTTPS y los proveedores comprobados quedan
-la creación manual de la cuenta inicial y su verificación de correo, y el
+Con HTTPS, los proveedores y el acceso administrativo comprobados queda el
 recorrido completo con datos ficticios. Las contraseñas y claves se introducen
 directamente en el entorno autorizado, sin guardarlas en este documento ni Git.
 Respaldos, alertas, carga en AWS y validación pedagógica
