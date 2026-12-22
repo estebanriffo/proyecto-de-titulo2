@@ -178,6 +178,44 @@ probar alertas, monitorización, respaldo y sus políticas de privacidad.
 
 ## 7. Comprobación en AWS y cierre del laboratorio
 
+### Alternativa sin dominio: dirección automática de EC2
+
+Para el laboratorio se añadió una alternativa a la configuración manual: usar
+la IPv4 pública asignada por AWS con HTTPS, y redirigir su nombre DNS de EC2 a
+ese origen. Requiere **Caddy 2.11.9**, un certificado ACME del perfil `shortlived`
+y aceptación de las condiciones del emisor antes de solicitarlo. La dirección
+puede cambiar al arrancar una sesión; no se contrata un dominio ni una IP elástica.
+
+Let's Encrypt admite certificados de IP de 160 horas con renovación automática.
+Referencia: [anuncio oficial](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)
+y [perfil ACME en Caddy](https://caddyserver.com/docs/caddyfile/directives/tls).
+El Caddy 2.6.2 de Ubuntu no cubre esta configuración; no usar un certificado
+autofirmado ni desactivar las comprobaciones TLS para reemplazarla.
+
+`deploy/learner_lab/address.py` consulta únicamente la IP y el DNS público por
+IMDSv2, comprueba su correspondencia y actualiza `SITE_URL`, `ALLOWED_HOSTS` y
+el Caddyfile. Conserva el resto del entorno y sus permisos. Para ejecutarlo al
+arrancar, copiarlo **como root** a `/usr/local/lib/aprendo/configure_address.py`,
+instalar `aprendo-address.service` y poner `APRENDO_AUTOMATIC_ADDRESS=True` en
+el archivo externo. No ejecutar como root un módulo desde un directorio que
+pueda modificar el usuario web.
+
+El archivo `address-dependency.conf` debe instalarse como drop-in en las unidades
+`caddy.service`, `aprendo-web@.service`, `aprendo-analyses.service` y
+`aprendo-documents.service`, para que lean el origen actualizado después de ese
+servicio. Validar el Caddyfile antes de abrir el sitio. La renovación necesita
+la instancia y sus puertos de validación disponibles; revisar el certificado
+después de detener o reanudar el laboratorio.
+
+Para una instalación nueva también puede usarse PostgreSQL por socket Unix y
+autenticación local `peer`, con `DATABASE_URL=postgresql:///aprendo`. Crear el rol
+`aprendo` como propietario y el rol `aprendo-converter` con pertenencia heredada
+a `aprendo`, de modo que cada proceso se autentique con su usuario del sistema.
+Esta alternativa no cambia las reglas de autenticación de PostgreSQL ni publica
+su puerto. No aplica automáticamente a una base restaurada o a un RDS remoto.
+
+### Recorrido de comprobación
+
 - Abrir HTTPS y verificar certificado, estáticos y ausencia de bucles de redirección.
 - Probar invitación/correo y acceso como administrador, profesor y alumno; confirmar
   que un alumno no puede entrar en las rutas docentes.

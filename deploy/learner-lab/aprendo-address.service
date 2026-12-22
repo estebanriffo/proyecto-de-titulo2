@@ -1,0 +1,22 @@
+[Unit]
+Description=Aprendo a mi Ritmo direccion publica de EC2 por IMDSv2
+Wants=network-online.target
+After=network-online.target
+Before=caddy.service aprendo-web@8101.service aprendo-web@8102.service aprendo-analyses.service aprendo-documents.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/aprendo/configure_address.py
+RemainAfterExit=true
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=45
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/etc/aprendo /etc/caddy
+
+[Install]
+WantedBy=multi-user.target
