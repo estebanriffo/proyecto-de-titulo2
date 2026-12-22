@@ -44,6 +44,21 @@ class ProviderConfigurationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             update_configuration("DEBUG=False\n", self.gemini, self.resend)
 
+    def test_google_authorization_key_is_accepted_without_changing_it(self):
+        key = "AQ." + "aB8_" * 12 + "-x"
+        result = update_configuration("DEBUG=False\n", self.resend, key)
+        self.assertIn("GEMINI_API_KEY=" + key + "\n", result)
+
+    def test_auth_key_prompt_accepts_new_format_on_first_try(self):
+        key = "AQ." + "x" * 50
+        with patch("deploy.learner_lab.configure_providers.getpass.getpass", return_value=key) as prompt:
+            self.assertEqual(read_key("GEMINI_API_KEY", ("AIza", "AQ.")), key)
+        self.assertEqual(prompt.call_count, 1)
+
+    def test_dot_does_not_allow_a_google_key_to_be_used_as_resend(self):
+        with self.assertRaises(ValueError):
+            update_configuration("DEBUG=False\n", "AQ." + "x" * 50, self.gemini)
+
     def test_wrong_provider_can_be_corrected_without_echoing_the_key(self):
         output = StringIO()
         with patch("deploy.learner_lab.configure_providers.getpass.getpass",

@@ -16,17 +16,20 @@ CONFIGURATION = Path("/etc/aprendo/production.env")
 
 
 def validate_key(value, prefix=None):
-    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{20,256}", value):
+    pattern = r"[A-Za-z0-9_-]{20,256}" if prefix == "re_" else r"[A-Za-z0-9_.-]{20,256}"
+    if not isinstance(value, str) or not re.fullmatch(pattern, value):
         raise ValueError("La clave debe contener solo su valor, sin espacios ni nombre de variable.")
-    if prefix is not None and not value.startswith(prefix):
-        raise ValueError("La clave de este proveedor debe empezar por " + prefix + ".")
+    prefixes = (prefix,) if isinstance(prefix, str) else prefix
+    if prefixes is not None and not value.startswith(prefixes):
+        raise ValueError("La clave de este proveedor debe empezar por " + " o ".join(prefixes) + ".")
     return value
 
 
 def read_key(label, prefix):
+    hint = prefix if isinstance(prefix, str) else " o ".join(prefix)
     while True:
         try:
-            return validate_key(getpass.getpass(label + " (empieza por " + prefix + ", entrada oculta): "), prefix)
+            return validate_key(getpass.getpass(label + " (empieza por " + hint + ", entrada oculta): "), prefix)
         except ValueError as error:
             print(str(error) + " Vuelve a pegarla en este mismo paso.")
 
@@ -40,7 +43,7 @@ def update_configuration(content, resend_key, gemini_key):
         "GEMINI_ENABLED": "True",
         "GEMINI_BACKEND": "developer",
         "GEMINI_MODEL": "gemini-3.5-flash",
-        "GEMINI_API_KEY": validate_key(gemini_key, "AIza"),
+        "GEMINI_API_KEY": validate_key(gemini_key, ("AIza", "AQ.")),
         "GEMINI_THINKING_LEVEL": "low",
         "GEMINI_ANALYSIS_THINKING_LEVEL": "minimal",
         "ADAPTATION_ALLOW_SIMULATED_PROVIDER": "False",
@@ -76,7 +79,7 @@ def main():
     with warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)
         resend_key = read_key("RESEND_API_KEY", "re_")
-        gemini_key = read_key("GEMINI_API_KEY", "AIza")
+        gemini_key = read_key("GEMINI_API_KEY", ("AIza", "AQ."))
     updated = update_configuration(original, resend_key, gemini_key)
     temporary = None
     try:
