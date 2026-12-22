@@ -129,6 +129,33 @@ distinta, con un respaldo coherente y restringido según el
 
 ## 5. Migraciones, estáticos y cuenta inicial
 
+### Entrada privada de claves para la demo adulta
+
+`deploy/learner_lab/configure_providers.py` permite introducir las claves de
+Resend y Gemini mediante `getpass`, sin ponerlas en argumentos ni comandos del
+historial. Instalar una copia propiedad de root fuera del checkout antes de
+ejecutarla. Si la terminal no permite ocultar la entrada, el comando se detiene.
+
+```bash
+sudo install -o root -g root -m 0644 deploy/learner_lab/configure_providers.py /usr/local/lib/aprendo/configure_providers.py
+sudo python3 /usr/local/lib/aprendo/configure_providers.py
+sudo -u aprendo .venv/bin/python -m deploy.learner_lab.manage check --deploy
+sudo systemctl restart aprendo-web@8101 aprendo-web@8102 aprendo-analyses aprendo-documents
+```
+
+Introduce solo los valores de `RESEND_API_KEY` y `GEMINI_API_KEY`, sin sus nombres
+ni comillas. Se conservan los permisos 0640, propietario y grupo del entorno y
+las variables de base de datos, dirección y conversión. El comando activa Gemini
+con el modelo y parámetros utilizados en la demo adulta local, desactiva la
+simulación y usa el remitente de pruebas Resend y su destinatario previamente
+acordados. La aceptación de las claves por los proveedores requiere una prueba
+real posterior; escribirlas no acredita que funcionen.
+
+Esta configuración no habilita el uso de IA con menores. Antes de cambiar el
+remitente de pruebas o usar otro modelo, revisar la configuración y las
+condiciones aplicables. La contraseña inicial se introduce personalmente en el
+comando `createsuperuser`; conservar la verificación de correo del inicio normal.
+
 ```bash
 sudo -u aprendo .venv/bin/python -m deploy.learner_lab.manage check --deploy
 sudo -u aprendo .venv/bin/python -m deploy.learner_lab.manage migrate
