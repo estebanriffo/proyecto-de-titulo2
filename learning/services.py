@@ -8,8 +8,9 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from activities.access import visible_activities
+from activities.assignments import assignment_gate, activity_read_lock, student_start_lock
 
-from .access import can_record_results
+from .access import recording_students
 from .hints import hint_states, run_hint_state
 from .models import StudentActivityRun, StudentInteractionEvent, StudentRunStartRequest, published_snapshot
 
@@ -17,8 +18,8 @@ from .models import StudentActivityRun, StudentInteractionEvent, StudentRunStart
 def _student_from_request(request):
     if not request.user.is_authenticated:
         raise PermissionDenied
-    student = get_user_model().objects.filter(pk=request.user.pk).first()
-    if student is None or not can_record_results(student):
+    student = recording_students().filter(pk=request.user.pk).first()
+    if student is None:
         raise PermissionDenied
     return student
 
@@ -31,8 +32,11 @@ def start_or_resume_run(*, request, activity_id, request_key):
     except (ValueError, TypeError, AttributeError):
         raise ValidationError("Indica una clave UUID de inicio válida.", code="invalid_start_request_key") from None
     with transaction.atomic():
+        assignment_gate()
+        student_start_lock(student.pk, activity_id)
+        activity_read_lock(activity_id)
         activity = get_object_or_404(
-            visible_activities(student).select_for_update(of=("self",)), pk=activity_id,
+            visible_activities(student), pk=activity_id,
         )
         snapshot = published_snapshot(activity, using=activity._state.db)
         reservation = StudentRunStartRequest.objects.select_related("run").filter(pk=request_key).first()
@@ -60,12 +64,14 @@ def start_or_resume_run(*, request, activity_id, request_key):
                 raise ValidationError("La revisión publicada no coincide con la ejecución.", code="run_content_changed")
             try:
                 with transaction.atomic():
+                    assignment_gate()
                     StudentRunStartRequest.objects.create(id=request_key, run=opened)
             except (IntegrityError, ValidationError):
                 raise ValidationError("La clave de inicio no corresponde a esta solicitud.", code="start_request_conflict") from None
             return opened, False
         try:
             with transaction.atomic():
+                assignment_gate()
                 run = StudentActivityRun.objects.create(
                     student=student, activity=activity, start_request_key=request_key,
                 )
@@ -99,6 +105,7 @@ def record_interaction_event(*, request, run_id, event_id, unit_key, kind,
     except (ValueError, TypeError, AttributeError):
         raise ValidationError("Indica un UUID de evento válido.", code="invalid_event_id") from None
     with transaction.atomic():
+        assignment_gate()
         run = get_object_or_404(
             StudentActivityRun.objects.unexpired().select_for_update(), pk=run_id, student=student,
         )
@@ -112,6 +119,7 @@ def record_interaction_event(*, request, run_id, event_id, unit_key, kind,
             return _replayed_event(previous, run=run, unit_key=unit_key, kind=kind, hint_index=hint_index)
         try:
             with transaction.atomic():
+                assignment_gate()
                 event = StudentInteractionEvent.objects.create(
                     id=event_id, run=run, unit_key=unit_key, kind=kind,
                     is_correct=evaluated_correctness, hint_index=hint_index,
@@ -129,6 +137,7 @@ def authorized_run(*, request, run_id, activity_id=None, lock=False):
     student = _student_from_request(request)
     query = StudentActivityRun.objects.unexpired()
     if lock:
+        assignment_gate()
         query = query.select_for_update()
     filters = {"pk": run_id, "student": student}
     if activity_id is not None:
@@ -146,6 +155,7 @@ def submit_answer(*, request, activity_id, run_id, event_id, item_id, selection,
     from adaptations.services.evaluation import evaluate_answer
     from adaptations.models import ActivityAdaptation
     with transaction.atomic():
+        assignment_gate()
         run = authorized_run(request=request, run_id=run_id, activity_id=activity_id, lock=True)
         adaptation = ActivityAdaptation.objects.get(activity_id=run.activity_id, status="published")
         result = evaluate_answer(adaptation.content, item_id=item_id, selection=selection, element_id=element_id)
@@ -162,6 +172,7 @@ def submit_answer(*, request, activity_id, run_id, event_id, item_id, selection,
 def get_hint_state(*, request, activity_id, run_id):
     from adaptations.models import ActivityAdaptation
     with transaction.atomic():
+        assignment_gate()
         run = authorized_run(request=request, run_id=run_id, activity_id=activity_id, lock=True)
         adaptation = ActivityAdaptation.objects.get(activity_id=run.activity_id, status="published")
         return run_hint_state(run, adaptation.content)
@@ -170,6 +181,7 @@ def get_hint_state(*, request, activity_id, run_id):
 def request_hint(*, request, activity_id, run_id, event_id, unit_key, hint_index):
     from adaptations.models import ActivityAdaptation
     with transaction.atomic():
+        assignment_gate()
         run = authorized_run(request=request, run_id=run_id, activity_id=activity_id, lock=True)
         unit = next((unit for unit in run.unit_manifest if unit["unit_key"] == unit_key), None)
         if unit is None or type(hint_index) is not int or not 0 <= hint_index < unit["hint_count"]:
@@ -200,6 +212,7 @@ def finish_run(*, request, activity_id, run_id):
     from adaptations.models import GeminiRequest
     from .models import LearningAnalysis, analysis_staff_member
     with transaction.atomic():
+        assignment_gate()
         run = authorized_run(request=request, run_id=run_id, activity_id=activity_id, lock=True)
         if run.status == "completed":
             return run, False
@@ -211,6 +224,7 @@ def finish_run(*, request, activity_id, run_id):
         if analysis_staff_member(run.activity.owner):
             try:
                 with transaction.atomic():
+                    assignment_gate()
                     analysis = LearningAnalysis.objects.create(trigger_run=run)
                     GeminiRequest.objects.create(requested_by=analysis.owner, purpose="analysis", analysis=analysis, analysis_revision=analysis.revision)
             except ValidationError:

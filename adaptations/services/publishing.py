@@ -13,6 +13,8 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from activities.models import Activity
+from activities.assignments import assignment_gate
+from courses.services import publication_courses, install_course_assignments
 from adaptations.access import visible_adaptations, visible_sources
 from adaptations.models import ActivityAdaptation, REVIEW_KEYS, review_keys
 from adaptations.storage import PrivateSourceStorage
@@ -37,10 +39,10 @@ def _locked(user, adaptation_id, revision):
     return draft
 
 
-def _students(identifiers):
+def _students(identifiers, *, allow_empty=False):
     from django.contrib.auth import get_user_model
     users = list(get_user_model().objects.filter(pk__in=identifiers).order_by("pk"))
-    if not users or len(users) != len(set(identifiers)) or any(not can_record_results(user) for user in users):
+    if (not users and not allow_empty) or len(users) != len(set(identifiers)) or any(not can_record_results(user) for user in users):
         raise ValidationError("Selecciona estudiantes habilitados, con correo verificado y sin roles incompatibles.")
     return users
 
@@ -54,19 +56,23 @@ def _remove_tree(path):
         shutil.rmtree(path)
 
 
-def prepare_publication(*, user, adaptation_id, revision, student_ids, cover=None):
+def prepare_publication(*, user, adaptation_id, revision, student_ids, cover=None, course_ids=()):
     """cover procede de la validación y recodificación de ActivityUploadForm."""
     _durable_boundary()
     storage, new_name = PrivateSourceStorage(), None
     try:
         with transaction.atomic(durable=True):
+            assignment_gate(write=True)
             draft = _locked(user, adaptation_id, revision)
             if draft.status != "draft":
                 raise ValidationError("Solo se preparan borradores.", code="not_editable")
-            students = _students(student_ids)
+            courses = publication_courses(owner_id=draft.owner_id, course_ids=course_ids)
+            students = _students(student_ids, allow_empty=bool(courses))
             record, _ = template_record(draft.activity_type, draft.template_version)
             previous = draft.publication_settings
             config = {"student_ids": sorted(student.pk for student in students)}
+            if courses:
+                config.update(course_ids=sorted(str(c.pk) for c in courses), course_revisions={str(c.pk): c.revision for c in courses})
             if cover is not None:
                 from activities.forms import ActivityUploadForm
                 validator = ActivityUploadForm()
@@ -108,6 +114,7 @@ def publish_adaptation(*, user, adaptation_id, revision, checks):
     destination, installed = None, False
     try:
         with transaction.atomic(durable=True):
+            assignment_gate(write=True)
             draft = _locked(user, adaptation_id, revision)
             if draft.status == "published":
                 return draft.activity  # Reenvío de la misma revisión, sin otra copia.
@@ -115,7 +122,9 @@ def publish_adaptation(*, user, adaptation_id, revision, checks):
                 raise ValidationError("Prepara la portada y los destinatarios antes de revisar.")
             if set(checks) != set(review_keys(draft.content)) or any(value is not True for value in checks.values()):
                 raise ValidationError("Confirma claridad, pertinencia, distractores y apoyos de esta revisión.")
-            students = _students(draft.publication_settings["student_ids"])
+            courses = publication_courses(owner_id=draft.owner_id, course_ids=draft.publication_settings.get("course_ids", []),
+                revisions=draft.publication_settings.get("course_revisions", {}))
+            students = _students(draft.publication_settings["student_ids"], allow_empty=bool(courses))
             if draft.content.get("schema_version")==2:
                 visual_record,_=template_record(draft.activity_type,draft.template_version)
                 if visual_record.get("visual_protocol")!=1:raise ValidationError("Esta actividad necesita una plantilla visual compatible.")
@@ -150,6 +159,7 @@ def publish_adaptation(*, user, adaptation_id, revision, checks):
                 draft.save()
                 activity.is_active = True
                 activity.save()
+                install_course_assignments(activity, courses)
                 Path(temporary).rename(destination)
                 installed = True
         return activity

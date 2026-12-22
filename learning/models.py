@@ -13,17 +13,26 @@ from django.utils import timezone
 from accounts.access import can_manage_accounts
 from activities.access import can_publish, visible_activities
 from activities.models import Activity
+from activities.assignments import assigned_to, assignment_gate, activity_read_lock
 from adaptations.models import ActivityAdaptation
 
-from .access import can_record_results
+from .access import recording_students
 from .snapshots import content_snapshot
 
 
-def published_snapshot(activity, *, using):
-    adaptation = ActivityAdaptation.objects.using(using).filter(
-        activity=activity, status=ActivityAdaptation.Status.PUBLISHED,
-    ).first()
-    if not activity.is_active or adaptation is None or not adaptation.template_version:
+_UNLOADED_PUBLICATION = object()
+
+
+def published_snapshot(activity, *, using, _loaded_adaptation=_UNLOADED_PUBLICATION):
+    # El argumento interno solo se usa con el JOIN recién leído de la base.
+    # Los demás llamadores siguen consultando la publicación de nuevo.
+    adaptation = _loaded_adaptation
+    if adaptation is _UNLOADED_PUBLICATION:
+        adaptation = ActivityAdaptation.objects.using(using).filter(
+            activity=activity, status=ActivityAdaptation.Status.PUBLISHED,
+        ).first()
+    if (not activity.is_active or adaptation is None or adaptation.activity_id != activity.pk
+            or adaptation.status != ActivityAdaptation.Status.PUBLISHED or not adaptation.template_version):
         raise ValidationError("La actividad no tiene una copia adaptable publicada.", code="activity_not_compatible")
     return content_snapshot(adaptation)
 
@@ -104,19 +113,19 @@ class StudentActivityRun(models.Model):
 
     def _current_snapshot(self, database, *, lock=False):
         user_model = self._meta.get_field("student").remote_field.model
-        try:
-            student = user_model.objects.using(database).get(pk=self.student_id)
-        except user_model.DoesNotExist:
-            raise ValidationError({"student": "Indica un estudiante habilitado."}) from None
-        if not can_record_results(student):
+        student = recording_students(using=database).filter(pk=self.student_id).first()
+        if student is None:
+            if not user_model.objects.using(database).filter(pk=self.student_id).exists():
+                raise ValidationError({"student": "Indica un estudiante habilitado."})
             raise ValidationError({"student": "El registro requiere una cuenta estudiantil activa y verificada."})
-        activities = visible_activities(student).using(database)
+        activities = assigned_to(Activity.objects.using(database).filter(is_active=True), student.pk)
         if lock:
-            activities = activities.select_for_update(of=("self",))
-        activity = activities.filter(pk=self.activity_id).first()
+            activity_read_lock(self.activity_id, using=database)
+        activity = activities.select_related("adaptation").filter(pk=self.activity_id).first()
         if activity is None:
             raise ValidationError({"activity": "La actividad no está autorizada para el estudiante."})
-        return published_snapshot(activity, using=database)
+        return published_snapshot(activity, using=database,
+            _loaded_adaptation=activity._state.fields_cache["adaptation"])
 
     def save(self, *, force_insert=False, force_update=False, using=None, update_fields=None):
         database = using or router.db_for_write(type(self), instance=self)
@@ -128,6 +137,7 @@ class StudentActivityRun(models.Model):
             if update_fields - self.MUTABLE_FIELDS:
                 raise ValueError("La identidad, revisión y caducidad de una ejecución son inmutables.")
         with transaction.atomic(using=database):
+            assignment_gate(using=database)
             candidate = self
             if self._state.adding:
                 if force_update or update_fields is not None or self.status != self.Status.IN_PROGRESS or self.last_event_sequence != 0:
@@ -159,8 +169,16 @@ class StudentActivityRun(models.Model):
                 snapshot = candidate._current_snapshot(database)
                 if any(getattr(candidate, field) != value for field, value in snapshot.items()):
                     raise ValidationError("La revisión publicada no coincide con la ejecución.", code="run_content_changed")
-            candidate.full_clean()
-            models.Model.save(candidate, using=database, force_insert=creating, force_update=not creating)
+            if not creating and update_fields == {"last_event_sequence"}:
+                # La fila bloqueada aporta todos los demás campos sin cambios.
+                # Se mantienen arriba vigencia, permisos, instantánea y monotonía;
+                # solo se valida y escribe el contador que realmente cambia.
+                field = self._meta.get_field("last_event_sequence")
+                candidate.last_event_sequence = field.clean(candidate.last_event_sequence, candidate)
+            else:
+                candidate.full_clean()
+            models.Model.save(candidate, using=database, force_insert=creating, force_update=not creating,
+                update_fields=None if creating else update_fields)
             if creating:
                 StudentRunStartRequest.objects.using(database).create(id=self.start_request_key, run=self)
             if candidate is not self:
@@ -242,6 +260,7 @@ class StudentInteractionEvent(models.Model):
         self._validate_payload()
         database = using or router.db_for_write(type(self), instance=self)
         with transaction.atomic(using=database):
+            assignment_gate(using=database)
             try:
                 run = StudentActivityRun.objects.using(database).select_for_update().get(pk=self.run_id)
             except StudentActivityRun.DoesNotExist:
@@ -398,8 +417,8 @@ class LearningAnalysis(models.Model):
             raise ValidationError("La evidencia ha caducado.", code="analysis_evidence_expired")
         owner_model = self._meta.get_field("owner").remote_field.model
         owner = owner_model.objects.using(database).get(pk=self.owner_id)
-        if not analysis_staff_member(owner) or not visible_activities(owner).using(database).filter(
-            pk=run.activity_id, students=self.student_id,
+        if not analysis_staff_member(owner) or not assigned_to(visible_activities(owner).using(database), self.student_id).filter(
+            pk=run.activity_id,
         ).exists():
             raise ValidationError("El destinatario no conserva autorización sobre la evidencia.", code="analysis_evidence_forbidden")
 
@@ -413,6 +432,7 @@ class LearningAnalysis(models.Model):
             if update_fields - self.UPDATE_FIELDS:
                 raise ValueError("La identidad, fecha de corte, revisión y caducidad se gestionan en el servidor.")
         with transaction.atomic(using=database):
+            assignment_gate(using=database)
             candidate = self
             if creating:
                 if force_update or update_fields is not None or self.revision != 1 or self.status != self.Status.PENDING:
@@ -492,6 +512,7 @@ class LearningAnalysisEvidence(models.Model):
             raise ValidationError("Las relaciones de evidencia son inmutables.")
         database = using or router.db_for_write(type(self), instance=self)
         with transaction.atomic(using=database):
+            assignment_gate(using=database)
             try:
                 analysis = LearningAnalysis.objects.using(database).select_for_update().get(pk=self.analysis_id)
                 run = StudentActivityRun.objects.using(database).get(pk=self.run_id)

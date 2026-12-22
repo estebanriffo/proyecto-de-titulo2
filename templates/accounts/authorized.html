@@ -48,6 +48,7 @@
                     </article>
                 {% endif %}
                 {% if can_manage_accounts %}
+                    {% if can_manage_courses and educational_role != 'docente' %}<article class="function-card"><h3>Cursos</h3><p>Supervisa los grupos, sus alumnos y las actividades asignadas.</p><a class="action-link" href="{% url 'courses:list' %}">Supervisar cursos</a></article>{% endif %}
                     <article class="function-card function-card-active">
                         <h3>Cuentas y permisos</h3>
                         <p>Asigna roles y administra el acceso de las cuentas de la plataforma.</p>
@@ -61,7 +62,7 @@
         <aside class="orientation" aria-labelledby="orientation-title">
             <div>
                 <h2 id="orientation-title">Conoce tu espacio</h2>
-                <p>Usa el botón del sombrero de graduación, debajo del de lectura, para conocer las funciones de cada página. Los accesos marcados «Solo tutorial» todavía no tienen otras funciones.</p>
+                <p>Usa el botón del sombrero de graduación, debajo del de lectura, para conocer las funciones de cada página.</p>
             </div>
         </aside>
     {% endif %}

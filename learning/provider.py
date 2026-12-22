@@ -1,4 +1,5 @@
 """Generación narrativa: métricas de servidor, hipótesis pedagógicas y revisión adulta."""
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from adaptations.services.gemini import GeminiProvider, Proposal, ProviderFailure
 from .schemas import validate_analysis_content, analysis_json_schema
@@ -34,7 +35,8 @@ def validate_narrative(content, projection):
 
 class GeminiLearningProvider:
     def generate(self, projection):
-        response = GeminiProvider().request_json(projection, SYSTEM_PROMPT, analysis_json_schema())
+        response = GeminiProvider().request_json(projection, SYSTEM_PROMPT, analysis_json_schema(),
+            thinking_level=settings.GEMINI_ANALYSIS_THINKING_LEVEL or None)
         try:
             content = validate_narrative(response.content, projection)
         except ValidationError:

@@ -1,0 +1,313 @@
+{
+  "estado": "Muestras técnicas, sin aprobación pedagógica.",
+  "cases": [
+    {
+      "id": "relacionar",
+      "nivel_propuesto": "Inicio de educación básica; confirmar con PIE para edades de 6 a 8 años.",
+      "estado": "Pendiente de revisión docente/PIE; no publicada.",
+      "content": {
+        "schema_version": 2,
+        "activity_type": "relacionar",
+        "title": "Contamos fichas",
+        "description": "Actividad ficticia para probar el contrato de contenido.",
+        "learning_objective": "Relacionar cantidades con los números 2 y 3.",
+        "instructions": "Une cada grupo con su número.",
+        "worked_example": "Un grupo con cuatro fichas se une con el número 4.",
+        "supports": {
+          "brief_instructions": false,
+          "worked_examples": true,
+          "graded_hints": true,
+          "one_task_per_screen": false,
+          "unlimited_retries": true,
+          "optional_read_aloud": false
+        },
+        "items": [
+          {
+            "id": "ejercicio_1",
+            "prompt": "Cuenta las fichas de cada grupo y elige su número.",
+            "hints": [
+              "Cuenta cada ficha una sola vez."
+            ],
+            "feedback_correct": "Bien, sigue practicando a tu ritmo.",
+            "feedback_incorrect": "Observa de nuevo y vuelve a intentarlo.",
+            "left": [
+              {
+                "id": "grupo_a",
+                "label": "Grupo A",
+                "visual": {
+                  "kind": "tokens",
+                  "count": 2,
+                  "shape": "circle",
+                  "layout": "grid",
+                  "rows": 1,
+                  "columns": 2,
+                  "description": "Grupo de 2 fichas circulares."
+                }
+              },
+              {
+                "id": "grupo_b",
+                "label": "Grupo B",
+                "visual": {
+                  "kind": "tokens",
+                  "count": 3,
+                  "shape": "circle",
+                  "layout": "grid",
+                  "rows": 2,
+                  "columns": 2,
+                  "description": "Grupo de 3 fichas circulares."
+                }
+              }
+            ],
+            "right": [
+              {
+                "id": "numero_b",
+                "label": "3"
+              },
+              {
+                "id": "numero_a",
+                "label": "2"
+              }
+            ],
+            "solution_pairs": [
+              {
+                "left_id": "grupo_a",
+                "right_id": "numero_a"
+              },
+              {
+                "left_id": "grupo_b",
+                "right_id": "numero_b"
+              }
+            ]
+          }
+        ],
+        "visual_assets": {}
+      }
+    },
+    {
+      "id": "clasificar",
+      "nivel_propuesto": "Inicio de educación básica; confirmar con PIE para edades de 6 a 8 años.",
+      "estado": "Pendiente de revisión docente/PIE; no publicada.",
+      "content": {
+        "schema_version": 2,
+        "activity_type": "clasificar",
+        "title": "Agrupamos figuras",
+        "description": "Actividad ficticia para probar el contrato de contenido.",
+        "learning_objective": "Clasificar círculos y cuadrados por su forma.",
+        "instructions": "Coloca cada figura en su grupo.",
+        "worked_example": "En otra actividad, un triángulo se coloca en el grupo Triángulos porque tiene tres lados.",
+        "supports": {
+          "brief_instructions": false,
+          "worked_examples": true,
+          "graded_hints": true,
+          "one_task_per_screen": false,
+          "unlimited_retries": true,
+          "optional_read_aloud": false
+        },
+        "items": [
+          {
+            "id": "ejercicio_1",
+            "prompt": "Agrupa las figuras según su forma.",
+            "hints": [
+              "Observa si la figura tiene lados rectos."
+            ],
+            "feedback_correct": "Bien, sigue practicando a tu ritmo.",
+            "feedback_incorrect": "Observa de nuevo y vuelve a intentarlo.",
+            "elements": [
+              {
+                "id": "figura_a",
+                "label": "Figura A",
+                "visual": {
+                  "kind": "tokens",
+                  "count": 1,
+                  "shape": "circle",
+                  "layout": "grid",
+                  "rows": 1,
+                  "columns": 2,
+                  "description": "Una ficha circular."
+                }
+              },
+              {
+                "id": "figura_b",
+                "label": "Figura B",
+                "visual": {
+                  "kind": "tokens",
+                  "count": 1,
+                  "shape": "square",
+                  "layout": "grid",
+                  "rows": 1,
+                  "columns": 2,
+                  "description": "Una ficha cuadrada."
+                }
+              }
+            ],
+            "categories": [
+              {
+                "id": "grupo_a",
+                "label": "Círculos"
+              },
+              {
+                "id": "grupo_b",
+                "label": "Cuadrados"
+              }
+            ],
+            "solution_categories": [
+              {
+                "element_id": "figura_a",
+                "category_id": "grupo_a"
+              },
+              {
+                "element_id": "figura_b",
+                "category_id": "grupo_b"
+              }
+            ]
+          }
+        ],
+        "visual_assets": {}
+      }
+    },
+    {
+      "id": "elegir",
+      "nivel_propuesto": "Inicio de educación básica; confirmar con PIE para edades de 6 a 8 años.",
+      "estado": "Pendiente de revisión docente/PIE; no publicada.",
+      "content": {
+        "schema_version": 2,
+        "activity_type": "elegir",
+        "title": "Continuamos un patrón",
+        "description": "Actividad ficticia para probar el contrato de contenido.",
+        "learning_objective": "Continuar una secuencia que aumenta de dos en dos.",
+        "instructions": "Observa las figuras y elige la cantidad que sigue.",
+        "worked_example": "En la secuencia 3, 6, 9 se añaden tres fichas en cada paso. El número que sigue es 12.",
+        "supports": {
+          "brief_instructions": false,
+          "worked_examples": true,
+          "graded_hints": true,
+          "one_task_per_screen": false,
+          "unlimited_retries": true,
+          "optional_read_aloud": false
+        },
+        "items": [
+          {
+            "id": "ejercicio_1",
+            "prompt": "Cada figura añade una fila de dos fichas. ¿Cuántas tendrá la siguiente?",
+            "hints": [
+              "Compara cuánto aumenta la cantidad entre dos figuras."
+            ],
+            "feedback_correct": "Bien, sigue practicando a tu ritmo.",
+            "feedback_incorrect": "Observa de nuevo y vuelve a intentarlo.",
+            "options": [
+              {
+                "id": "opcion_a",
+                "label": "6"
+              },
+              {
+                "id": "opcion_b",
+                "label": "8"
+              },
+              {
+                "id": "opcion_c",
+                "label": "10"
+              }
+            ],
+            "correct_option_id": "opcion_b",
+            "visual": {
+              "kind": "sequence",
+              "description": "Tres figuras con filas de dos fichas.",
+              "frames": [
+                {
+                  "label": "Figura 1",
+                  "visual": {
+                    "kind": "tokens",
+                    "count": 2,
+                    "shape": "circle",
+                    "layout": "grid",
+                    "rows": 1,
+                    "columns": 2,
+                    "description": "Grupo de 2 fichas circulares."
+                  }
+                },
+                {
+                  "label": "Figura 2",
+                  "visual": {
+                    "kind": "tokens",
+                    "count": 4,
+                    "shape": "circle",
+                    "layout": "grid",
+                    "rows": 2,
+                    "columns": 2,
+                    "description": "Grupo de 4 fichas circulares."
+                  }
+                },
+                {
+                  "label": "Figura 3",
+                  "visual": {
+                    "kind": "tokens",
+                    "count": 6,
+                    "shape": "circle",
+                    "layout": "grid",
+                    "rows": 3,
+                    "columns": 2,
+                    "description": "Grupo de 6 fichas circulares."
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "visual_assets": {}
+      }
+    },
+    {
+      "id": "ordenar",
+      "nivel_propuesto": "Inicio de educación básica; confirmar con PIE para edades de 6 a 8 años.",
+      "estado": "Pendiente de revisión docente/PIE; no publicada.",
+      "content": {
+        "schema_version": 2,
+        "activity_type": "ordenar",
+        "title": "Ordenamos números",
+        "description": "Actividad ficticia para probar el contrato de contenido.",
+        "learning_objective": "Ordenar los números 1, 2 y 3 de menor a mayor.",
+        "instructions": "Mueve los números para ordenarlos.",
+        "worked_example": "De menor a mayor, 6, 4 y 5 se ordenan como 4, 5 y 6.",
+        "supports": {
+          "brief_instructions": false,
+          "worked_examples": true,
+          "graded_hints": true,
+          "one_task_per_screen": false,
+          "unlimited_retries": true,
+          "optional_read_aloud": false
+        },
+        "items": [
+          {
+            "id": "ejercicio_1",
+            "prompt": "Ordena los números de menor a mayor.",
+            "hints": [
+              "Busca primero el número más pequeño."
+            ],
+            "feedback_correct": "Bien, sigue practicando a tu ritmo.",
+            "feedback_incorrect": "Observa de nuevo y vuelve a intentarlo.",
+            "elements": [
+              {
+                "id": "tarjeta_b",
+                "label": "2"
+              },
+              {
+                "id": "tarjeta_c",
+                "label": "3"
+              },
+              {
+                "id": "tarjeta_a",
+                "label": "1"
+              }
+            ],
+            "correct_order": [
+              "tarjeta_a",
+              "tarjeta_b",
+              "tarjeta_c"
+            ]
+          }
+        ],
+        "visual_assets": {}
+      }
+    }
+  ]
+}

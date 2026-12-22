@@ -1,0 +1,26 @@
+[Unit]
+Description=Aprendo a mi Ritmo trabajador de Word a PDF
+After=network.target postgresql.service docker.service
+Requires=docker.service
+
+[Service]
+User=aprendo-converter
+Group=aprendo
+SupplementaryGroups=docker
+WorkingDirectory=/opt/aprendo/app
+EnvironmentFile=/etc/aprendo/production.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/aprendo/app/.venv/bin/python manage.py process_document_preparations
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=100
+UMask=0007
+NoNewPrivileges=true
+# El daemon Docker necesita ver las rutas temporales montadas por el trabajador.
+PrivateTmp=false
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/aprendo /tmp
+
+[Install]
+WantedBy=multi-user.target

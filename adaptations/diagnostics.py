@@ -7,13 +7,13 @@ def diagnostic_messages(diagnostics):
     messages=[]
     for detail in diagnostics:
         parts=detail["path"].split(".")
-        prefix="La propuesta"
+        prefix="El ejemplo" if "worked_example_visual" in parts else "La propuesta"
         if "items" in parts:
             index=parts.index("items")+1
             if index<len(parts) and parts[index].isdigit():prefix=f"Ejercicio {int(parts[index])+1}"
         if "count" in parts:message="Revisa la cantidad: entre 0 y 64 fichas y hasta 16 en una fila."
         elif "positions" in parts:message="Revisa las celdas: posiciones distintas, dentro de la cuadrícula y con el mismo conteo."
-        elif "frames" in parts:message="Revisa la secuencia: entre 2 y 6 etapas, cada una con una figura válida."
+        elif parts[-1]=="frames":message="Revisa la secuencia: entre 2 y 6 etapas, cada una con una figura válida."
         elif any(p in parts for p in ("visual","worked_example_visual","tokens","sequence","image")):
             message="Revisa la figura: cantidad, capacidad de la cuadrícula, posiciones, etapas y descripción."
         elif "visual_assets" in parts or "resource_key" in parts:message="Selecciona una imagen autorizada de este material."

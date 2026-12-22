@@ -33,7 +33,7 @@
 - MFA, cambio autónomo de correo y correos secundarios.
 - Etiquetas libres, cursos y asignación de estudiantes a docentes.
 - Actividades educativas, seguimiento de aprendizaje, IA y paneles pedagógicos completos.
-- Eliminación de cuentas, suscripciones y pagos.
+- Eliminación de cuentas.
 - Despliegue AWS y contratación o configuración de un proveedor SMTP externo.
 
 ## Modelo de datos

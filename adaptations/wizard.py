@@ -118,6 +118,9 @@ def prepare(request,source_id):
                 adaptation=job.adaptation,updated_at=timezone.now())
             if not linked:raise ValidationError("La preparación cambió en otra pestaña. La solicitud anterior se conserva sin reemplazar tus cambios.")
             job,code=generate_adaptation(job.pk,user=user)
+            # La reserva y la generación actualizan la relación y el estado en
+            # otras instancias. No renderizar la preparación anterior al POST.
+            workspace.refresh_from_db()
             if job.status=="succeeded":
                 ActivityPreparation.objects.filter(pk=workspace.pk,revision=workspace.revision,adaptation_id=job.adaptation_id).update(stage=4)
                 return redirect("adaptations:editor",adaptation_id=job.adaptation_id)

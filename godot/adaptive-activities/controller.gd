@@ -11,6 +11,10 @@ func _ready() -> void:
 	var activity_theme := Theme.new()
 	activity_theme.default_font_size = 24
 	activity_theme.set_color("font_color", "Label", Color("#17354a"))
+	var dialog_surface := StyleBoxFlat.new()
+	dialog_surface.bg_color = Color("#f2faff")
+	dialog_surface.set_content_margin_all(12)
+	activity_theme.set_stylebox("panel", "AcceptDialog", dialog_surface)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		activity_theme.set_color(state, "CheckBox", Color.WHITE)
 	for control in ["Button", "OptionButton"]:
@@ -33,12 +37,13 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 28)
+		margin.add_theme_constant_override(side, 16)
 	add_child(margin)
 	layout = VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 18)
 	var scrolling := ScrollContainer.new()
 	scrolling.follow_focus = true
+	scrolling.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scrolling.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_child(scrolling)
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -61,7 +66,20 @@ func _receive(arguments: Array) -> void:
 		if visual_resources.size() < 8 or visual_resources.has(packet.payload.resource_key):
 			visual_resources[packet.payload.resource_key] = packet.payload
 	elif packet.get("command") == "result" and feedback:
-		feedback.text = packet.payload.feedback
+		_show_feedback(packet.payload.feedback)
+
+func _show_feedback(message: String) -> void:
+	feedback.text = message
+	call_deferred("_ensure_feedback_visible")
+
+func _ensure_feedback_visible() -> void:
+	# El texto puede ocupar varias líneas; esperar a que los contenedores
+	# calculen su altura antes de desplazar el resultado completo.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scrolling := layout.get_parent() as ScrollContainer
+	if scrolling and is_instance_valid(feedback) and feedback.is_inside_tree():
+		scrolling.ensure_control_visible(feedback)
 
 func _render(payload: Dictionary) -> void:
 	for child in layout.get_children():
@@ -89,6 +107,7 @@ func _render(payload: Dictionary) -> void:
 	var interaction := scene.instantiate()
 	layout.add_child(interaction)
 	interaction.answer.connect(_answer)
+	interaction.validation_error.connect(_show_feedback)
 	interaction.visual_resources = visual_resources
 	interaction.configure(payload.item)
 	feedback = Label.new()

@@ -1,0 +1,125 @@
+{
+  "checked_at": "2026-12-21T02:45:41.618078+00:00",
+  "source": {
+    "original_unchanged": true,
+    "input_mode": "pdf",
+    "pages": 15,
+    "pdf_bytes": 1019848,
+    "attached_bytes_match_reviewed_pdf": true
+  },
+  "generation": {
+    "provider": "Gemini",
+    "model": "gemini-3.5-flash",
+    "thinking": "minimal",
+    "seconds": 41.525,
+    "input_tokens": 9568,
+    "output_tokens": 1927,
+    "schema_version": 2,
+    "items": 2,
+    "simulated": false,
+    "current_batch": [
+      {
+        "status": "error",
+        "error": "provider_unavailable",
+        "seconds": 4.254,
+        "http_status": 503
+      },
+      {
+        "status": "succeeded",
+        "error": "",
+        "seconds": 41.525
+      }
+    ]
+  },
+  "content_checks": [
+    {
+      "sequence": 2,
+      "observed_counts": [
+        1,
+        2,
+        3
+      ],
+      "rows": 1,
+      "expected_next": 4,
+      "figures_match": true,
+      "preview_http": 200,
+      "public_packet_has_no_solution_fields": true,
+      "godot_entrypoint_http": 200,
+      "wrong_answer_rejected": true,
+      "correct_answer_accepted": true,
+      "unknown_option_rejected": true,
+      "hint_available": true
+    },
+    {
+      "sequence": 14,
+      "observed_counts": [
+        2,
+        4,
+        6
+      ],
+      "rows": 2,
+      "expected_next": 8,
+      "figures_match": true,
+      "preview_http": 200,
+      "public_packet_has_no_solution_fields": true,
+      "godot_entrypoint_http": 200,
+      "wrong_answer_rejected": true,
+      "correct_answer_accepted": true,
+      "unknown_option_rejected": true,
+      "hint_available": true
+    }
+  ],
+  "idempotent_read_did_not_call_provider": true,
+  "other_teacher_denied": true,
+  "editor_and_publication_form_http": 200,
+  "published_activities": 0,
+  "human_review_pending": true,
+  "student_runs": 0,
+  "student_events": 0,
+  "preview_did_not_modify_content_or_create_jobs": true,
+  "renderer_checks": [
+    {
+      "sequence": 2,
+      "rendered_counts": [
+        1,
+        2,
+        3
+      ],
+      "rows": 1,
+      "accessible_descriptions_match": true
+    },
+    {
+      "sequence": 14,
+      "rendered_counts": [
+        2,
+        4,
+        6
+      ],
+      "rows": 2,
+      "accessible_descriptions_match": true
+    }
+  ],
+  "tests": {
+    "full_django_postgresql": {
+      "passed": 705,
+      "seconds": 305.105
+    },
+    "focused_generation_and_learning_provider": 34,
+    "javascript_generation": "passed",
+    "javascript_visuals": "passed",
+    "real_packets_renderer": "passed",
+    "django_check": "passed",
+    "git_diff_check": "passed",
+    "initial_interrupted_full_run_counted": false
+  },
+  "environment": {
+    "isolated": true,
+    "qa_server_port": 8001,
+    "server_restarted_with_fix": true,
+    "login_http": 200,
+    "account_and_session_preserved": true,
+    "new_mail_sent": false,
+    "normal_database_or_env_changed": false,
+    "commit_or_push": false
+  }
+}

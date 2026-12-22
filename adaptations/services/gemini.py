@@ -184,6 +184,8 @@ MESSAGES = {
     "timeout": "Se agotó la espera. Puede existir consumo aunque no se haya recibido respuesta. El reintento debe ser explícito.",
     "network_error": "No se recibió una respuesta del proveedor. Puede existir consumo. El reintento debe ser explícito.",
     "provider_unavailable": "El proveedor no está disponible. Puedes preparar un reintento explícito.",
+    "provider_temporarily_unavailable": "Gemini no pudo atender la solicitud temporalmente (503). Espera unos minutos antes de preparar un reintento explícito. Se conserva el material.",
+    "provider_quota_reached": "Gemini alcanzó un límite de solicitudes o consumo. Espera y revisa la cuota del proyecto en Google AI Studio antes de reintentar. Se conservan el material y los resultados.",
     "content_blocked": "El proveedor bloqueó el contenido. Revisa el material antes de volver a solicitarlo.",
     "incomplete_response": "El proveedor devolvió una respuesta incompleta. No se creó una propuesta utilizable.",
     "invalid_structure": "La respuesta no cumple el formato educativo. No se creó una propuesta utilizable.",
@@ -310,13 +312,20 @@ class GeminiProvider:
                 catalog=configuration.get("visual_asset_catalog",{})
                 candidate.update(schema_version=2,visual_assets={key:{name:catalog[key][name] for name in
                     ("sha256","width","height","mime_type")} for key in references})
-            except (KeyError,TypeError,ValueError):
+            except (KeyError,TypeError,ValueError,AttributeError):
                 raise ProviderFailure("invalid_structure",diagnostics=[{"code":"invalid_value","path":"items.visual"}]) from None
         return Proposal(validate_proposal(candidate, configuration), response.model_id, response.input_tokens, response.output_tokens)
 
-    def request_json(self, educational_data, system_prompt, response_schema, *, document=None):
+    def request_json(self, educational_data, system_prompt, response_schema, *, document=None, thinking_level=None):
         if not configured():
             raise ProviderFailure("configuration_pending")
+        level = settings.GEMINI_THINKING_LEVEL if thinking_level is None else thinking_level
+        if not isinstance(level, str) or level not in {"", "minimal", "low", "medium", "high", "xhigh"}:
+            raise ProviderFailure("configuration_pending")
+        try:
+            thinking = types.ThinkingConfig(thinking_level=types.ThinkingLevel(level.upper()), include_thoughts=False) if level else None
+        except (ValueError, TypeError, AttributeError):
+            raise ProviderFailure("configuration_pending") from None
         options = types.HttpOptions(timeout=settings.GEMINI_TIMEOUT_SECONDS * 1000,
             retry_options=types.HttpRetryOptions(attempts=1))
         kwargs = {"http_options": options}
@@ -334,12 +343,17 @@ class GeminiProvider:
                     config=types.GenerateContentConfig(system_instruction=system_prompt,
                         response_mime_type="application/json", response_json_schema=provider_json_schema(response_schema),
                         max_output_tokens=settings.GEMINI_MAX_OUTPUT_TOKENS,
+                        thinking_config=thinking,
                         tools=[], automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)))
         except (httpx.TimeoutException, optional_httpx.TimeoutException, TimeoutError):
             raise ProviderFailure("timeout", unknown=True) from None
         except (httpx.TransportError, optional_httpx.TransportError, ConnectionError, OSError):
             raise ProviderFailure("network_error", unknown=True) from None
         except errors.APIError as error:
+            if error.code == 429:
+                raise ProviderFailure("provider_quota_reached") from None
+            if error.code == 503:
+                raise ProviderFailure("provider_temporarily_unavailable") from None
             if error.code in (408, 504):
                 raise ProviderFailure("timeout", unknown=True) from None
             raise ProviderFailure("provider_unavailable") from None

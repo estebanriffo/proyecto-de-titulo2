@@ -22,6 +22,12 @@
   htmlButton.addEventListener('click', () => { show(false); if (iframe) iframe.removeAttribute('src'); });
   if (godotButton) godotButton.addEventListener('click', () => show(true));
   const send = (command, payload) => iframe.contentWindow.postMessage({protocol: 'aprendo.v1', nonce, command, payload}, '*');
+  const resizeGame = () => {
+    if (!iframe?.src || godot.hidden) return;
+    send('viewport', {width: Math.round(iframe.clientWidth), height: Math.round(iframe.clientHeight)});
+  };
+  if (iframe && window.ResizeObserver) new ResizeObserver(resizeGame).observe(iframe);
+  window.addEventListener('resize', resizeGame);
   let busy = false;
   const config = document.getElementById('preview-config');
   const post = async (url, data) => {
@@ -125,9 +131,14 @@
     const voiceStatus = document.getElementById('voice-status');
     const speech = AprendoSpeech(window.speechSynthesis, window.SpeechSynthesisUtterance,
       text => { voiceStatus.textContent = text; }, () => window.AprendoPersonalization?.voiceVolume() ?? 1);
-    read.addEventListener('click', () => speech.read(packet.item.prompt));
+    const startReading = text => {
+      // Invalida también los fragmentos pendientes del lector general.
+      window.dispatchEvent(new Event('aprendo:stop-speech'));
+      return speech.read(text);
+    };
+    read.addEventListener('click', () => startReading(packet.item.prompt));
     if (readHints) readHints.addEventListener('click', () => {
-      if (speech.read(hintText.innerText || hintText.textContent)) voiceStatus.textContent = 'Leyendo las pistas.';
+      if (startReading(hintText.innerText || hintText.textContent)) voiceStatus.textContent = 'Leyendo las pistas.';
     });
     document.getElementById('stop-reading').addEventListener('click', () => { speech.stop(); voiceStatus.textContent = 'Lectura detenida.'; });
     window.addEventListener('pagehide', speech.stop);
@@ -138,6 +149,7 @@
     if (!iframe || !AprendoProtocol.validMessage(event, iframe.contentWindow, nonce)) return;
     const data = event.data;
     if (data.command === 'ready') {
+      resizeGame();
       if(preparingVisuals)return;
       if(packet.schema_version===2){preparingVisuals=true;
         try{const resources=await AprendoVisuals.resources(packet);if(event.source!==iframe.contentWindow||!iframe.src)return;

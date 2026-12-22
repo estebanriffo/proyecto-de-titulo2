@@ -1,5 +1,14 @@
 # Aprendo a mi Ritmo
 
+## Preparación para AWS Academy Learner Lab
+
+La [guía de despliegue](docs/despliegue-aws-learner-lab.md) reúne la instalación
+propuesta en EC2 con HTTPS, PostgreSQL privado, dos procesos WSGI y trabajadores
+de documentos e informes. Incluye un perfil independiente y las dos exportaciones
+Godot vigentes verificadas, sin secretos ni datos locales. Esta preparación no
+significa que el servidor AWS ya esté desplegado; su validación queda para la
+instancia real y las restricciones del laboratorio.
+
 ## Correcciones de invitaciones y adaptación — SPEC 08
 
 Se incorporaron el backend Resend, bienvenida con contraseña obligatoria, preparación textual o PDF privado y diagnósticos de formato educativo. Se retiró el apartado del asistente; adaptación, métricas, informes con IA y pistas docentes se conservan. La ruta visual se comprobó en Docker Desktop con un Word real de 15 páginas y con una adaptación PDF ficticia de Gemini; requiere Docker activo y el trabajador de documentos ejecutándose.
@@ -941,12 +950,13 @@ requiere `DEBUG=True`.
 
 Cerrar la sesión del superusuario antes de probar cada cuenta en
 `http://localhost:8000/accounts/login/`. El superusuario llega a Django Admin.
-En el inicio de estudiante, «Actividades» abre su catálogo. Desde SPEC 07,
-«Mi progreso» abre una página con su tutorial, sin estadísticas ni avances todavía.
+En el inicio de estudiante, «Actividades» abre su catálogo.
+«Mi progreso» muestra ahora las prácticas propias vigentes y sus partes resueltas;
+la reserva inicial de solo tutorial se sustituyó por el resumen estudiantil.
 Abrir `/accounts/invitations/` directamente con esa cuenta devuelve HTTP 403.
 Con la cuenta docente, «Enviar invitaciones» abre el formulario y «Gestionar
-actividades» permite subir y publicar paquetes de Godot. «Revisar progreso de
-estudiantes» sigue bajo «Próximamente».
+actividades» permite subir y publicar paquetes de Godot. «Revisar resultados»
+abre las prácticas e informes autorizados.
 
 ### Asignar y retirar roles
 
@@ -1180,9 +1190,10 @@ al pulsar fuera y permiten usar la bocina para escuchar sus textos. El aviso no
 bloquea los controles del resto de la página. Cerrar devuelve el foco al sombrero;
 Escape termina primero la selección de lectura. Sin JavaScript se ofrece la guía en texto.
 
-Los accesos **Solo tutorial** conservan su límite: Mi progreso para estudiantes;
-Asistente de inteligencia artificial y Soporte para ambos roles. Mantienen
-encabezado, pie y controles comunes, sin estadísticas, chat o formulario de soporte.
+La SPEC 07 habilitó inicialmente Mi progreso, Asistente y Soporte solo con su guía.
+En la versión actual, Mi progreso muestra prácticas propias, Soporte permite
+enviar mensajes y el asistente estudiantil fue retirado. Las guías describen
+las funciones vigentes de cada página y conservan los límites de acceso por rol.
 
 Detalles: [SPEC 07](specs/07-tutorial.md). Regresiones de interacción:
 
@@ -1299,3 +1310,239 @@ la validación de 5 MiB de la imagen en Django. El servidor local se probó con
 carga multipart y archivos temporales; no se validó un proxy de producción.
 
 Evidencia de pruebas y entrega real en el [registro de la SPEC 11](docs/spec-11-validacion.md).
+
+## Cursos y alumnos — SPEC 12
+
+El docente dispone de **Mis cursos** para crear grupos con nombre y descripción,
+buscar alumnos registrados por su correo completo y confirmar su incorporación.
+Un alumno puede pertenecer a varios cursos. Buscar no incorpora cuentas ni envía
+invitaciones. Administración puede supervisar y gestionar los cursos existentes;
+cada uno conserva un único docente responsable.
+
+En el curso se asignan actividades ya publicadas del mismo responsable. También
+se pueden elegir cursos al subir Godot o preparar una publicación adaptable.
+Los integrantes actuales y futuros reciben acceso; los cursos vacíos se identifican
+en el selector. La publicación sigue necesitando revisión humana. Si el padrón
+cambia antes de confirmar, se debe actualizar la preparación o revisión.
+
+**Retirar alumno**, **Retirar actividad** y **Archivar curso** requieren confirmación.
+Eliminan solo el acceso otorgado por esa relación; una asignación individual u
+otro curso vigente pueden seguir autorizando la actividad. El archivo conserva
+información y resultados, con consulta posterior, sin restauración desde la interfaz.
+
+El alumno mantiene su catálogo **Actividades**, con nombres de sus cursos y sin
+padrones de compañeros. Una actividad no se duplica por recibirla de varios cursos.
+Las ejecuciones e informes conservan las mismas métricas y caducidades. Esta versión
+no añade filtros ni promedios de resultados por curso.
+
+Después de actualizar el código, ejecutar `python manage.py migrate` antes de
+iniciar la plataforma. `courses.0001_initial` crea tablas vacías: no incorpora alumnos
+ni modifica asignaciones anteriores. No hay variables ni dependencias nuevas.
+
+Los cambios de autorización se serializan en PostgreSQL con una puerta transaccional
+exclusiva para cambios de cursos/publicación y compartida para operaciones
+estudiantiles. Se adquiere antes de bloquear ejecuciones y no se mantiene durante
+llamadas a IA o correo. Es una solución conservadora dentro de Django; la SPEC no
+acredita todavía objetivos de carga o concurrencia de producción.
+
+Pruebas, compatibilidad y límites en el [registro de la SPEC 12](docs/spec-12-validacion.md).
+
+## Mi progreso del alumno
+
+**Mi progreso** muestra las prácticas propias vigentes de actividades que el alumno
+conserva asignadas, por curso o individualmente. Incluye prácticas finalizadas/en
+curso, fecha, partes resueltas, una barra de avance y acceso para continuar o volver
+a practicar. Finalizar no implica haber resuelto todas las partes: ambas situaciones
+se distinguen. El historial se pagina de diez en diez y explica los estados vacíos.
+
+Esta corrección reemplaza la pantalla que solo contenía su tutorial. Usa métricas
+existentes, sin nuevas tablas, ampliación de retención, diagnósticos, rankings ni
+llamadas a IA. Los paquetes sin registro no producen avances. Evidencia y límites
+en [Mi progreso del alumno](docs/mi-progreso-del-alumno.md).
+
+
+## Modelo institucional y presupuesto
+
+El proveedor de identidad del Colegio Mary Ward sigue sin confirmar. El acceso
+actual utiliza invitaciones, correo verificado y contraseña local; SSO institucional
+es una integración propuesta mediante OpenID Connect, todavía no implementada.
+No existe despliegue ni facturación de nube. El OPEX real no está disponible y la
+referencia histórica de AWS no constituye un costo operativo validado.
+Véase [modelo institucional de acceso, despliegue y costos](docs/modelo-institucional-y-costos.md).
+
+La [revisión de cronograma y presupuesto](docs/revision-cronograma-y-presupuesto.md)
+precisa el período 13/08–16/12/2026, con 16 semanas de trabajo y dos de margen,
+CAPEX por horas nominales y OPEX de piloto separado del desarrollo. Las cifras
+son estimaciones y no acreditan horas ejecutadas, facturas ni adopción institucional.
+
+La [validación del recorrido completo del bloque 1](docs/bloque-1-recorrido-completo-2026-12-16.md)
+registra la invitación y bienvenida, cursos, preparación/publicación y práctica,
+progreso, informe docente y revocación. Pasaron 670 pruebas Django, 16 archivos
+JavaScript y 23 comprobaciones del protocolo. La generación y la interpretación
+usaron simuladores explícitos; no se enviaron correos reales ni se llamó a Gemini.
+
+La [validación de documentos del bloque 2](docs/bloque-2-documentos-2026-12-16.md)
+registra 39 casos de carga y preparación, incluidas conversiones reales con Docker
+y el Word de secuencias. Se corrigieron la pérdida de texto en tablas anidadas y
+el error interno con XML demasiado profundo. La carga directa de PDF sigue sin
+estar implementada; se prepara PDF desde Word, sin llamadas a Gemini en esta prueba.
+La suite Django completa pasó 673 pruebas en PostgreSQL tras estas correcciones.
+
+La [validación de Gemini del bloque 3](docs/bloque-3-gemini-2026-12-16.md)
+documenta cinco propuestas reales válidas, la abstención por material insuficiente
+y la corrección de respuestas visuales mal formadas. Pasaron 675 pruebas Django.
+Ordenar, la prueba de instrucciones incrustadas y la interpretación real del
+informe quedaron inconclusos por esperas agotadas del proveedor; las métricas
+y los originales se conservaron. Las llamadas usaron solo material ficticio.
+
+El [seguimiento de las esperas de Gemini](docs/correccion-esperas-gemini-2026-12-16.md)
+añade `GEMINI_THINKING_LEVEL` y `GEMINI_ANALYSIS_THINKING_LEVEL`; vacíos conservan
+el nivel del proveedor o heredan el general, respectivamente. En local se probaron
+`low` para actividades y `minimal` para informes con `gemini-3.5-flash`.
+Ordenar y la nota incrustada pasaron la integración. El 17 de diciembre, tras
+el reinicio de cuota, el informe también completó generación y revisión en QA,
+conservando las métricas. HTTP 429 ahora muestra un aviso específico. Pasaron
+681 pruebas completas y 24 enfocadas finales.
+
+El [bloque 4 de accesibilidad e interfaz](docs/bloque-4-accesibilidad-e-interfaz-2026-12-17.md)
+incluye 19 muestras de reflujo, navegación por teclado, ayudas y figuras. Se
+corrigieron los avisos de validación de Soporte y los nombres accesibles de
+retirada en cursos. Pasaron 53 pruebas enfocadas, 17 archivos JavaScript y 23
+comprobaciones del protocolo. Lector real, zoom real, dispositivos físicos y
+Escape desde Canvas siguen pendientes; no se declara conformidad integral.
+
+El [seguimiento de accesibilidad y dispositivos del 18 de diciembre](docs/seguimiento-accesibilidad-dispositivos-2026-12-18.md)
+añade 30 muestras de reflujo de alumno/docente, revisión administrativa, diálogos
+en orientación horizontal emulada y una prueba con zoom real de Edge al 200 %.
+Corrige el nombre accesible del buscador administrativo y los estados de cuenta
+en inglés; pasaron 27 pruebas enfocadas y dos archivos JavaScript. Siguen
+pendientes los dispositivos físicos y la revisión integral de accesibilidad. No se declara
+conformidad integral.
+
+La [corrección de Escape dentro de Godot](docs/correccion-escape-godot-2026-12-18.md)
+resuelve una interferencia con la comprobación de sesión: ahora termina primero
+el retorno del foco y después se comprueba el acceso, conservando su protección.
+Se verificó el foco estable y la vuelta a HTML en los cuatro formatos con Godot
+real en Edge, sin instrumentación. Pasaron 33 pruebas Django, los 17 archivos de
+pruebas JavaScript y las 23 comprobaciones del protocolo.
+
+Las [pruebas de lectura audible](docs/pruebas-lectura-audible-2026-12-18.md)
+incluyen la confirmación del usuario de que se entienden la consigna y la lectura
+de la bocina en su PC. Se corrigieron eventos tardíos, coordinación entre lectores
+y avisos de detención. Pasaron 24 pruebas Django, 18 archivos JavaScript,
+32 comprobaciones del selector en Edge y las 23 del protocolo. La navegación
+integral de todas las pantallas con lector de pantalla sigue pendiente.
+
+La [revisión representativa con Narrador](docs/pruebas-narrador-2026-12-18.md)
+cierra ocho comprobaciones con escucha confirmada por el usuario: figuras,
+Escape desde Godot, errores, configuración, acciones de curso, métricas,
+informe y administración. No se reprodujeron errores nuevos ni se modificó
+código de producción en esa pasada. La lectura interna completa del Canvas,
+otros dispositivos y la validación con usuarios siguen fuera de esta evidencia.
+
+Las [pruebas del interior de Godot](docs/pruebas-interior-godot-2026-12-18.md)
+comprueban los cuatro formatos con teclado y respuestas reales al servidor en QA.
+La exportación 1.1.13 corrige escala y recortes, ampliación y desplazamiento de
+figuras, foco en botones deshabilitados y avisos vacíos o parcialmente visibles.
+Las publicaciones anteriores conservan su versión. El modo HTML sigue siendo
+la alternativa semántica para lectores de pantalla; esta pasada no acredita
+accesibilidad integral del Canvas ni uso en teléfonos físicos.
+
+El [cierre técnico de accesibilidad del DOM](docs/cierre-accesibilidad-2026-12-19.md)
+evalúa 30 pantallas con Lighthouse 13.6.0. La matriz final alcanza 100/100 en las
+30, tras corregir un atributo ARIA inválido en las vistas previas del editor.
+Incluye 32 muestras de reflujo, errores, diálogos y navegación por teclado;
+pasaron 23 pruebas Django enfocadas. No se confirmó nueva escucha con Narrador
+porque el usuario no podía escuchar. Se conservan las confirmaciones anteriores;
+dispositivos físicos, usabilidad y evaluación integral de accesibilidad siguen
+requiriendo validación aparte.
+
+El [recorrido completo con el Word real](docs/recorrido-word-real-2026-12-20.md)
+comprueba carga, conversión a PDF, adaptación de dos secuencias mediante texto
+revisado y Gemini real, edición, portada, publicación y asignación por curso,
+respuestas HTML/Godot, pistas, Mi progreso e informe real revisado solo en QA.
+Corrige el estado del reintento tras un fallo y el estiramiento desigual de las
+fichas HTML. Pasaron 703 pruebas completas, 44 enfocadas finales y siete archivos
+de pruebas JavaScript. La generación del PDF completo agotó la espera; el éxito
+corresponde al fragmento textual del Word y no acredita revisión pedagógica PIE.
+
+El [seguimiento de invitación real y PDF](docs/pruebas-invitacion-real-y-pdf-2026-12-20.md)
+confirma recepción de una invitación en el correo autorizado, bienvenida,
+creación de contraseña por el usuario e ingreso. La cuenta nueva está activa,
+verificada y habilitada como docente por solicitud del usuario, con acceso a sus
+herramientas y rechazo de administración y material ajeno. El PDF real se convirtió correctamente, pero tres generaciones
+no produjeron una propuesta válida. Se corrigieron los mensajes de figuras y
+el enlace de reintento sin relajar la validación. La suite final pasó 704 pruebas.
+
+La [continuación con el PDF completo](docs/generacion-desde-pdf-2026-12-21.md)
+obtuvo un borrador válido de dos ejercicios con figuras y respuestas comprobadas
+contra el anexo, mediante Gemini real en 41,525 segundos. Se distingue HTTP 503
+de los errores genéricos, conservando material y reintento explícito. El borrador
+permanece pendiente de revisión docente y sin publicar.
+La suite final completó 705 pruebas Django/PostgreSQL correctas.
+
+El [recorrido de ese borrador PDF](docs/recorrido-pdf-real-2026-12-22.md)
+comprobó publicación solo en QA, asignación por curso, resolución en HTML/Godot,
+pistas después de tres errores y progreso de 2 de 2 partes. Pasaron 37 pruebas
+enfocadas y 40 comprobaciones HTTP de acceso. La nueva interpretación del informe
+quedó inicialmente pendiente tras tres respuestas 503 de Gemini, conservando las métricas.
+En un reintento posterior solicitado por el usuario, Gemini generó la interpretación
+en 19,900 segundos; las métricas y permisos se verificaron y el informe quedó
+pendiente de revisión docente. El registro conserva tanto el bloqueo inicial
+como el resultado posterior.
+
+El [formato visual compartido](docs/formato-visual-compartido-2026-12-22.md)
+agrupa el contenido en recuadros y presenta la navegación como botones en alumno,
+docente y administración, incluidos los enlaces dentro de la misma página.
+Se comprobaron 68 muestras de pantalla y se corrigió un conflicto de contraste
+en Resultados. Pasaron 705 pruebas completas y 42 enfocadas tras ajustar el menú.
+La [regresión posterior](docs/regresion-formato-visual-2026-12-22.md) repitió 705
+pruebas de backend y corrigió la advertencia de Soporte al restaurar un formulario
+vacío; pasaron después 30 pruebas de Soporte y 18 suites JavaScript.
+
+La [auditoría del diseño final](docs/auditoria-diseno-final-2026-12-22.md) corrigió
+los nombres de las ampliaciones y el desbordamiento de los pasos a 320 px con
+texto al 300 %. Se comprobaron manualmente 31 vistas/perfiles y pasaron 36 pruebas
+Django y tres suites JavaScript. Lighthouse reportó 100/100, pero la revisión
+posterior identificó carga incompleta en las 26 rutas autenticadas y sus ocho
+repeticiones: esos puntajes quedaron registrados como parciales. El
+[seguimiento de las 26 rutas autenticadas](docs/auditoria-autenticada-26-2026-12-22.md)
+corrigió la preparación de cookies del auditor y completó las 26 mediciones con
+100/100, sin avisos ni infracciones automáticas, comprobando el contenido y rol
+esperados antes y después del análisis. Pasaron 18 regresiones del auditor.
+Las [pruebas reales con Narrador](docs/pruebas-narrador-diseno-final-2026-12-22.md)
+recogen seis confirmaciones del usuario y la corrección de contraste en la
+navegación administrativa, con diez pruebas de accesibilidad finales correctas.
+La última escucha administrativa, dispositivos físicos y validación PIE siguen
+identificados por separado.
+
+El [bloque 5 de rendimiento](docs/bloque-5-rendimiento-2026-12-17.md) incorpora
+paginación de actividades, lectura compartida de publicaciones y menos consultas
+repetidas de roles. En QA, 100 sesiones completaron 2.000 solicitudes sin errores;
+el p95 bajó de 7,51 a 5,36 segundos con las correcciones y conexiones WSGI
+reutilizadas. Las 28 muestras locales de FCP quedaron entre 64 y 304 ms. La espera
+bajo carga sigue siendo alta: no se acredita todavía el objetivo de 100 usuarios
+sin degradación relevante ni la capacidad de producción.
+
+El [seguimiento de rendimiento con 100 usuarios](docs/mejora-rendimiento-100-usuarios-2026-12-17.md)
+reduce el registro a 53 consultas y añade el arranque local multiproceso con entrada
+común. En una nueva comparación, el p95 pasó de 5,65 a 2,58 segundos para 2.000
+solicitudes; una pasada ampliada de 4.000 solicitudes terminó sin errores, con
+p95 de 2,75 segundos. El informe incluye los comandos para usar este arranque;
+`runserver` conserva su finalidad de desarrollo. No se acredita capacidad AWS.
+
+El [bloque 6 de preparación de validación pedagógica](docs/bloque-6-revision-tecnica-y-pauta-pie-2026-12-17.md)
+incluye cuatro muestras matemáticas ficticias, 17 respuestas comprobadas con
+oráculos independientes y una [pauta para el docente/PIE](docs/validacion-pie/pauta-docente.md).
+Pasaron 91 pruebas Django y tres archivos JavaScript, sin reproducir un defecto
+nuevo en los casos revisados. La revisión y aprobación pedagógica siguen pendientes
+de la contraparte; las muestras no se publicaron en la plataforma habitual.
+
+El [bloque 7 de operación y recuperación](docs/bloque-7-operacion-y-recuperacion-2026-12-17.md)
+corrige el falso anuncio de disponibilidad con un puerto ocupado y refuerza el
+cierre de procesos. Pasaron 700 pruebas completas. Un ensayo separado recuperó
+tres cuentas ficticias, cuatro actividades y 49 archivos con hashes coincidentes,
+con restauración y verificación local en 26,874 segundos. La retención conservó
+datos vigentes y originales. El [procedimiento operativo](docs/procedimiento-operacion-y-recuperacion.md)
+distingue este ensayo de la supervisión, HTTPS y recuperación productivos,
+que todavía requieren configuración y validación en la infraestructura elegida.

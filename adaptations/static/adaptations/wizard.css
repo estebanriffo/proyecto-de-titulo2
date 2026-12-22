@@ -2,3 +2,8 @@
 .editor-layout{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.editor-layout>section{grid-column:1;grid-row:1;min-width:0}.editor-layout>.source-comparison{grid-column:2;grid-row:1;min-width:0;max-height:85vh;overflow:auto;position:sticky;top:1rem}#editor-live-preview .visual-card{margin-block:1rem}#editor-live-preview h4{overflow-wrap:anywhere}@media(max-width:900px){.editor-layout{display:flex;flex-direction:column}.editor-layout>.source-comparison{position:static;max-height:none;order:2}}
 .editor-layout>*{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}.editor-layout>.source-comparison{width:100%}.source-comparison select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .template-guidance{margin-block:1rem}.template-guidance details{padding-block:.7rem;border-bottom:1px solid currentColor}.template-guidance summary{font-weight:700;cursor:pointer;min-height:44px}.template-guidance p{max-width:75ch}.generation-summary dd{margin-inline-start:0;margin-block-end:1rem;overflow-wrap:anywhere}.generation-summary dt{font-weight:700}[data-generation-form][aria-busy=true] button{cursor:wait}
+/* Los pasos deben caber también con texto al 300 % dentro de su recuadro. */
+.creation-steps li{min-width:0}
+.creation-steps a{width:100%;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:600px){.creation-steps ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:32rem){.creation-steps ol{grid-template-columns:minmax(0,1fr)}}

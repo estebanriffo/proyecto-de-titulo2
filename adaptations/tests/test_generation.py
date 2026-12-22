@@ -259,6 +259,35 @@ class GenerationTests(PackageFixture, SourceFixture):
         client.assert_not_called()
         self.assertEqual(self.client.post(url, json.dumps({**payload, "student_id": self.student.pk}), content_type="application/json").status_code, 400)
 
+    @override_settings(GEMINI_ENABLED=True, GEMINI_BACKEND="developer", GEMINI_MODEL="model-test", GEMINI_API_KEY="fake-test-key")
+    def test_api_503_conserva_material_y_reenvios_no_repiten_la_llamada(self):
+        payload = {**configuration(), "supports": list(SUPPORT_KEYS), "source_id": str(self.original.pk),
+            "request_key": str(uuid4())}
+        url = reverse("adaptations:generate")
+        with patch("adaptations.services.gemini.genai.Client") as client:
+            method = client.return_value.__enter__.return_value.models.generate_content
+            method.side_effect = errors.ServerError(503, {"error": {"message": "secret-response"}})
+            first = self.client.post(url, json.dumps(payload), content_type="application/json")
+            repeated = self.client.post(url, json.dumps(payload), content_type="application/json")
+        method.assert_called_once()
+        self.assertEqual(first.status_code, 202)
+        self.assertEqual(first.json(), repeated.json())
+        body = first.json()
+        self.assertEqual((body["status"], body["request_status"], body["error_code"]),
+            ("error", "error", "provider_temporarily_unavailable"))
+        self.assertIn("503", body["message"])
+        self.assertIn("Espera unos minutos", body["message"])
+        self.assertNotIn("secret-response", first.content.decode())
+        self.assertIsNone(body["preview_url"])
+        self.assertTrue(body["retry_url"])
+        draft = ActivityAdaptation.objects.get()
+        self.assertEqual(draft.content, {})
+        self.assertIsNone(draft.activity_id)
+        self.assertEqual(GeminiRequest.objects.count(), 1)
+        self.assertTrue(self.original.original_file.storage.exists(self.original.original_file.name))
+        state = self.client.get(reverse("adaptations:state", args=[draft.pk]))
+        self.assertEqual(state.json()["error_code"], body["error_code"])
+
     def test_pistas_y_ejemplo_no_se_habilitan_si_el_docente_no_los_selecciona(self):
         config = configuration()
         config["supports"] = dict.fromkeys(SUPPORT_KEYS, False)
@@ -274,6 +303,36 @@ class GenerationTests(PackageFixture, SourceFixture):
 
 @override_settings(GEMINI_ENABLED=True, GEMINI_BACKEND="developer", GEMINI_MODEL="model-test", GEMINI_API_KEY="fake-test-key", GEMINI_TIMEOUT_SECONDS=45)
 class RealAdapterTests(SimpleTestCase):
+    @override_settings(GEMINI_THINKING_LEVEL="low")
+    def test_nivel_configurado_limita_razonamiento_sin_herramientas_ni_reintentos(self):
+        client, method = self.call()
+        GeminiProvider().generate(configuration())
+        config = method.call_args.kwargs['config']
+        self.assertEqual(config.thinking_config.thinking_level, types.ThinkingLevel.LOW)
+        self.assertFalse(config.thinking_config.include_thoughts)
+        self.assertEqual(config.tools, [])
+        self.assertTrue(config.automatic_function_calling.disable)
+        self.assertEqual(client.call_args.kwargs['http_options'].retry_options.attempts, 1)
+        self.assertEqual(client.call_args.kwargs['http_options'].timeout, 45000)
+        method.assert_called_once()
+
+    @override_settings(GEMINI_THINKING_LEVEL="")
+    def test_nivel_vacio_conserva_configuracion_del_proveedor(self):
+        _, method = self.call()
+        GeminiProvider().generate(configuration())
+        self.assertIsNone(method.call_args.kwargs['config'].thinking_config)
+        method.assert_called_once()
+
+    @override_settings(GEMINI_THINKING_LEVEL="invalid-private-value")
+    def test_nivel_invalido_falla_antes_de_crear_cliente_sin_exponer_valor(self):
+        client, method = self.call()
+        with self.assertRaises(ProviderFailure) as caught:
+            GeminiProvider().generate(configuration())
+        self.assertEqual(caught.exception.code, 'configuration_pending')
+        self.assertNotIn('invalid-private-value', str(caught.exception))
+        client.assert_not_called()
+        method.assert_not_called()
+
     def response(self, **changes):
         config = configuration()
         content = activity_content(learning_objective=config["learning_objective"], supports=config["supports"])
@@ -361,7 +420,10 @@ class RealAdapterTests(SimpleTestCase):
     def test_timeout_red_y_error_proveedor_sin_exponer_mensajes_crudos(self):
         for error, code, unknown in ((httpx.ReadTimeout("secret-response"), "timeout", True),
             (httpx.ConnectError("secret-response"), "network_error", True),
-            (errors.ServerError(503, {"error": {"message": "secret-response"}}), "provider_unavailable", False)):
+            (errors.ClientError(429, {"error": {"message": "secret-response"}}), "provider_quota_reached", False),
+            (errors.ServerError(503, {"error": {"message": "secret-response"}}), "provider_temporarily_unavailable", False),
+            (errors.ServerError(500, {"error": {"message": "secret-response"}}), "provider_unavailable", False),
+            (errors.ServerError(504, {"error": {"message": "secret-response"}}), "timeout", True)):
             with self.subTest(code=code), patch("adaptations.services.gemini.genai.Client") as client:
                 method = client.return_value.__enter__.return_value.models.generate_content
                 method.side_effect = error
@@ -369,6 +431,7 @@ class RealAdapterTests(SimpleTestCase):
                     GeminiProvider().generate(configuration())
                 self.assertEqual((caught.exception.code, caught.exception.unknown), (code, unknown))
                 self.assertNotIn("secret-response", str(caught.exception))
+                self.assertEqual(client.call_args.kwargs["http_options"].retry_options.attempts, 1)
                 method.assert_called_once()
 
     def test_cloud_proyecta_credenciales_de_servidor_y_no_clave_de_desarrollo(self):

@@ -1,0 +1,199 @@
+{
+  "checked_at": "2026-12-22T02:50:31.694187+00:00",
+  "isolated_qa": true,
+  "source": {
+    "original_unchanged": true,
+    "pdf_unchanged": true,
+    "pdf_pages": 15,
+    "input_mode": "pdf"
+  },
+  "publication": {
+    "status": "published",
+    "revision": 3,
+    "template": "1.1.13",
+    "items": 2,
+    "generated_content_unchanged": true,
+    "course_only": true,
+    "cover_dimensions": [
+      604,
+      800
+    ],
+    "real_students": 0,
+    "institutional_approval": false
+  },
+  "journey": {
+    "html_answer": true,
+    "godot_keyboard_answer": true,
+    "escape_returned_focus": true,
+    "hint_hidden_until_three_errors": true,
+    "hint_reset_on_second_exercise": true,
+    "progress_completed": 1,
+    "progress_open": 0
+  },
+  "metrics": {
+    "units_expected": 2,
+    "units_answered": 2,
+    "units_pending": 0,
+    "first_attempt_correct": 1,
+    "units_resolved": 2,
+    "correct_attempts": 2,
+    "incorrect_attempts": 3,
+    "hints_requested": 1,
+    "answered_fraction": {
+      "numerator": 2,
+      "denominator": 2,
+      "percent": 100.0
+    },
+    "first_correct_fraction": {
+      "numerator": 1,
+      "denominator": 2,
+      "percent": 50.0
+    },
+    "resolved_fraction": {
+      "numerator": 2,
+      "denominator": 2,
+      "percent": 100.0
+    },
+    "fully_resolved": true
+  },
+  "events": [
+    {
+      "kind": "answer",
+      "unit_key": "secuencia_2",
+      "is_correct": false,
+      "hint_index": null,
+      "sequence": 1
+    },
+    {
+      "kind": "answer",
+      "unit_key": "secuencia_2",
+      "is_correct": false,
+      "hint_index": null,
+      "sequence": 2
+    },
+    {
+      "kind": "answer",
+      "unit_key": "secuencia_2",
+      "is_correct": false,
+      "hint_index": null,
+      "sequence": 3
+    },
+    {
+      "kind": "hint",
+      "unit_key": "secuencia_2",
+      "is_correct": null,
+      "hint_index": 0,
+      "sequence": 4
+    },
+    {
+      "kind": "answer",
+      "unit_key": "secuencia_2",
+      "is_correct": true,
+      "hint_index": null,
+      "sequence": 5
+    },
+    {
+      "kind": "answer",
+      "unit_key": "secuencia_14",
+      "is_correct": true,
+      "hint_index": null,
+      "sequence": 6
+    }
+  ],
+  "permissions_http": {
+    "student": {
+      "material": 403,
+      "original": 403,
+      "pdf": 403,
+      "editor": 403,
+      "course": 403,
+      "report": 403,
+      "content": 200,
+      "cover": 200,
+      "progress": 200,
+      "manage": 403
+    },
+    "outside": {
+      "material": 403,
+      "original": 403,
+      "pdf": 403,
+      "editor": 403,
+      "course": 403,
+      "report": 403,
+      "content": 404,
+      "cover": 404,
+      "progress": 200,
+      "manage": 403
+    },
+    "teacher": {
+      "material": 200,
+      "original": 200,
+      "pdf": 200,
+      "editor": 409,
+      "course": 200,
+      "report": 200,
+      "content": 403,
+      "cover": 200,
+      "progress": 403,
+      "manage": 200
+    },
+    "other_teacher": {
+      "material": 404,
+      "original": 404,
+      "pdf": 404,
+      "editor": 404,
+      "course": 404,
+      "report": 404,
+      "content": 403,
+      "cover": 404,
+      "progress": 403,
+      "manage": 200
+    }
+  },
+  "report": {
+    "status": "error",
+    "revision": 3,
+    "single_run": true,
+    "evidence_refs": [
+      "r1"
+    ],
+    "projection_without_identity": true,
+    "metrics_preserved": true,
+    "requests": [
+      {
+        "status": "error",
+        "error": "provider_temporarily_unavailable",
+        "seconds": 5.807,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "status": "error",
+        "error": "provider_temporarily_unavailable",
+        "seconds": 2.803,
+        "input_tokens": null,
+        "output_tokens": null
+      },
+      {
+        "status": "error",
+        "error": "provider_temporarily_unavailable",
+        "seconds": 34.827,
+        "input_tokens": null,
+        "output_tokens": null
+      }
+    ],
+    "narrative_pending_due_to_provider": true,
+    "review_without_narrative_rejected_http": 409,
+    "terminal_requests_not_reprocessed": true,
+    "automatic_review": false
+  },
+  "tests": {
+    "focused_django_passed": 37,
+    "focused_seconds": 42.55,
+    "latest_prior_full_suite_passed": 705,
+    "full_suite_repeated_this_journey": false
+  },
+  "read_checks_created_no_jobs_or_events": true,
+  "mail_sent": false,
+  "normal_database_modified": false
+}

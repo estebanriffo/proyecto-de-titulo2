@@ -19,13 +19,17 @@ class UserAdmin(admin.ModelAdmin):
     # Django Admin actualiza la fila del usuario antes de guardar sus grupos
     # dentro de la misma transacción, lo que serializa las ediciones en PostgreSQL.
     form = UserRolesForm
-    list_display = ("email", "is_active")
+    list_display = ("email", "active_status")
     list_filter = ("is_active", "groups")
     search_fields = ("email",)
     ordering = ("email",)
     fields = ("email", "is_active", "groups", "date_joined", "last_login")
     readonly_fields = ("email", "date_joined", "last_login")
     filter_horizontal = ()
+
+    @admin.display(description="Activo", ordering="is_active")
+    def active_status(self, obj):
+        return "Sí" if obj.is_active else "No"
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)

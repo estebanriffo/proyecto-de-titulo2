@@ -1,6 +1,6 @@
 {% extends 'activities/base.html' %}{% load static %}
 {% block title %}Preparar actividad · Aprendo a mi Ritmo{% endblock %}
-{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}"><link rel="stylesheet" href="{% static 'adaptations/visuals.css' %}">{% endblock %}
+{% block page_styles %}{{ block.super }}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}?v=visual-3"><link rel="stylesheet" href="{% static 'adaptations/visuals.css' %}?v=visual-3">{% endblock %}
 {% block main %}
 <div class="page-heading"><h1>Preparar una actividad</h1><p>Del material original a una propuesta que puedas revisar y publicar.</p></div>
 {% include 'adaptations/wizard/steps.html' with material_id=source.pk current_stage=stage %}

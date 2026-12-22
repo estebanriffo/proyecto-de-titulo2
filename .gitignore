@@ -16,6 +16,14 @@ private/
 /godotactividades/
 godot/adaptive-activities/.godot/
 *.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sqlite3
+.vscode/
 
 # Material académico y diagramas
 .archify/

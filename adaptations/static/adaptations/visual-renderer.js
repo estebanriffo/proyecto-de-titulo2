@@ -15,6 +15,9 @@
       const positions=cells(v), cols=v.layout==='row'?Math.max(1,v.count):v.columns;
       const rows=v.layout==='row'?1:v.rows;
       const drawing=svg('svg',{viewBox:`0 0 ${cols*32} ${rows*32}`,role:'img','aria-label':v.description});
+      // La celda conserva su tamaño entre etapas: cambia la cantidad de
+      // fichas, no su diámetro. El CSS reduce solo si falta espacio.
+      drawing.setAttribute('style',`--visual-width: ${cols*3}em`);
       drawing.classList.add('visual-tokens');
       for(const cell of positions){const x=cell.column*32+16,y=cell.row*32+16;
         const attrs={fill:v.fill||'#164F89',stroke:'currentColor','stroke-width':1.5};
@@ -31,7 +34,9 @@
       figure.append(image);
     }
     const caption=element('figcaption',v.description);figure.append(caption);
-    if(enlarge){const button=element('button','Ampliar figura');button.type='button';button.addEventListener('click',()=>{
+    if(enlarge){const button=element('button','Ampliar figura');button.type='button';
+      button.setAttribute('aria-label',`Ampliar figura: ${v.description}`);
+      button.addEventListener('click',()=>{
       const dialog=element('dialog');dialog.className='visual-dialog';dialog.setAttribute('aria-label','Figura ampliada');const close=element('button','Cerrar figura');close.type='button';
       dialog.append(close,render(v,urls,false));document.body.append(dialog);close.onclick=()=>dialog.close();
       dialog.addEventListener('close',()=>{dialog.remove();button.focus();});dialog.showModal();close.focus();

@@ -36,11 +36,12 @@
     <script src="{% static 'accounts/accessibility.js' %}?v=senadis-3" defer></script>
     <script src="{% static 'accounts/session-guard.js' %}?v=3" defer></script>
     <link rel="stylesheet" href="{% static 'accounts/page-session.css' %}?v=1">
-    <script src="{% static 'accounts/page-session.js' %}?v=1" defer></script>
+    <script src="{% static 'accounts/page-session.js' %}?v=2" defer></script>
     <link rel="stylesheet" href="{% static 'accounts/speech-selector.css' %}?v=5">
-    <script src="{% static 'accounts/speech-selector.js' %}?v=3" defer></script>
+    <script src="{% static 'accounts/speech-selector.js' %}?v=4" defer></script>
+    <link rel="stylesheet" href="{% static 'accounts/view-system.css' %}?v=3">
 </head>
-<body class="{% block body_class %}{% endblock %}"{% if user.is_authenticated %} data-form-user="{{ form_user_scope }}" data-session-status-url="{% url 'accounts:form_session_status' %}" data-login-url="{% url 'account_login' %}"{% endif %}>
+<body class="app-shell {% block body_class %}{% endblock %}"{% if user.is_authenticated %} data-form-user="{{ form_user_scope }}" data-session-status-url="{% url 'accounts:form_session_status' %}" data-login-url="{% url 'account_login' %}"{% endif %}>
     <a class="skip-link" href="#contenido">Ir al contenido</a>
     <header>
         {% block header %}{% include "shared/site_header.html" %}{% endblock %}

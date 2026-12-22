@@ -20,6 +20,13 @@ POSITIVE_SETTINGS = (
 @register(Tags.compatibility)
 def check_ai_configuration(app_configs, **kwargs):
     errors = []
+    for name in ("GEMINI_THINKING_LEVEL", "GEMINI_ANALYSIS_THINKING_LEVEL"):
+        level = getattr(settings, name)
+        if not isinstance(level, str) or level not in {"", "minimal", "low", "medium", "high", "xhigh"}:
+            errors.append(Error(
+                f"{name} debe ser vacío, minimal, low, medium, high o xhigh; comprueba la compatibilidad del modelo.",
+                id="adaptations.E009",
+            ))
     valid_numbers = set()
     for name in POSITIVE_SETTINGS:
         value = getattr(settings, name)

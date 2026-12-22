@@ -79,7 +79,10 @@
     }
     retry.addEventListener('click', () => check(true));
     document.addEventListener('visibilitychange', () => document.hidden ? pause() : check(true));
-    window.addEventListener('focus', () => check(true));
+    // focus() desde un iframe dispara este evento antes de completar el foco
+    // en el control de destino. Ocultar ahora guardaría el iframe y frustraría
+    // el retorno con Escape. Comprobar en la siguiente tarea conserva el destino.
+    window.addEventListener('focus', () => window.setTimeout(() => check(true), 0));
     window.addEventListener('online', () => check(true));
     window.addEventListener('pagehide', pause);
     window.addEventListener('pageshow', event => { if (event.persisted) check(true); });

@@ -1,0 +1,21 @@
+{
+  "fecha": "2026-12-17",
+  "entorno": "Windows 11, 16 procesadores logicos, PostgreSQL 18, loopback, DEBUG=False",
+  "consultas_por_respuesta": {"antes":99,"despues":53},
+  "condiciones": {"alumnos_simulados":100,"actividades":64,"hilos_totales":16,"conexion_segundos":60,"reintentos":false},
+  "pruebas": [
+    {"nombre":"referencia","procesos":1,"ciclos":4,"solicitudes":2000,"p95_ms":5645.74,"errores":0,"duracion_s":60.311},
+    {"nombre":"solo_codigo","procesos":1,"ciclos":4,"solicitudes":2000,"p95_ms":4514.21,"errores":0,"duracion_s":54.497},
+    {"nombre":"puertos_independientes_y_proxy","procesos":4,"ciclos":4,"solicitudes":2000,"p95_ms":2581.12,"errores":0,"duracion_s":33.488,"reparto":[502,498,492,508]},
+    {"nombre":"puertos_independientes_y_proxy_ampliada","procesos":4,"ciclos":8,"solicitudes":4000,"p95_ms":2748.72,"p99_ms":3222.44,"errores":0,"duracion_s":72.001,"reparto":[1021,1008,998,973]}
+  ],
+  "integridad_ampliada": {"alumnos":100,"ejecuciones":100,"respuestas":800,"claves_inicio":800},
+  "versiones": {"waitress":"3.0.2","caddy":"2.11.9"},
+  "verificacion_caddy": {"algoritmo":"SHA-512","archivo":"caddy_2.11.9_windows_amd64.zip","huella":"98753d5d42650383d00619ac70917a217141f9e92314185bf6c1b8b439cfcfdf8393da0ebb4675c8cb3b23d29a19aabe99dc5aca64fa1bfc3a1ba22509b06871"},
+  "alternativa_socket_compartido_descartada":true,
+  "validacion_final": {"pruebas":691,"resultado":"OK","duracion_s":299.140,"django_check":"OK","migraciones_nuevas":false,"pip_check":"OK","diff_check":"OK"},
+  "limpieza_verificada": {"base_qa":true,"base_test":true,"fixture_y_sesiones":true,"puertos_cerrados":[8001,8101,8102,8103,8104],"original_qa_hash_comprobado":true},
+  "capacidad_productiva_acreditada":false,
+  "gemini_real":false,
+  "correo_real":false
+}

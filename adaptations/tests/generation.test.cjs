@@ -24,7 +24,7 @@ const eventFor = button => ({target:form, submitter:button, stopped:false,
 const context = {HTMLFormElement:Form, WeakSet, document:{
   body:{dataset:{formUser:'same-user', sessionStatusUrl:'/session/', loginUrl:'/login/'}},
   getElementById:id => id === 'generation-form' ? form : id === 'generation-status' ? status : null,
-  addEventListener:(name,callback) => {guard=callback;}, createElement:tag => ({tag})},
+  addEventListener:(name,callback) => {guard=callback;}, createElement:tag => ({tag,children:[],append(node){this.children.push(node);}})},
   FormData:class {
     get(name) {return name === 'csrfmiddlewaretoken' ? token.value : 'fictitious';}
     getAll() {return ['graded_hints'];}
@@ -51,5 +51,18 @@ vm.runInContext(fs.readFileSync('adaptations/static/adaptations/generation.js','
   assert.match(status.textContent,/propuesta está lista/);
   assert.equal(status.children[0].href,'/draft/preview/');
   assert.equal(status.children[0].textContent,'Abrir la propuesta generada');
+  status.children=[];
+  await guard(eventFor(submitter));
+  finishGeneration({ok:true,json:async () => ({message:'La propuesta no es válida.',
+    validation_diagnostics:[{path:'private-provider-text'}],
+    validation_messages:['Ejercicio 1: Revisa las figuras de la secuencia.'],retry_url:'/source/?retry=failed'})});
+  await tick();
+  assert.equal(status.textContent,'La propuesta no es válida.');
+  assert.equal(status.children[0].tag,'ul');
+  assert.equal(status.children[0].children[0].textContent,'Ejercicio 1: Revisa las figuras de la secuencia.');
+  assert.equal(status.children[1].textContent,'Preparar reintento explícito');
+  assert.equal(status.children[1].href,'/source/?retry=failed');
+  assert.ok(!JSON.stringify(status).includes('private-provider-text'),'No mostrar rutas o contenido técnico del proveedor.');
+  assert.equal(fetches.filter(call=>call.url === '/generate/').length,2,'El enlace no inicia automáticamente otro intento.');
   console.log('Generación y sesión: CSRF renovado, relevo de estado ocupado, sin duplicados y enlace sin redirección: OK');
 })().catch(error=>{console.error(error);process.exitCode=1;});

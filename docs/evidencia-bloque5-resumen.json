@@ -1,0 +1,37 @@
+{
+  "fecha": "2026-12-17",
+  "entorno": "Windows 11, PostgreSQL 18, Waitress 3.0.2, WSGI 16 hilos, loopback, DEBUG=False",
+  "pruebas_django_finales": 687,
+  "pruebas_django_correctas": true,
+  "migraciones_nuevas": false,
+  "concurrencia": {
+    "ciclos_por_sesion": 4,
+    "peticiones_por_ciclo": 5,
+    "conexion_inicial_segundos": 0,
+    "conexion_final_segundos": 60,
+    "comprobacion_de_salud_final": true,
+    "series": [
+      {"sesiones":10,"solicitudes":200,"p95_inicial_ms":764.31,"p95_final_ms":601.55,"errores_iniciales":0,"errores_finales":0},
+      {"sesiones":50,"solicitudes":1000,"p95_inicial_ms":3705.78,"p95_final_ms":2704.71,"errores_iniciales":0,"errores_finales":0},
+      {"sesiones":100,"solicitudes":2000,"p95_inicial_ms":7509.21,"p95_final_ms":5358.14,"errores_iniciales":0,"errores_finales":0}
+    ],
+    "integridad_tras_las_tres_cargas_finales": {"estudiantes":100,"ejecuciones":100,"respuestas":640,"claves_de_inicio":640},
+    "objetivo_sin_degradacion_acreditado": false
+  },
+  "catalogo": {"actividades_disponibles":64,"tarjetas_por_pagina":12,"bytes_html_iniciales":60315,"bytes_html_finales":23309},
+  "registro_de_respuesta": {"consultas_iniciales":129,"consultas_finales":99},
+  "fcp": {
+    "instrumento":"PerformanceObserver paint buffered exclusivo de QA",
+    "cache":"parcialmente caliente",
+    "cpu_y_red":"sin limitacion artificial",
+    "ancho_escritorio":1280,
+    "ancho_movil_emulado":390,
+    "escritorio_ms": {"inicio":[132,64,68],"catalogo":[304,152,136],"progreso":[228,156,148],"relacionar":[132,116,116],"clasificar":[108,116,120],"elegir":[132,104,104],"ordenar":[108,120,112]},
+    "movil_emulado_ms": {"inicio":[68],"catalogo":[128],"progreso":[148],"relacionar":[100],"clasificar":[108],"elegir":[108],"ordenar":[108]},
+    "muestras":28,
+    "resultado_representativo_de_produccion":false
+  },
+  "limpieza": {"servidor_detenido":true,"base_qa_retirada":true,"base_test_retirada":true,"fixture_y_sesiones_retiradas":true,"hash_del_original_qa_comprobado":true,"viewport_restablecido":true,"pestanas_qa_cerradas":true},
+  "gemini_real_utilizado":false,
+  "correo_real_enviado":false
+}

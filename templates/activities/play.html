@@ -14,6 +14,7 @@
         <section aria-labelledby="review-title">
             <h2 id="review-title">Revisa antes de publicar</h2>
             <p>Comprueba la actividad y confirma estos criterios para habilitarla a los alumnos seleccionados.</p>
+            {% if course_destinations %}<h3>Cursos destinatarios</h3><ul>{% for course in course_destinations %}<li>{{ course.name }}: acceso para integrantes actuales y futuros. Un curso vacío no habilita alumnos todavía.</li>{% endfor %}</ul>{% endif %}
             <form class="activity-upload" method="post">
                 {% csrf_token %}
                 {% include "shared/form_errors.html" with form=review_form %}

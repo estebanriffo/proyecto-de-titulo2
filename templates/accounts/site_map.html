@@ -9,6 +9,7 @@
 {% if can_invite %}<li><a href="{% url 'accounts:invitations' %}">Enviar invitaciones</a></li>{% endif %}
 {% if can_manage_accounts %}<li><a href="{% url 'admin:accounts_user_changelist' %}">Gestionar cuentas y asignar roles</a></li>{% if educational_role != 'docente' %}<li><a href="{% url 'activities:manage' %}">Gestionar actividades</a></li><li><a href="{% url 'learning:results' %}">Revisar resultados</a></li><li><a href="{% url 'adaptations:list' %}">Adaptar actividades</a></li>{% endif %}{% endif %}
 {% if can_contact_support %}<li><a href="{% url 'accounts:support' %}">Soporte</a></li>{% endif %}
+{% if can_manage_courses and educational_role != 'docente' %}<li><a href="{% url 'courses:list' %}">Cursos</a></li>{% endif %}
 {% else %}<li><a href="{% url 'account_login' %}">Iniciar sesión</a></li><li><a href="{% url 'account_reset_password' %}">Recuperar contraseña</a></li>{% endif %}
 <li><a href="{% url 'accessibility_help' %}">Ayuda de uso y accesibilidad</a></li></ul>
 {% endblock %}

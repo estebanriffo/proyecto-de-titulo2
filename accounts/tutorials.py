@@ -19,16 +19,16 @@ def section_tutorial(section, role):
     if role not in {"estudiante", "docente"} or (section == "progress" and role != "estudiante"):
         return None
     texts = {
-        "progress": "Este será tu espacio para consultar tus avances; todavía no muestra resultados. Por ahora solo contiene esta guía. Puedes practicar las actividades asignadas desde Actividades.",
+        "progress": "Aquí puedes ver tus prácticas recientes, cuántas partes resolviste y cuáles puedes continuar. Continuar actividad abre la misma actividad; Volver a practicar permite intentarla otra vez. Las prácticas finalizadas pueden tener partes pendientes. Solo aparecen tus registros vigentes de actividades que sigues teniendo asignadas. Las actividades que no registran resultados no aparecen en este historial.",
     }
     return guide(SECTION_TITLES[section], texts[section]) if section in texts else None
 
 
 def home_tutorial(role):
     if role == "estudiante":
-        text = "Desde este inicio puedes abrir Actividades para practicar lo que te haya asignado tu docente. Mi progreso solo tiene una guía por ahora. Soporte permite enviar un mensaje con una imagen opcional. Configuración permite ajustar la presentación y el volumen; Escuchar los textos permite elegir un texto y oírlo con la bocina lateral. Ayuda de uso explica los controles."
+        text = "Desde este inicio puedes abrir Actividades para practicar lo que te haya asignado tu docente. Mi progreso muestra tus prácticas y las partes que resolviste. Soporte permite enviar un mensaje con una imagen opcional. Configuración permite ajustar la presentación y el volumen; Escuchar los textos permite elegir un texto y oírlo con la bocina lateral. Ayuda de uso explica los controles."
     elif role == "docente":
-        text = "Desde este inicio puedes Adaptar actividades, Gestionar actividades Godot, Revisar resultados y Enviar invitaciones. Toda propuesta de inteligencia artificial requiere revisión docente antes de publicarse. Soporte permite enviar un mensaje con una imagen opcional. Configuración ajusta la presentación y el volumen; la bocina lateral permite escuchar los textos. Ayuda de uso explica los controles."
+        text = "Desde este inicio puedes gestionar Mis cursos, Adaptar actividades, Gestionar actividades Godot, Revisar resultados y Enviar invitaciones. Toda propuesta de inteligencia artificial requiere revisión docente antes de publicarse. Soporte permite enviar un mensaje con una imagen opcional. Configuración ajusta la presentación y el volumen; la bocina lateral permite escuchar los textos. Ayuda de uso explica los controles."
     else:
         return None
     return guide("Inicio", text)
@@ -59,6 +59,8 @@ def adaptive_activity_tutorial(content):
 
 
 def tutorial_for_view(view_name, role):
+    if view_name.startswith("courses:") and role in {"docente", "administrador"}:
+        return guide("Cursos", "Crea un curso y busca alumnos por su correo completo. Buscar no los incorpora: confirma los accesos antes de añadirlos. Un alumno puede estar en varios cursos. Asignar actividad comparte una publicación del responsable con los integrantes actuales y futuros. Retirar un alumno o archivar el curso elimina solo esa vía de acceso; las asignaciones individuales permanecen. Un conflicto indica que debes revisar la versión actual.")
     if view_name == "accounts:support" and role in {"estudiante", "docente", "administrador"}:
         helper = "a tu docente" if role == "estudiante" else "al administrador de tu institución"
         return guide("Soporte", "Elige un tema y explica qué ocurrió. Puedes añadir una imagen PNG, JPG o WebP. Enviar mensaje lo remite al correo de soporte; la confirmación aparece después del envío aceptado. Comprobar envío consulta un envío pendiente sin repetirlo. No compartas contraseñas ni datos de otras personas. Si el servicio no está disponible, pide ayuda " + helper + ".")
@@ -71,7 +73,7 @@ def tutorial_for_view(view_name, role):
             return section_tutorial(section, role)
     common = {
         "accessibility_help": ("Ayuda de uso", "El índice permite ir a las explicaciones de navegación, lectura, tutoriales, actividades y guardado. Configuración ajusta la presentación; la bocina lateral lee el texto que elijas. El mapa del sitio reúne los accesos de tu rol."),
-        "site_map": ("Mapa del sitio", "Aquí se reúnen los enlaces a las funciones disponibles para tu cuenta. Elige una sección para abrirla. Solo tutorial identifica páginas que todavía no tienen otras funciones; las actividades individuales se encuentran dentro de su sección."),
+        "site_map": ("Mapa del sitio", "Aquí se reúnen los enlaces a las funciones disponibles para tu cuenta. Elige una sección para abrirla. Las actividades individuales se encuentran dentro de su sección."),
         "activities:play": ("Actividad", "Lee las instrucciones y utiliza los controles disponibles. La página indica si registra resultados y cómo detener o finalizar la actividad."),
     }
     if view_name in common:

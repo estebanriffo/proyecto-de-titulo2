@@ -5,6 +5,7 @@ from django.urls import reverse
 
 from .access import can_contact_support, can_invite, can_manage_accounts, get_educational_roles, get_roles, page_session_scope
 from .tutorials import tutorial_for_view
+from courses.access import can_manage_courses
 
 
 def email_delivery(request):
@@ -42,13 +43,14 @@ def role_navigation(request):
             },
             {
                 "title": "Mi progreso",
-                "description": "Conoce el espacio para tus avances. Por ahora, solo tiene un tutorial.",
+                "description": "Mira tus prácticas y lo que ya resolviste. Puedes continuar a tu ritmo.",
                 "action": "Ver mi progreso",
                 "url": reverse("accounts:progress"),
-                "tutorial_only": True,
             },
         ],
         "docente": [
+            {"title": "Mis cursos", "description": "Organiza alumnos registrados y comparte actividades con cada grupo.",
+             "action": "Gestionar mis cursos", "url": reverse("courses:list")},
             {
                 "title": "Adaptar actividades",
                 "description": "Prepara material y revisa propuestas antes de publicarlas.",
@@ -74,6 +76,7 @@ def role_navigation(request):
     section_url = {
         "adaptations": reverse("adaptations:list"),
         "learning": reverse("learning:results"),
+        "courses": reverse("courses:list"),
         "activities": reverse("activities:list" if educational_role == "estudiante" else "activities:manage"),
     }.get(namespace, "")
 
@@ -82,10 +85,14 @@ def role_navigation(request):
     support_allowed = can_contact_support(request.user, roles)
     if support_allowed and getattr(request.resolver_match, "view_name", "") == "accounts:support":
         tutorial = tutorial_for_view("accounts:support", educational_role or "administrador")
+    courses_allowed = can_manage_courses(request.user)
+    if courses_allowed and namespace == "courses":
+        tutorial = tutorial_for_view("courses:detail", educational_role or "administrador")
     return {
         "tutorial": tutorial,
         "show_tutorial_intro": bool(tutorial and educational_role and request.method == "GET" and not request.user.tutorial_intro_seen),
         "can_contact_support": support_allowed,
+        "can_manage_courses": courses_allowed,
         "current_function_url": section_url,
         "roles": roles,
         "educational_role": educational_role,

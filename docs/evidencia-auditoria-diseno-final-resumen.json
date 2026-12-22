@@ -1,0 +1,350 @@
+{
+  "follow_up_resolution": {
+    "status": "completed",
+    "authenticated_routes": 26,
+    "all_complete": true,
+    "load_warnings": 0,
+    "violations": 0,
+    "minimum_score": 100,
+    "evidence": "evidencia-auditoria-autenticada-26-resumen.json",
+    "historical_results_preserved": true
+  },
+  "date": "2026-12-22T09:41:37.715652-03:00",
+  "tool": "Lighthouse",
+  "version": "13.6.0",
+  "method": {
+    "environment": "QA local aislado con tres cuentas ficticias",
+    "engine": "Edge headless",
+    "category": "accessibility",
+    "profile": "desktop",
+    "unexpected_redirects_accepted": false,
+    "preliminary_authentication_probes": 3,
+    "initial_routes": 30,
+    "affected_routes_repeated_after_reload": 8,
+    "requested_path_verified": true,
+    "authenticated_surface_completely_verified": false
+  },
+  "final_audits": [
+    {
+      "role": "public",
+      "view": "login",
+      "score": 100,
+      "violations": 0,
+      "complete": true,
+      "load_warning": false
+    },
+    {
+      "role": "public",
+      "view": "reset",
+      "score": 100,
+      "violations": 0,
+      "complete": true,
+      "load_warning": false
+    },
+    {
+      "role": "public",
+      "view": "help",
+      "score": 100,
+      "violations": 0,
+      "complete": true,
+      "load_warning": false
+    },
+    {
+      "role": "public",
+      "view": "map",
+      "score": 100,
+      "violations": 0,
+      "complete": true,
+      "load_warning": false
+    },
+    {
+      "role": "student",
+      "view": "home",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "student",
+      "view": "catalogue",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "student",
+      "view": "progress",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "student",
+      "view": "support",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "student",
+      "view": "relacionar",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "student",
+      "view": "clasificar",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "student",
+      "view": "elegir",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "student",
+      "view": "ordenar",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "home",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "materials",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "upload",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "source",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "prepare",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "editor",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "publish",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "results",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "report",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "courses",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "course-new",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "course",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "course-edit",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "invitations",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "teacher",
+      "view": "manage",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "admin",
+      "view": "home",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "admin",
+      "view": "users",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    },
+    {
+      "role": "admin",
+      "view": "user-form",
+      "score": 100,
+      "violations": 0,
+      "complete": false,
+      "load_warning": true
+    }
+  ],
+  "reflow": {
+    "viewport_width": 320,
+    "observed_client_width": 305,
+    "observations": 34,
+    "distinct_role_views": 31,
+    "educational_font_px": 48,
+    "public_and_admin_font_px": 16,
+    "educational_preferences": [
+      "OpenDyslexic",
+      "espaciado ampliado",
+      "alto contraste"
+    ],
+    "before_fix_scroll_width": {
+      "teacher-prepare": 349,
+      "teacher-editor": 349,
+      "teacher-publish": 349
+    },
+    "all_final_scroll_widths": 305,
+    "final_duplicate_ids": 0,
+    "final_broken_aria_references": 0
+  },
+  "fixes": [
+    "Nombre accesible de Ampliar figura incluye su descripción",
+    "Pasos del recorrido docente caben en una columna en pantallas estrechas"
+  ],
+  "keyboard": {
+    "skip_to_content_student": true,
+    "skip_to_content_admin": true,
+    "settings_escape_and_focus_return": true,
+    "figure_escape_and_focus_return": true,
+    "figure_name_identifies_quantity": true,
+    "support_error_link_focus": true,
+    "course_error_link_focus": true
+  },
+  "tests": {
+    "django_passed": 36,
+    "django_seconds": 7.642,
+    "javascript_suites_passed": 3,
+    "renderer_regression_failed_before_fix": true,
+    "django_check_passed": true,
+    "full_backend_suite_repeated": false
+  },
+  "integrity": {
+    "content_roles_and_events_unchanged": true,
+    "new_empty_runs_from_browser_session_recovery": 1,
+    "source_files_unchanged": true,
+    "users": 3,
+    "runs": 3,
+    "events": 3,
+    "support_submissions": 0,
+    "provider_jobs": 2,
+    "editor_revision": 1,
+    "gemini_disabled": true
+  },
+  "file_sha256": {
+    "adaptations/static/adaptations/visual-renderer.js": "d4c69a58c305d2d2da33a08c4d76f5186760103ba3163b9798bd36d5a18424a6",
+    "adaptations/static/adaptations/wizard.css": "d7771951912cde3ad942ed8f653f63126cc4cbb8e9bdc14f575315a8ad9830ce",
+    "accounts/static/accounts/view-system.css": "965c3b5e5c3df160795bc20028fac49a8a948d57d0a293145183ead09b167816",
+    "templates/adaptations/editor.html": "b924befae50fee3073bedf3552ee36cbd97cccd0eccc7162a3d9d84ec4277f31",
+    "templates/adaptations/preview.html": "41e5198d1437ed5e99902c1d80e82453618f6faca807c71f4b4febea56a9f274",
+    "templates/adaptations/review.html": "6d4bf2838b0e9aa9353eb0c7bbc9dd5e7868237e674cc52f1130a40acd1a6c00",
+    "templates/adaptations/wizard/prepare.html": "c895d7d2140860f4e4c7f8a2dc14cbe9f31533658f8f71a63d3e924c189a930f",
+    "templates/adaptations/list.html": "194047cf5f166eaee1d3a4eb25c38219eb1ae9208c748cefdb3052f9333e55fe"
+  },
+  "limitations": [
+    "No es certificación WCAG",
+    "DOM y alternativa HTML; no acredita el interior del Canvas/WASM",
+    "Sin nueva confirmación audible de Narrador",
+    "Pendientes dispositivos físicos y validación docente/PIE"
+  ],
+  "measurement_status": "partial_authenticated_load_warning",
+  "rectification": {
+    "checked_at": "2026-12-22T14:44:16.939902-03:00",
+    "initial_reports_with_load_warnings": 26,
+    "repeated_reports_with_load_warnings": 8,
+    "authenticated_routes_require_repetition": 26,
+    "reported_100_does_not_close_authenticated_audit": true,
+    "manual_checks_preserve_their_scope": true,
+    "original_file_hashes_are_historical": true,
+    "follow_up": "docs/pruebas-narrador-diseno-final-2026-12-22.md"
+  }
+}

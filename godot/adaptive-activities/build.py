@@ -19,7 +19,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from activities.packages import ALLOWED_EXTENSIONS
 from adaptations.services.godot import import_adaptable_zip
 
-TEMPLATE_VERSION = "1.1.4"
+TEMPLATE_VERSION = "1.1.13"
 
 
 def run(command):
@@ -39,6 +39,7 @@ def build():
         raise RuntimeError("El editor no coincide con las plantillas descargadas.")
     run([str(editor), "--headless", "--path", str(PROJECT), "--script", "res://test_scenes.gd"])
     run([str(editor), "--headless", "--path", str(PROJECT), "--script", "res://test_visuals.gd"])
+    run([str(editor), "--headless", "--path", str(PROJECT), "--script", "res://test_layout.gd"])
     staging = ROOT / "private/godot-build"
     staging.mkdir(parents=True, exist_ok=True)
     # No copiar ejemplos JSON ni scripts Python al proyecto que se empaqueta.

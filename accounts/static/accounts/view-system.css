@@ -1,0 +1,237 @@
+/* Presentación común para todos los perfiles. Los enlaces conservan su
+   semántica y destino: solo comparten el aspecto de los botones. */
+:root {
+    --view-page: #eef4f8;
+    --view-surface: #fff;
+    --view-ink: #17334c;
+    --view-border: #8da4b7;
+    --view-link-bg: #fff;
+    --view-link-ink: #164f89;
+    --view-radius: .65rem;
+    --view-gap: 1.25rem;
+    --view-padding: clamp(1rem, 2.5vw, 2rem);
+}
+html[data-personalized] {
+    --view-page: var(--personal-body);
+    --view-surface: var(--personal-body);
+    --view-ink: var(--personal-body-text);
+    --view-border: currentColor;
+    --view-link-bg: var(--personal-body);
+    --view-link-ink: var(--personal-body-text);
+}
+body.app-shell:not(.admin-shell) {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--view-page);
+}
+body.app-shell > header {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 1rem max(1rem, calc((100% - 76rem) / 2));
+    border-bottom: 1px solid var(--view-border);
+}
+body.app-shell > header:not(:has(.header-bar)) {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+body.app-shell > main {
+    flex: 1;
+    width: min(calc(100% - 2rem), 76rem);
+    max-width: 76rem;
+    margin: 1.5rem auto;
+    padding: var(--view-padding);
+    border: 1px solid var(--view-border);
+    border-radius: var(--view-radius);
+    background-color: var(--view-surface);
+    color: var(--view-ink);
+    overflow-wrap: anywhere;
+}
+body.app-shell > main > :first-child { margin-block-start: 0; }
+body.app-shell > main > :last-child { margin-block-end: 0; }
+body.app-shell > main > :is(section, aside, form, details, nav, .page-heading) {
+    min-width: 0;
+    margin-block: var(--view-gap);
+    padding: var(--view-padding);
+    border: 1px solid var(--view-border);
+    border-radius: var(--view-radius);
+}
+body.app-shell > main > :is(section, aside, form, details, nav, .page-heading):not(.welcome):not(.role-conflict):not(.error-summary) {
+    background-color: var(--view-surface);
+    color: var(--view-ink);
+}
+body.app-shell .page-heading > :first-child,
+body.app-shell .orientation h2 { margin-block-start: 0; }
+body.app-shell .orientation { border: 1px solid var(--view-border); }
+body.app-shell > main > p:not(:empty) {
+    padding: 1rem;
+    border: 1px solid var(--view-border);
+    border-radius: var(--view-radius);
+    background-color: var(--view-surface);
+    color: var(--view-ink);
+}
+body.app-shell main h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.3; }
+body.app-shell main > form { max-width: 52rem; }
+body.app-shell main :is(section, article, aside, form, fieldset, details, nav) { min-width: 0; }
+body.app-shell main :is(h1, h2, h3) { overflow-wrap: anywhere; }
+body.app-shell a[href]:where(:not(.skip-link):not(.skip-to-content-link)) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .35rem;
+    min-width: 44px;
+    min-height: max(44px, 2.75rem);
+    max-width: 100%;
+    margin-block: .2rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--view-link-ink);
+    border-radius: .4rem;
+    background-color: var(--view-link-bg);
+    color: var(--view-link-ink);
+    font: inherit;
+    font-weight: 650;
+    line-height: 1.5;
+    text-decoration: none;
+    text-align: start;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+body.app-shell a[href]:where(:not(.skip-link):not(.skip-to-content-link)):hover {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+body.app-shell a[href][aria-current] {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+    font-weight: 750;
+}
+body.app-shell a.action-link {
+    background-color: #164f89;
+    color: #fff;
+    border-color: #164f89;
+}
+body.app-shell a.result-button,
+html[data-personalized] body.app-shell main a.result-button {
+    background-color: var(--view-link-bg);
+    color: var(--view-link-ink);
+    border-color: var(--view-link-ink);
+}
+html[data-high-contrast="true"] body.app-shell a[href],
+html[data-simple-presentation="true"] body.app-shell a[href] {
+    background-color: var(--view-link-bg);
+    color: var(--view-link-ink);
+    border-color: currentColor;
+}
+body.app-shell .main-nav,
+body.app-shell .site-footer nav {
+    gap: .6rem;
+    padding-block: .5rem;
+    align-items: stretch;
+}
+body.app-shell .main-nav > :is(a, button) {
+    justify-content: center;
+    min-height: max(44px, 2.75rem);
+    padding: .55rem .85rem;
+    font: inherit;
+    font-weight: 650;
+    line-height: 1.5;
+}
+body.app-shell .main-nav > button { margin-block: .2rem; border: 1px solid currentColor; border-radius: .4rem; }
+body.app-shell .site-footer { gap: 1rem; }
+body.app-shell .site-footer > div { padding: 1rem; border: 1px solid var(--view-border); border-radius: var(--view-radius); }
+body.app-shell .no-script { border: 1px solid var(--view-border); border-radius: var(--view-radius); margin: 1rem; }
+/* El administrador comparte contornos, botones y escala; sus variables
+   nativas conservan también el tema oscuro y el contraste de Django. */
+body.admin-shell {
+    --primary: #164f89;
+    --secondary: #17334c;
+    --header-bg: #17334c;
+    --header-color: #fff;
+    --header-branding-color: #fff;
+    --breadcrumbs-bg: #164f89;
+    --breadcrumbs-fg: #fff;
+    --button-bg: #164f89;
+    --default-button-bg: #164f89;
+    --view-page: var(--body-bg);
+    --view-surface: var(--body-bg);
+    --view-ink: var(--body-fg);
+    --view-border: var(--body-quiet-color);
+    --view-link-bg: var(--body-bg);
+    --view-link-ink: var(--link-fg);
+    font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+body.admin-shell #content {
+    box-sizing: border-box;
+    width: calc(100% - 2rem);
+    max-width: 76rem;
+    margin: 1.5rem auto;
+    padding: var(--view-padding);
+    border: 1px solid var(--view-border);
+    border-radius: var(--view-radius);
+    background-color: var(--view-surface);
+    color: var(--view-ink);
+    min-width: 0;
+}
+body.admin-shell :is(#content-main, #content-related, #nav-sidebar, #changelist, .module, .submit-row) {
+    box-sizing: border-box;
+    min-width: 0;
+    border-radius: var(--view-radius);
+}
+body.admin-shell :is(#content-related, .module, .submit-row) { border: 1px solid var(--view-border); }
+body.admin-shell .breadcrumbs { margin: 1rem; padding: 1rem; border-radius: var(--view-radius); }
+body.admin-shell #header { gap: 1rem; padding: 1rem 2rem; }
+/* Django fija texto blanco en el encabezado y la sección activa; los enlaces con recuadro
+   necesitan conservar juntos su fondo y su color en ambos temas. */
+body.admin-shell #header a[href],
+body.admin-shell #nav-sidebar .current-app a.section[href] {
+    background-color: var(--view-link-bg);
+    color: var(--view-link-ink);
+    border-color: var(--view-link-ink);
+}
+body.admin-shell #user-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+body.admin-shell #user-tools { font-size: .9rem; text-transform: none; }
+body.admin-shell #logout-form { margin: 0; }
+body.admin-shell #logout-form button { min-height: 44px; padding: .55rem .85rem; border: 1px solid currentColor; border-radius: .4rem; font: inherit; text-transform: none; }
+body.admin-shell a:is(.addlink, .changelink, .deletelink) { padding-inline-start: 2rem; background-position: .5rem center; }
+body.admin-shell .results { max-width: 100%; overflow-x: auto; }
+body.admin-shell .object-tools { display: flex; flex-wrap: wrap; gap: .5rem; float: none; margin: 0 0 1rem; padding: 0; }
+body.admin-shell .object-tools li { float: none; padding: 0; }
+body.admin-shell :is(.module, #content-main) table { width: 100%; }
+body.admin-shell :is(input, select, textarea) { max-width: 100%; box-sizing: border-box; font: inherit; }
+body.admin-shell.dashboard #content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); gap: var(--view-gap); align-items: start; }
+body.admin-shell.dashboard #content > h1 { grid-column: 1 / -1; }
+body.admin-shell.dashboard :is(#content-main, #content-related) { float: none; width: auto; margin: 0; }
+body.admin-shell.dashboard .module { overflow-x: auto; }
+body.admin-shell.dashboard .module table { min-width: 30rem; }
+body.admin-shell.dashboard .module th { width: auto; }
+body.admin-shell.dashboard .module td a { min-width: 6rem; }
+body.admin-shell :is(.module, #changelist) table { font-size: 1rem; }
+body.admin-shell :is(.module, #changelist) :is(th, td) { font-size: 1rem; }
+body.admin-shell .module :is(h2, caption) { text-transform: none; background-color: #164f89; color: #fff; }
+body.admin-shell #branding { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+body.admin-shell #branding > :is(div, a) { min-width: 0; margin: 0; }
+body.admin-shell #site-name a { color: var(--view-link-ink); font-size: 1.25rem; }
+@media (max-width: 50rem) {
+    body.app-shell .main-nav { display: flex; flex-wrap: wrap; }
+    body.app-shell .main-nav > :is(a, button) { flex: 1 1 12rem; }
+    body.admin-shell #content { width: calc(100% - 1rem); }
+    body.admin-shell #header { padding: 1rem; }
+    body.admin-shell #content-related { width: 100%; margin: 1rem 0; }
+    body.admin-shell.dashboard #content { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 32rem) {
+    body.app-shell > main { width: calc(100% - 1rem); margin-block: 1rem; }
+    body.app-shell .main-nav > :is(a, button) { flex-basis: 100%; }
+    body.app-shell .site-footer nav { width: 100%; }
+    body.app-shell .site-footer nav a { width: 100%; }
+}
+@media (forced-colors: active) {
+    body.app-shell a[href] { border: 1px solid LinkText; }
+}

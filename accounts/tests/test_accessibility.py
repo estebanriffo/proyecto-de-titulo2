@@ -67,6 +67,41 @@ class AccessibilityNavigationTests(TestCase):
         self.assertContains(response, 'aria-invalid="true"')
         self.assertNotContains(response, "secreto-no-visible")
 
+    def test_admin_search_has_spanish_label_and_keeps_active_filter(self):
+        self.sign_in("administrador")
+        admin = User.objects.get(email="administrador@accesibilidad.example")
+        admin.is_staff = True
+        admin.save(update_fields=["is_staff"])
+        User.objects.create_user("busqueda-activa@accesibilidad.example")
+        User.objects.create_user("busqueda-inactiva@accesibilidad.example", is_active=False)
+        response = self.client.get(reverse("admin:accounts_user_changelist"),
+                                   {"q": "busqueda-", "is_active__exact": "1"})
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn('<span class="visually-hidden">Buscar</span>', html)
+        self.assertNotIn('alt="Search"', html)
+        nodes = Markup(html).nodes
+        self.assertTrue(any(tag == "label" and attrs.get("for") == "searchbar" for tag, attrs in nodes))
+        self.assertTrue(any(tag == "input" and attrs.get("name") == "is_active__exact"
+                            and attrs.get("value") == "1" for tag, attrs in nodes))
+        self.assertContains(response, "busqueda-activa@accesibilidad.example")
+        self.assertNotContains(response, "busqueda-inactiva@accesibilidad.example")
+
+    def test_admin_account_state_uses_spanish_text_and_keeps_sorting(self):
+        self.sign_in("administrador")
+        admin = User.objects.get(email="administrador@accesibilidad.example")
+        admin.is_staff = True
+        admin.save(update_fields=["is_staff"])
+        User.objects.create_user("estado-activo@accesibilidad.example")
+        User.objects.create_user("estado-inactivo@accesibilidad.example", is_active=False)
+        response = self.client.get(reverse("admin:accounts_user_changelist"), {"q": "estado-", "o": "1"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<td class="field-active_status">Sí</td>', html=True)
+        self.assertContains(response, '<td class="field-active_status">No</td>', html=True)
+        self.assertNotContains(response, 'alt="True"')
+        self.assertNotContains(response, 'alt="False"')
+        self.assertEqual([user.is_active for user in response.context["cl"].result_list], [False, True])
+
 class AccessibleFormTests(SimpleTestCase):
     def test_grouped_errors_and_help_are_associated(self):
         class Example(forms.Form):

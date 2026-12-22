@@ -1,0 +1,77 @@
+{
+  "automatic_follow_up": {
+    "status": "completed",
+    "authenticated_routes": 26,
+    "all_complete": true,
+    "load_warnings": 0,
+    "violations": 0,
+    "minimum_score": 100,
+    "evidence": "evidencia-auditoria-autenticada-26-resumen.json",
+    "additional_audio_confirmations": false
+  },
+  "checked_at": "2026-12-22T14:42:27.673975-03:00",
+  "environment": "QA local aislado con datos ficticios",
+  "reader": "Narrador de Windows",
+  "browser": "Edge",
+  "user_confirmed": [
+    "figura de dos fichas y retorno de foco",
+    "diálogo Configuración, fuente y retorno de foco",
+    "campo y error de Soporte",
+    "editor: salto entre vista previa y propuesta editable",
+    "etiquetas y valores del detalle de resultados",
+    "estado y secciones del informe"
+  ],
+  "admin_audio_confirmed": false,
+  "admin_search_completed": false,
+  "admin_permission_form_completed": false,
+  "admin_progress": "Listado y etiqueta Buscar inspeccionados; búsqueda preparada, sin resultado final confirmado antes del cierre solicitado.",
+  "fix": {
+    "area": "colores de navegación administrativa",
+    "header_and_active_sidebar": true,
+    "cache_version": 3,
+    "native_light_and_dark_header_checked": true,
+    "native_light_active_sidebar_checked": true,
+    "native_theme_restored": "auto"
+  },
+  "verification": {
+    "django_accessibility_tests": 10,
+    "full_backend_suite_repeated": false,
+    "diff_check": true
+  },
+  "lighthouse": {
+    "reported_score": 100,
+    "complete": false,
+    "load_warnings_present": true,
+    "score_not_accepted_as_complete_audit": true
+  },
+  "integrity": {
+    "users": 3,
+    "roles": {
+      "teacher": [
+        "docente"
+      ],
+      "student": [
+        "estudiante"
+      ],
+      "admin": [
+        "administrador"
+      ]
+    },
+    "runs": 3,
+    "events": 3,
+    "support_submissions": 0,
+    "provider_requests": 2,
+    "editor_revision": 1,
+    "editor_status": "draft",
+    "report_status": "draft",
+    "report_reviewed": false,
+    "source_files_match": true
+  },
+  "narrator_running_at_last_inventory": false,
+  "temporary_qa_environment_preserved": true,
+  "other_user_apps_preserved": true,
+  "real_provider_calls": 0,
+  "external_mail": false,
+  "env_changed": false,
+  "commit_or_push": false
+}

@@ -45,12 +45,14 @@ class CatalogueIntegrationTests(PipelineFixture):
         self.assertContains(self.client.get(reverse("activities:play", args=[legacy.pk])), "No se guardan intentos")
         self.assertEqual(StudentActivityRun.objects.count(), before)
 
-    def test_estudiante_accede_solo_al_tutorial_de_progreso_general(self):
+    def test_estudiante_accede_a_su_progreso_sin_habilitar_resultados_docentes(self):
         self.client.force_login(self.student)
         response = self.client.get(reverse("accounts:authorized"))
         self.assertContains(response, "Mi progreso")
         self.assertContains(response, reverse("accounts:progress"))
-        self.assertContains(self.client.get(reverse("accounts:progress")), "solo contiene su tutorial")
+        progress = self.client.get(reverse("accounts:progress"))
+        self.assertContains(progress, "Tus prácticas recientes")
+        self.assertNotContains(progress, "solo contiene su tutorial")
         self.assertNotContains(response, reverse("learning:results"))
         self.assertNotContains(response, reverse("adaptations:list"))
         response = self.client.get(reverse("activities:list"))

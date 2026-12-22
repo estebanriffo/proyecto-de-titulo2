@@ -109,10 +109,11 @@ def publication(request, adaptation_id):
     if preparing and form.is_valid():
         try:
             draft = prepare_publication(user=request.user, adaptation_id=draft.pk, revision=form.cleaned_data["revision"],
-                student_ids=list(form.cleaned_data["students"].values_list("pk", flat=True)), cover=form.cleaned_data["image"])
+                student_ids=list(form.cleaned_data["students"].values_list("pk", flat=True)), cover=form.cleaned_data["image"],
+                course_ids=list(form.cleaned_data["courses"].values_list("pk", flat=True)))
         except (ValidationError, OSError) as error:
             form.add_error(None, error if isinstance(error, ValidationError) else "No se pudo guardar la portada. Inténtalo otra vez.")
-            status = 409 if getattr(error, "code", None) == "revision_conflict" else 400
+            status = 409 if getattr(error, "code", None) in {"revision_conflict", "course_revision_conflict"} else 400
         else:
             return redirect("adaptations:publish", adaptation_id=draft.pk)
     elif reviewing and review.is_valid():
@@ -121,12 +122,14 @@ def publication(request, adaptation_id):
                     checks={key: review.cleaned_data[key] for key in review_keys(draft.content)})
         except (ValidationError, OSError) as error:
             review.add_error(None, error if isinstance(error, ValidationError) else "No se pudo publicar. Se conserva el borrador para volver a intentarlo.")
-            status = 409 if getattr(error, "code", None) == "revision_conflict" else 400
+            status = 409 if getattr(error, "code", None) in {"revision_conflict", "course_revision_conflict"} else 400
         else:
             return redirect("activities:play", pk=activity.pk)
     from django.contrib.auth import get_user_model
     students = get_user_model().objects.filter(pk__in=draft.publication_settings.get("student_ids", [])).order_by("email")
-    return render(request, "adaptations/review.html", {"draft": draft, "form": form, "review": review, "students": students}, status=status)
+    from courses.models import Course
+    selected_courses = Course.objects.filter(pk__in=draft.publication_settings.get("course_ids", []), owner_id=draft.owner_id)
+    return render(request, "adaptations/review.html", {"draft": draft, "form": form, "review": review, "students": students, "selected_courses": selected_courses}, status=status)
 
 
 @never_cache

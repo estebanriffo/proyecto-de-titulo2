@@ -1,0 +1,505 @@
+{
+  "checked_at": "2026-12-22T14:58:42.184022-03:00",
+  "tool": "Lighthouse",
+  "version": "13.6.0",
+  "browser": "Edge headless",
+  "category": "accessibility",
+  "environment": "QA local aislado con tres cuentas ficticias",
+  "coverage": {
+    "student": 8,
+    "teacher": 15,
+    "admin": 3,
+    "total": 26
+  },
+  "all_complete": true,
+  "load_warnings": 0,
+  "violations": 0,
+  "minimum_score": 100,
+  "maximum_score": 100,
+  "diagnosis": {
+    "previous_header_only_authentication": true,
+    "reproduced_document_http_200": true,
+    "reproduced_session_http_401": true,
+    "reproduced_hidden_content": true,
+    "previous_score_not_accepted": true,
+    "fix": "Cookies reales de QA en el perfil temporal de Lighthouse antes de navegar"
+  },
+  "acceptance": {
+    "document_http_200": true,
+    "session_checks_http_200": true,
+    "exact_path_and_expected_heading": true,
+    "expected_identity_and_role": true,
+    "visible_main_before_and_after": true,
+    "stylesheets_loaded_before_and_after": true,
+    "no_session_shield_during_checks": true,
+    "no_load_warnings_or_runtime_errors": true,
+    "optional_favicon_404_excluded_explicitly": true
+  },
+  "views": [
+    {
+      "role": "student",
+      "view": "home",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Tu espacio para aprender a tu ritmo.",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 7,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "student",
+      "view": "catalogue",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Actividades",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 8,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "student",
+      "view": "progress",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Mi progreso",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "student",
+      "view": "support",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Soporte",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "student",
+      "view": "relacionar",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Animales",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 10,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "student",
+      "view": "clasificar",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Animales",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 10,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "student",
+      "view": "elegir",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Animales",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 10,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "student",
+      "view": "ordenar",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Animales",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 10,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "home",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Un espacio para acompañar el aprendizaje.",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 7,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "materials",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Adaptar actividades",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "upload",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Preparar material",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 8,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "source",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Revisar material y apoyos",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 8,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "prepare",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Preparar una actividad",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 10,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "editor",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Editar borrador",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 12,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "publish",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Revisar publicación de la copia",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "results",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Resultados de estudiantes",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "report",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Informe pedagógico",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "courses",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Mis cursos",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "course-new",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Crear curso",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "course",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Matematicas - revision de interfaz",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "course-edit",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Editar curso",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 9,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "invitations",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Invitar a una persona",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 6,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "teacher",
+      "view": "manage",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Gestionar actividades",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 8,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "admin",
+      "view": "home",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Sitio administrativo",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 7,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "admin",
+      "view": "users",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Seleccione usuario a modificar",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 7,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    },
+    {
+      "role": "admin",
+      "view": "user-form",
+      "score": 100,
+      "complete": true,
+      "issues": [],
+      "heading": "Modificar usuario",
+      "document_status": 200,
+      "session_statuses": [
+        200
+      ],
+      "surface_checked_before_and_after": true,
+      "visible_main_count": 1,
+      "stylesheets_loaded": 7,
+      "reported_violations": 0,
+      "optional_missing_favicon": true
+    }
+  ],
+  "policy_tests_passed": 18,
+  "integrity": {
+    "content_revisions_states_and_events_unchanged": true,
+    "roles_unchanged": true,
+    "original_file_hashes_preserved": true,
+    "users": 3,
+    "runs": 3,
+    "events": 3,
+    "provider_requests": 2,
+    "support_submissions": 0,
+    "new_test_sessions_created": true,
+    "normal_database_or_env_changed": false,
+    "real_gemini_calls": 0,
+    "external_mail": false
+  },
+  "application_access_controls_preserved": true,
+  "production_code_changed_in_this_followup": false,
+  "temporary_qa_environment_preserved": true,
+  "limitations": [
+    "Páginas y estados registrados; no todas las interacciones posibles",
+    "El puntaje del DOM no acredita el interior del Canvas/WASM",
+    "No sustituye dispositivos físicos, lectores ni validación docente/PIE"
+  ]
+}

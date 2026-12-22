@@ -4,7 +4,7 @@ var spec: Dictionary = {}
 
 func configure(value: Dictionary) -> void:
 	spec = value
-	custom_minimum_size = Vector2(160, max(48, int(spec.get("rows", 1)) * 28))
+	custom_minimum_size = Vector2(0, max(48, int(spec.get("rows", 1)) * 28))
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	queue_redraw()
 

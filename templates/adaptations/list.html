@@ -6,7 +6,7 @@
         <h1>Adaptar actividades</h1>
         <p>Prepara tu material y revisa los apoyos que necesita la actividad.</p>
     </div>
-    {% load static %}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}">
+    {% load static %}<link rel="stylesheet" href="{% static 'adaptations/wizard.css' %}?v=visual-3">
     <p><a class="action-link" href="{% url 'adaptations:new' %}?guided=1">Preparar material</a></p>
     <h2>Materiales originales</h2><p>Elige un material para preparar una actividad con texto, imágenes y figuras.</p>
     {% for source in sources %}

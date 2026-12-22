@@ -1,0 +1,16 @@
+# Cambiar por el MISMO dominio que SITE_URL; configurar primero su DNS.
+demo.tu-dominio.cl {
+	encode zstd gzip
+	request_body {
+		max_size 160MB
+	}
+	handle_path /static/* {
+		root * /var/www/aprendo/static
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8101 127.0.0.1:8102
+	}
+	# No activar access logs con rutas/tokens de invitación ni cookies.
+	# No servir /media, /private ni /var/lib/aprendo desde el proxy.
+}

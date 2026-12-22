@@ -1,0 +1,19 @@
+.student-progress { max-width: 64rem; margin: auto; overflow-wrap: anywhere; }
+.progress-totals { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 2rem 0; padding: 1rem 0; border-block: 1px solid #8b9eae; }
+.progress-totals > div { flex: 1 1 15rem; min-width: 0; }
+.progress-totals dt { font-weight: 700; }
+.progress-totals dd { margin: .25rem 0 0; font-size: 2rem; font-weight: 700; }
+.progress-records { list-style: none; margin: 0; padding: 0; }
+.progress-records > li { border-bottom: 1px solid #8b9eae; padding: 1.5rem 0; }
+.progress-records h3 { margin: 0; }
+.progress-row-heading { display: flex; gap: .5rem 1.5rem; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.progress-row-heading h3 { flex: 1 1 20rem; min-width: 0; }
+.progress-state { margin: 0; font-weight: 700; }
+.student-progress progress { display: block; width: min(100%, 36rem); height: 1.2rem; margin: .5rem 0 1rem; accent-color: #22635e; }
+.student-progress label { font-weight: 700; }
+.student-progress a, .student-progress summary { display: inline-flex; align-items: center; min-height: 44px; }
+.progress-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0; }
+.progress-help { margin-top: 2rem; max-width: 50rem; }
+.progress-help summary { display: list-item; cursor: pointer; padding-block: .5rem; font-weight: 700; }
+html[data-high-contrast=true] .student-progress progress { accent-color: #fff; }
+@media(max-width: 38rem) { .progress-row-heading { display: block; } .progress-state { margin-top: .5rem; } }

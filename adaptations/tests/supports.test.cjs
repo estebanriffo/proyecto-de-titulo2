@@ -17,7 +17,7 @@ assert.equal(spoken[0].lang, 'es-CL');
 voice.stop();
 assert.equal(cancellations, 3);
 spoken[0].onerror();
-assert.match(announcement, /continuar con el texto/);
+assert.equal(announcement, 'Lectura detenida.', 'Un error tardío de la voz detenida no cambia el estado');
 assert.equal(AprendoSpeech(null, null, () => {}).read('texto'), false);
 let selectedVolume = 0;
 const sharedVoice = AprendoSpeech(synth, Utterance, text => { announcement = text; }, () => selectedVolume);
@@ -38,23 +38,41 @@ const packet = {title: 'Dos consignas', activity_type: 'elegir', item: {id: 'seg
 const sent = [];
 let resets = 0;
 const ids = Object.fromEntries(['html-activity', 'godot-activity', 'protocol-status', 'show-html', 'show-godot',
-  'engine-status', 'repeat-instruction', 'retry-task', 'request-hint', 'hint-text', 'html-feedback'].map(id => [id, element()]));
-ids['godot-frame'] = element({src: '', dataset: {src: '/controlado'}, contentWindow: {postMessage: data => sent.push(data)}});
+  'engine-status', 'repeat-instruction', 'retry-task', 'request-hint', 'hint-text', 'html-feedback',
+  'read-instruction', 'read-hints', 'stop-reading', 'voice-status'].map(id => [id, element()]));
+ids['godot-frame'] = element({src: '', clientWidth:206, clientHeight:597, dataset: {src: '/controlado'}, contentWindow: {postMessage: data => sent.push(data)}});
 ids['activity-packet'] = element({textContent: JSON.stringify(packet)});
 ids['preview-config'] = element({dataset: {hintUrl: '/hint', answerUrl: '/answer'}});
 ids['activity-form'] = element({reset: () => resets++});
 const windowEvents = {};
+const sharedStops = [];
 const context = {document: {getElementById: id => ids[id] || null, querySelectorAll: () => [],
   querySelector: () => ({value: 'csrf-test'})},
-  window: {addEventListener: (name, fn) => { windowEvents[name] = fn; }},
+  window: {addEventListener: (name, fn) => { windowEvents[name] = fn; },
+    speechSynthesis:synth, SpeechSynthesisUtterance:Utterance,
+    dispatchEvent:event=>{sharedStops.push(event.type);windowEvents[event.type]?.(event);}},
+  Event, AprendoSpeech,
   crypto: require('node:crypto').webcrypto, AprendoProtocol: {validMessage: () => true, validAnswer: () => false},
   fetch: async () => ({ok: true, json: async () => ({hint: 'Observa el criterio', has_more: false})})};
 vm.runInNewContext(fs.readFileSync('adaptations/static/adaptations/preview.js', 'utf8'), context);
 (async () => {
+  ids['read-instruction'].listeners.click();
+  assert.equal(sharedStops.at(-1),'aprendo:stop-speech','Leer una consigna invalida la cola pendiente del lector general');
+  assert.equal(spoken.at(-1).text,'Segunda consigna');
+  ids['hint-text'].textContent='Observa el criterio de la pista';
+  ids['read-hints'].listeners.click();
+  assert.equal(sharedStops.length,2,'Leer las pistas también detiene las otras lecturas');
+  assert.equal(spoken.at(-1).text,'Observa el criterio de la pista');
+  ids['stop-reading'].listeners.click();
+  assert.equal(ids['voice-status'].textContent,'Lectura detenida.');
   ids['show-godot'].listeners.click();
   const firstSrc = ids['godot-frame'].src;
   await windowEvents.message({data: {command: 'ready'}});
-  assert.equal(sent[0].payload.item.id, 'segunda');
+  assert.equal(sent.find(message=>message.command==='content').payload.item.id, 'segunda');
+  assert.equal(JSON.stringify(sent.find(message=>message.command==='viewport').payload),JSON.stringify({width:206,height:597}), 'El juego recibe el tamaño interior real del marco');
+  ids['godot-frame'].clientWidth=480;
+  windowEvents.resize();
+  assert.equal(sent.at(-1).payload.width,480,'Redimensionar actualiza el área del juego');
   ids['show-html'].listeners.click();
   assert.equal(ids['godot-frame'].src, '', 'Volver a HTML detiene Godot y su sonido');
   ids['show-godot'].listeners.click();

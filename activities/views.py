@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -30,7 +31,19 @@ TOKEN_SALT = "activities.web-package"
 def activity_list(request):
     if not is_student(request.user):
         raise PermissionDenied
-    return render(request, "activities/list.html", {"activities": with_recording_support(visible_activities(request.user))})
+    from django.db.models import Prefetch, F
+    from courses.models import CourseActivityAssignment
+    links = CourseActivityAssignment.objects.filter(is_active=True, course__is_active=True,
+        course__owner_id=F("activity__owner_id"),
+        course__memberships__student=request.user, course__memberships__is_active=True,
+        course__owner__is_active=True, course__owner__groups__name="docente",
+        course__owner__emailaddress__verified=True, course__owner__emailaddress__primary=True,
+        course__owner__emailaddress__email__iexact=F("course__owner__email")).exclude(
+        course__owner__groups__name="estudiante").select_related("course").distinct()
+    activities = with_recording_support(visible_activities(request.user)).prefetch_related(
+        Prefetch("course_assignments", queryset=links, to_attr="student_course_links"))
+    page = Paginator(activities, 12).get_page(request.GET.get("page"))
+    return render(request, "activities/list.html", {"activities": page, "page": page})
 
 
 @never_cache
@@ -39,7 +52,8 @@ def activity_list(request):
 def manage(request):
     if not can_publish(request.user):
         raise PermissionDenied
-    return render(request, "activities/manage.html", {"activities": with_recording_support(visible_activities(request.user))})
+    page = Paginator(with_recording_support(visible_activities(request.user)), 12).get_page(request.GET.get("page"))
+    return render(request, "activities/manage.html", {"activities": page, "page": page})
 
 
 @never_cache
@@ -48,13 +62,13 @@ def manage(request):
 def upload(request):
     if not can_publish(request.user):
         raise PermissionDenied
-    form = ActivityUploadForm(request.POST or None, request.FILES or None)
+    form = ActivityUploadForm(request.POST or None, request.FILES or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
             activity = publish_activity(
                 owner=request.user, title=data["title"], description=data["description"],
-                students=data["students"], package=data["package"], image=data["image"],
+                students=data["students"], package=data["package"], image=data["image"], courses=data["courses"],
             )
         except ValidationError as error:
             form.add_error("package", error)
@@ -98,23 +112,44 @@ def play(request, pk):
         return player(request, activity=activity, adaptation=adaptation)
     # Las copias adaptadas requieren la revisión versionada de la SPEC 04.
     legacy_publication_allowed = can_publish(request.user) and not hasattr(activity, "adaptation")
-    review_form = ActivityReviewForm(request.POST or None)
+    from courses.models import CourseActivityAssignment
+    course_links = CourseActivityAssignment.objects.filter(activity=activity, is_active=True).select_related("course")
+    course_snapshot = {str(link.course_id): link.course.revision for link in course_links}
+    audience_token = signing.dumps({"activity": str(activity.pk), "courses": course_snapshot}, salt="activities.course-review")
+    review_form = ActivityReviewForm(request.POST or None, initial={"audience_token": audience_token})
     if request.method == "POST":
         with transaction.atomic():
+            from activities.assignments import assignment_gate
+            from courses.services import publication_courses
+            assignment_gate(write=True)
             activity = get_object_or_404(visible_activities(request.user).select_for_update(), pk=pk)
             if not can_publish(request.user) or hasattr(activity, "adaptation"):
                 raise PermissionDenied
             if review_form.is_valid():
-                activity.is_active = True
-                activity.save(update_fields=["is_active"])
-                messages.success(request, "Actividad publicada para los alumnos seleccionados.")
-                return redirect("activities:play", pk=activity.pk)
+                try:
+                    current_links = CourseActivityAssignment.objects.filter(activity=activity, is_active=True)
+                    keys = list(current_links.values_list("course_id", flat=True))
+                    if keys:
+                        data = signing.loads(review_form.cleaned_data["audience_token"], salt="activities.course-review", max_age=3600)
+                        if data.get("activity") != str(activity.pk) or set(data.get("courses", {})) != {str(k) for k in keys}:
+                            raise ValidationError("Los cursos destinatarios cambiaron. Revisa esta página antes de publicar.")
+                        publication_courses(owner_id=activity.owner_id, course_ids=keys, revisions=data["courses"])
+                    elif not activity.students.exists() and activity.course_assignments.exists():
+                        raise ValidationError("Selecciona un curso activo o alumnos individuales antes de publicar.")
+                except (signing.BadSignature, ValidationError) as error:
+                    review_form.add_error(None, error if isinstance(error, ValidationError) else "La revisión venció. Actualiza esta página para revisar los cursos.")
+                else:
+                    activity.is_active = True
+                    activity.save(update_fields=["is_active"])
+                    messages.success(request, "Actividad publicada para los destinatarios seleccionados.")
+                    return redirect("activities:play", pk=activity.pk)
     from accounts.tutorials import legacy_activity_tutorial, tutorial_role
     token = signing.dumps({"activity": str(activity.pk), "user": request.user.pk}, salt=TOKEN_SALT)
     return render(request, "activities/play.html", {
         "tutorial": legacy_activity_tutorial(tutorial_role(request.user), legacy_publication_allowed and not activity.is_active),
         "activity": activity,
         "review_form": review_form,
+        "course_destinations": [link.course for link in course_links],
         "can_publish_activity": legacy_publication_allowed,
         "game_url": reverse("activities:asset", kwargs={"token": token, "filename": activity.entrypoint}),
     })

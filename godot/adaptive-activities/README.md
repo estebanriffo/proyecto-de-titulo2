@@ -1,11 +1,28 @@
 # Plantillas adaptables de actividades
 
-La SPEC 09 añade la exportación visual **1.1.3** para fichas, secuencias e imágenes
-privadas en los cuatro formatos. `visual_version` selecciona esa versión, mientras
-que `default_version` conserva la exportación textual **1.0.2**. Los registros y
+La SPEC 09 añadió la exportación visual **1.1.3** para fichas, secuencias e imágenes
+privadas en los cuatro formatos. `visual_version` selecciona la revisión vigente,
+mientras que `default_version` conserva la importación textual **1.0.2**. Los registros y
 artefactos anteriores no se sobrescriben. El build ejecuta también
 `test_visuals.gd`, que carga los scripts gráficos y verifica posiciones y foco.
 Ver [validación de la SPEC 09](../../docs/spec-09-validacion.md).
+
+La revisión del interior de Godot utiliza ahora **1.1.13** para nuevas generaciones,
+con o sin figuras. Ajusta el dibujo al tamaño interior real del iframe, conserva
+texto legible y permite desplazarse por las figuras ampliadas mediante teclado.
+Los controles deshabilitados se omiten al tabular; una selección vacía muestra
+orientación y los resultados completos se desplazan a la vista tras ajustar sus
+líneas. El build ejecuta `test_scenes.gd`, `test_visuals.gd` y `test_layout.gd` antes
+de exportar e importar los cuatro ZIP. La última prueba incluye anchuras de 320 y
+200 px, diálogo, foco y PNG con hash válido e inválido.
+
+`canvas_resize_policy=0` deja el tamaño bajo control del contenedor. Este envía
+`viewport` al recibir `ready` y mediante `ResizeObserver`/`resize`; el puente exige
+la ventana padre, protocolo y nonce, dimensiones enteras entre 1 y 8192 y limita
+la escala de píxeles a 3. No añade respuestas ni acceso al servidor. Se conserva
+el sandbox sin `allow-same-origin`. Las publicaciones anteriores mantienen sus
+archivos: para adoptar la corrección necesitan una nueva copia revisada y publicada.
+Véanse [pruebas y límites](../../docs/pruebas-interior-godot-2026-12-18.md).
 
 Proyecto editable de Godot para relacionar, clasificar, elegir una respuesta y
 ordenar secuencias. El código es propio y controlado; la IA futura únicamente
@@ -43,7 +60,7 @@ de hashes y metadatos del conjunto de herramientas.
 
 ## Artefactos y contrato
 
-La versión actual es `1.0.2`. Los cuatro identificadores apuntan a un solo
+La exportación textual histórica es `1.0.2`. Los cuatro identificadores apuntan a un solo
 artefacto que contiene sus cuatro escenas, evitando duplicar WASM:
 
 - `private/godot-templates/aprendo-1.0.2/`: exportación controlada instalada.

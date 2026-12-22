@@ -3,26 +3,31 @@ from accounts.access import can_invite, can_manage_accounts, get_educational_rol
 from .models import Activity
 
 
-def is_student(user):
+def is_student(user, roles=None):
     return (
         user.is_authenticated
         and user.is_active
-        and get_educational_roles(get_roles(user)) == {"estudiante"}
+        and get_educational_roles(get_roles(user) if roles is None else roles) == {"estudiante"}
     )
 
 
-def can_publish(user):
-    return can_invite(user)
+def can_publish(user, roles=None):
+    return can_invite(user, roles)
 
 
 def visible_activities(user):
     activities = Activity.objects.all()
-    if can_manage_accounts(user):
+    roles = get_roles(user) if user.is_authenticated and user.is_active else []
+    if can_manage_accounts(user, roles):
         return activities
-    if can_publish(user):
+    if can_publish(user, roles):
         return activities.filter(owner=user)
-    if is_student(user):
-        return activities.filter(students=user, is_active=True)
+    if is_student(user, roles):
+        from learning.access import can_record_results
+        from .assignments import assigned_to
+        if not can_record_results(user, roles=roles):
+            return activities.none()
+        return assigned_to(activities.filter(is_active=True), user.pk)
     return activities.none()
 
 

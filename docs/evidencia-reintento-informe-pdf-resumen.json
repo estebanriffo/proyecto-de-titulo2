@@ -1,0 +1,94 @@
+{
+  "checked_at": "2026-12-22T02:53:23.873229+00:00",
+  "qa_only": true,
+  "new_real_calls": 1,
+  "outcome": "succeeded",
+  "report_status": "draft",
+  "report_revision": 4,
+  "model": "gemini-3.5-flash",
+  "thinking": "minimal",
+  "seconds": 19.9,
+  "input_tokens": 724,
+  "output_tokens": 447,
+  "metrics": {
+    "units_expected": 2,
+    "units_answered": 2,
+    "units_pending": 0,
+    "first_attempt_correct": 1,
+    "units_resolved": 2,
+    "correct_attempts": 2,
+    "incorrect_attempts": 3,
+    "hints_requested": 1,
+    "answered_fraction": {
+      "numerator": 2,
+      "denominator": 2,
+      "percent": 100.0
+    },
+    "first_correct_fraction": {
+      "numerator": 1,
+      "denominator": 2,
+      "percent": 50.0
+    },
+    "resolved_fraction": {
+      "numerator": 2,
+      "denominator": 2,
+      "percent": 100.0
+    },
+    "fully_resolved": true
+  },
+  "metrics_and_evidence_unchanged": true,
+  "same_report_and_run": true,
+  "single_run_limitation_present": true,
+  "evidence_refs": [
+    "r1"
+  ],
+  "provider_projection_without_identity": true,
+  "narrative_contract_valid": true,
+  "teacher_review_pending": true,
+  "automatic_review": false,
+  "access_http": {
+    "teacher": 200,
+    "student": 403,
+    "outside": 403,
+    "other_teacher": 404
+  },
+  "previous_requests_preserved": [
+    {
+      "revision": 1,
+      "status": "error",
+      "error": "provider_temporarily_unavailable",
+      "seconds": 5.807,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "revision": 2,
+      "status": "error",
+      "error": "provider_temporarily_unavailable",
+      "seconds": 2.803,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "revision": 3,
+      "status": "error",
+      "error": "provider_temporarily_unavailable",
+      "seconds": 34.827,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "revision": 4,
+      "status": "succeeded",
+      "error": "",
+      "seconds": 19.761,
+      "input_tokens": 724,
+      "output_tokens": 447
+    }
+  ],
+  "completed_request_did_not_call_provider_again": true,
+  "no_new_runs_or_events": true,
+  "normal_database_or_env_changed": false,
+  "production_code_changed": false,
+  "mail_sent": false
+}

@@ -1,0 +1,120 @@
+{
+  "checked_at": "2026-12-20T17:33:12.606541+00:00",
+  "source": {
+    "original_unchanged": true,
+    "pdf_pages": 15,
+    "pdf_bytes": 1019848
+  },
+  "generation": {
+    "model": "gemini-3.5-flash",
+    "thinking": "minimal",
+    "input_mode": "pdf",
+    "requests": [
+      {
+        "status": "error",
+        "error": "invalid_structure",
+        "seconds": 17.613,
+        "diagnostic_count": 8
+      },
+      {
+        "status": "error",
+        "error": "provider_unavailable",
+        "seconds": 3.213,
+        "diagnostic_count": 0
+      },
+      {
+        "status": "error",
+        "error": "provider_unavailable",
+        "seconds": 2.613,
+        "diagnostic_count": 0
+      }
+    ],
+    "accepted_proposals": 0,
+    "published_activities": 0
+  },
+  "invitation": {
+    "sent": true,
+    "mailbox_receipt_confirmed": true,
+    "inbox": true,
+    "welcome_observed": true,
+    "pending": false,
+    "account_not_created_before_acceptance": true,
+    "manual_password_step_pending": false,
+    "receipt_utc": "2026-12-20T17:23:45+00:00",
+    "checked_at": "2026-12-21T00:52:59.133857+00:00",
+    "accepted": true,
+    "account_active": true,
+    "primary_email_verified": true,
+    "login_confirmed": true,
+    "active_session_confirmed": true,
+    "available_after_acceptance": false,
+    "roles": [
+      "docente"
+    ],
+    "direct_permissions": 0,
+    "staff": false,
+    "superuser": false,
+    "landing": "/accounts/home/",
+    "role_assignment_pending": false,
+    "can_publish": true,
+    "can_invite": true,
+    "can_manage_courses": true,
+    "can_manage_accounts": false
+  },
+  "environment": {
+    "isolated": true,
+    "qa_users": 2,
+    "qa_server_port": 8001,
+    "retained_for_manual_acceptance": false,
+    "retained_for_role_assignment": false,
+    "retained_for_manual_checks": true
+  },
+  "corrections": [
+    "Readable server-controlled validation messages instead of internal paths",
+    "Explicit retry link without automatic generation",
+    "Nested figure and worked-example diagnostic labels"
+  ],
+  "tests": {
+    "focused_initial_passed": 5,
+    "javascript_files_passed": 3,
+    "checks_passed": true,
+    "dependencies_passed": true,
+    "diff_check_passed": true,
+    "full_suite_pending": false,
+    "full_suite_passed": 704,
+    "full_suite_seconds": 344.188,
+    "migrations_unchanged": true
+  },
+  "browser": {
+    "readable_figure_errors": true,
+    "worked_example_label": true,
+    "explicit_retry_link_keyboard": true,
+    "idempotent_error_replays": true,
+    "password_entered_by_assistant": false
+  },
+  "teacher_access": {
+    "checked_at": "2026-12-21T00:55:19.134007+00:00",
+    "same_browser_session_verified": true,
+    "role_change_notice_observed": true,
+    "home": "/accounts/home/",
+    "allowed_pages": [
+      "courses",
+      "adaptation_materials",
+      "manage_activities",
+      "results",
+      "invitations",
+      "create_course_form",
+      "upload_activity_form"
+    ],
+    "denied_pages": [
+      "admin",
+      "student_progress"
+    ],
+    "foreign_material_hidden": true,
+    "used_invitation_rejected_in_browser": true,
+    "no_new_mail_or_generation": true,
+    "courses_created": 0,
+    "activities_created": 0,
+    "new_application_defects_observed": false
+  }
+}

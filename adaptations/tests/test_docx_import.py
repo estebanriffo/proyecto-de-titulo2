@@ -47,6 +47,41 @@ def altered_docx(changes=None, extra=None):
 
 
 class DocxInspectionTests(SimpleTestCase):
+    def test_tabla_anidada_conserva_texto_y_orden_dentro_de_la_celda(self):
+        document = Document()
+        document.add_paragraph("Inicio")
+        cell = document.add_table(rows=1, cols=1).cell(0, 0)
+        cell.text = "Antes"
+        nested = cell.add_table(rows=1, cols=2)
+        nested.cell(0, 0).text = "Rojo"
+        nested.cell(0, 1).text = "Azul"
+        cell.add_paragraph("Después")
+        document.add_paragraph("Fin")
+        output = io.BytesIO()
+        document.save(output)
+        content = normalize_docx(SimpleUploadedFile("tablas.docx", output.getvalue()))
+        self.assertEqual(normalized_text(content), "Inicio\nAntes\nRojo\tAzul\nDespués\nFin")
+        self.assertTrue(content["has_visual_content"])
+        self.assertTrue(any("tablas anidadas" in warning for warning in content["warnings"]))
+
+    def test_xml_demasiado_profundo_se_rechaza_sin_error_interno(self):
+        def deep(data):
+            return data.replace(b"<w:body>", b"<w:body><w:p>" + b"<w:custom>" * 1200
+                + b"<w:r><w:t>Texto ficticio</w:t></w:r>" + b"</w:custom>" * 1200 + b"</w:p>")
+        with self.assertRaises(ValidationError):
+            normalize_docx(altered_docx({"word/document.xml": deep}))
+
+    def test_compresion_no_soportada_se_rechaza_sin_error_interno(self):
+        output = io.BytesIO()
+        with ZipFile(output, "w") as archive:
+            archive.writestr("archivo.xml", b"<x/>")
+        data = bytearray(output.getvalue())
+        for signature, offset in ((b"PK\x03\x04", 8), (b"PK\x01\x02", 10)):
+            index = data.index(signature)
+            data[index + offset:index + offset + 2] = (99).to_bytes(2, "little")
+        with ZipFile(io.BytesIO(data)) as archive, self.assertRaises(ValidationError):
+            read_entry(archive, "archivo.xml", 1024)
+
     def test_parrafos_tablas_orden_y_sin_metadatos(self):
         content = normalize_docx(document_file(table=True))
         self.assertEqual(content["tables"], [[["Oveja", "Animales"]]])

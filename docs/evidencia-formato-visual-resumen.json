@@ -1,0 +1,71 @@
+{
+  "date_utc": "2026-12-22",
+  "scope": [
+    "estudiante",
+    "docente",
+    "administrador",
+    "acceso",
+    "ayuda",
+    "errores"
+  ],
+  "implementation": {
+    "shared_stylesheet": "accounts/view-system.css",
+    "root_class": "app-shell",
+    "admin_class": "admin-shell",
+    "navigation_keeps_link_semantics": true,
+    "same_page_links_framed": true
+  },
+  "browser_checks": {
+    "accepted_samples_during_iteration": 68,
+    "narrow_samples": 18,
+    "narrow_viewport": [
+      320,
+      800
+    ],
+    "unframed_links_in_accepted_samples": 0,
+    "horizontal_document_overflows": 0,
+    "short_link_targets": 0,
+    "root_font_large_px": 48,
+    "large_font": "OpenDyslexic",
+    "high_contrast_checked": true,
+    "keyboard_internal_link_focused_heading": true,
+    "preferences_and_viewport_restored": true,
+    "normal_viewport_width": 1280
+  },
+  "contrast": {
+    "initial_result_link_ratio": 1.56,
+    "corrected": true,
+    "final_samples": 9,
+    "final_links_checked": 168,
+    "minimum_final_ratio": 11.36,
+    "links_below_4_5": 0
+  },
+  "tests": {
+    "full_django_passed": 705,
+    "full_seconds": 288.683,
+    "final_focused_passed": 42,
+    "focused_seconds": 21.299,
+    "last_css_changes_verified_in_browser": true,
+    "django_check": "passed",
+    "git_diff_check": "passed"
+  },
+  "environment": {
+    "isolated_qa": true,
+    "gemini_enabled": false,
+    "external_mail": false,
+    "qa_server_8002_stopped": true,
+    "qa_fixture_retained_privately": true,
+    "preview_8001_restarted": true,
+    "existing_accounts_and_sessions_preserved": true,
+    "env_or_credentials_changed": false,
+    "commit_or_push": false,
+    "preview_verified_in_browser": true,
+    "live_help_internal_link_focused_heading": true
+  },
+  "limits": [
+    "Muestras durante la iteración; no son páginas distintas ni auditorías WCAG completas.",
+    "Contraste calculado para los enlaces de las muestras finales.",
+    "El administrador conserva sus temas nativos.",
+    "No sustituye dispositivos físicos, lectores reales o validación PIE."
+  ]
+}

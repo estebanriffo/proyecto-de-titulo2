@@ -8,4 +8,5 @@
     </div>
     <nav aria-label="Herramientas docentes"><a href="{% url 'adaptations:list' %}">Adaptar actividades</a> · <a href="{% url 'learning:results' %}">Revisar resultados</a></nav>
     {% include "activities/grid.html" %}
+    {% include "activities/pagination.html" %}
 {% endblock %}

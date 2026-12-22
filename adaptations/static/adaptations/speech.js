@@ -2,7 +2,12 @@
 (() => {
   'use strict';
   globalThis.AprendoSpeech = (synthesis, Utterance, announce, getVolume = () => 1) => {
-    const stop = () => { if (synthesis) synthesis.cancel(); };
+    let run = 0, active = false;
+    const stop = () => {
+      run++;
+      if (synthesis) synthesis.cancel();
+      if (active) { active = false; announce('Lectura detenida.'); }
+    };
     const read = text => {
       stop();
       const volume = Math.min(1, Math.max(0, Number(getVolume()) || 0));
@@ -17,9 +22,18 @@
       }
       const utterance = new Utterance(text);
       utterance.voice = voice; utterance.lang = voice.lang; utterance.volume = volume;
-      utterance.onerror = () => announce('No se pudo reproducir la voz. Puedes continuar con el texto.');
-      utterance.onend = () => announce('Lectura finalizada.');
-      synthesis.speak(utterance); announce('Leyendo la consigna.'); return true;
+      const current = run;
+      utterance.onerror = event => {
+        if (current !== run || !active) return;
+        active = false;
+        announce(['canceled', 'interrupted'].includes(event?.error)
+          ? 'Lectura detenida.' : 'No se pudo reproducir la voz. Puedes continuar con el texto.');
+      };
+      utterance.onend = () => {
+        if (current !== run || !active) return;
+        active = false; announce('Lectura finalizada.');
+      };
+      active = true; announce('Leyendo la consigna.'); synthesis.speak(utterance); return true;
     };
     return {read, stop};
   };

@@ -273,10 +273,8 @@ class ActivityAdaptation(models.Model):
         super().clean()
         errors = {}
         config = self.publication_settings
-        if not isinstance(config, dict) or (config and (set(config) != {"student_ids", "cover_name", "cover_sha256"}
-                or not isinstance(config["student_ids"], list) or not config["student_ids"]
-                or any(type(value) is not int or value <= 0 for value in config["student_ids"])
-                or len(set(config["student_ids"])) != len(config["student_ids"])
+        from courses.publication import valid_targets
+        if not isinstance(config, dict) or (config and (not valid_targets(config)
                 or not isinstance(config["cover_name"], str)
                 or not re.fullmatch(r"covers/" + re.escape(str(self.pk)) + r"/[0-9a-f]{32}/cover\.png", config["cover_name"])
                 or not isinstance(config["cover_sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", config["cover_sha256"]))):

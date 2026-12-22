@@ -1,0 +1,9 @@
+{
+  "archive_sha256": "695726356326d18e3fc76d23a770bbdb12f7b7989f18fbbf4685fe4f8aecc97f",
+  "versions": [
+    "1.0.2",
+    "1.1.13"
+  ],
+  "files": 20,
+  "contains_user_data": false
+}

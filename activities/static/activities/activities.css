@@ -132,3 +132,15 @@
     clip-path: inset(50%);
     white-space: nowrap;
 }
+.activity-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-block: 1.5rem;
+}
+.activity-pagination a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}

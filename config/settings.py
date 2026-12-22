@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "adaptations.apps.AdaptationsConfig",
     "learning.apps.LearningConfig",
     "support.apps.SupportConfig",
+    "courses.apps.CoursesConfig",
 ]
 
 MIDDLEWARE = [
@@ -138,6 +139,8 @@ GOOGLE_CLOUD_PROJECT = env.str("GOOGLE_CLOUD_PROJECT", default="").strip()
 GOOGLE_CLOUD_LOCATION = env.str("GOOGLE_CLOUD_LOCATION", default="").strip()
 GEMINI_TIMEOUT_SECONDS = env.int("GEMINI_TIMEOUT_SECONDS", default=75)
 GEMINI_MAX_OUTPUT_TOKENS = env.int("GEMINI_MAX_OUTPUT_TOKENS", default=8192)
+GEMINI_THINKING_LEVEL = env.str("GEMINI_THINKING_LEVEL", default="").strip().lower()
+GEMINI_ANALYSIS_THINKING_LEVEL = env.str("GEMINI_ANALYSIS_THINKING_LEVEL", default="").strip().lower()
 GEMINI_REQUESTS_PER_MINUTE = env.int("GEMINI_REQUESTS_PER_MINUTE", default=3)
 GEMINI_REQUESTS_PER_DAY = env.int("GEMINI_REQUESTS_PER_DAY", default=20)
 LEARNING_RETENTION_DAYS = env.int("LEARNING_RETENTION_DAYS", default=90)

@@ -15,9 +15,12 @@ from .services.generation import _user, prepare_adaptation, generate_adaptation,
 
 
 def job_response(job, code=""):
+    from .diagnostics import diagnostic_messages
     draft = ActivityAdaptation.objects.get(pk=job.adaptation_id)
     return {"id": str(draft.pk), "request_key": str(job.request_key), "status": draft.status,
         "validation_diagnostics": job.validation_diagnostics,
+        "validation_messages": diagnostic_messages(job.validation_diagnostics),
+        "retry_url": reverse("adaptations:source", args=[draft.source_id])+f"?retry={draft.pk}" if draft.status == "error" else None,
         "request_status": job.status, "error_code": code or job.error_code,
         "message": MESSAGES.get(code or job.error_code, "Propuesta pendiente de revisión." if job.status == "succeeded" else "Generando adaptación."),
         "next_eligible_at": job.next_eligible_at.isoformat() if job.next_eligible_at else None,

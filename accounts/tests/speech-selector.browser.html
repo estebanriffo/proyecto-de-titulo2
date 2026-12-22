@@ -51,6 +51,7 @@ document.getElementById('run-tests').addEventListener('click',()=>{
  const beforeOld=spoken.length;old.onend();assert(spoken.length===beforeOld,'Callback antiguo no reanuda lectura detenida');
  read('heading');assert(spoken.at(-1).text==='Prueba de lectura','Selector nativo elige y lee otro bloque');
  window.dispatchEvent(new Event('aprendo:stop-speech'));assert(!get('speech-read').hasAttribute('aria-busy'),'Detención compartida entre apoyos');
+ assert(get('speech-feedback').textContent==='Lectura detenida.','El lector general no sigue anunciando lectura al cambiar de apoyo');
  volume=0;const muted=spoken.length;read('plain');assert(spoken.length===muted&&get('speech-feedback').textContent.includes('cero'),'Volumen cero impide hablar');volume=.8;
  const dynamic=document.createElement('p');dynamic.id='dynamic';dynamic.textContent='Texto añadido después de activar.';get('plain').after(dynamic);click('dynamic');assert(spoken.at(-1).text===dynamic.textContent,'Contenido dinámico seleccionable');
  dynamic.remove();const missing=spoken.length;click('speech-read');assert(spoken.length===missing&&get('speech-feedback').textContent.includes('cambió'),'Bloque eliminado no se reproduce');

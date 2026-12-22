@@ -79,7 +79,7 @@ def inspect_package(upload):
         upload.seek(0)
 
 
-def publish_activity(*, owner, title, description, students, package, image):
+def publish_activity(*, owner, title, description, students, package, image, courses=()):
     entrypoint = inspect_package(package)
     activity = Activity(owner=owner, title=title, description=description, entrypoint=entrypoint)
     base = Path(settings.GODOT_ACTIVITIES_ROOT).resolve()
@@ -99,8 +99,13 @@ def publish_activity(*, owner, title, description, students, package, image):
                         shutil.copyfileobj(source, output)
             (Path(temporary) / "cover.png").write_bytes(image.read())
             with transaction.atomic():
+                from activities.assignments import assignment_gate
+                from courses.services import publication_courses, install_course_assignments
+                assignment_gate(write=True)
+                selected_courses = publication_courses(owner_id=owner.pk, course_ids=[c.pk for c in courses])
                 activity.save()
                 activity.students.set(students)
+                install_course_assignments(activity, selected_courses)
                 Path(temporary).rename(destination)
     except Exception:
         if destination.exists() and destination.resolve().is_relative_to(base):

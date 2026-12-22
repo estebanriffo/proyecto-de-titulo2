@@ -23,6 +23,24 @@ FIXTURES=Path(__file__).parent/'fixtures/spec10'
 
 @override_settings(GEMINI_ENABLED=True,GEMINI_MODEL='test-model',GEMINI_BACKEND='developer',GEMINI_API_KEY='fake-test-key')
 class ProviderQualityTests(SimpleTestCase):
+    def test_malformed_visual_items_are_rejected_as_invalid_structure(self):
+        from copy import deepcopy
+        base = activity_content('elegir')
+        for key in ('schema_version', 'activity_type', 'learning_objective', 'supports'):
+            base.pop(key)
+        cases = []
+        for items in ([None], ['private-provider-text'], {'unexpected': 'private-provider-text'}):
+            content = deepcopy(base); content['items'] = items; cases.append(content)
+        for options in ([None], ['private-provider-text'], {'unexpected': 'private-provider-text'}):
+            content = deepcopy(base); content['items'][0]['options'] = options; cases.append(content)
+        for content in cases:
+            with self.subTest(content=content), patch.object(GeminiProvider, 'request_json', return_value=Proposal(content, 'test-model')):
+                with self.assertRaises(ProviderFailure) as error:
+                    GeminiProvider().generate({**configuration('elegir'), 'visual_mode': 'visual'})
+                self.assertEqual(error.exception.code, 'invalid_structure')
+                self.assertNotIn('private-provider-text', str(error.exception))
+                validate_diagnostics(error.exception.diagnostics)
+
     def call(self,content):
         response=types.GenerateContentResponse.model_validate({'candidates':[{'finish_reason':'STOP','content':{'parts':[{'text':json.dumps(content)}]}}]})
         with patch('adaptations.services.gemini.genai.Client') as client:
@@ -87,6 +105,56 @@ class GuidedQualityTests(PackageFixture,SourceFixture):
         super().setUp();self.prepare_registry();self.original=self.source()
         self.client.force_login(self.teacher)
 
+    def test_generation_api_returns_readable_figure_error_and_explicit_retry_link(self):
+        diagnostics=[{'code':'value_error','path':'elegir.items.0.visual.sequence.frames.0.visual'}]
+        with patch('adaptations.services.gemini.SimulatedProvider.generate',
+                side_effect=ProviderFailure('invalid_structure',diagnostics=diagnostics)) as provider:
+            response=self.client.post(reverse('adaptations:generate'),
+                {**configuration(),'supports':list(configuration()['supports']),
+                 'source_id':str(self.original.pk),'request_key':str(uuid4()),'simulated':True},
+                content_type='application/json')
+        self.assertEqual(response.status_code,202)
+        data=response.json()
+        self.assertEqual(data['validation_diagnostics'],diagnostics)
+        self.assertEqual(data['validation_messages'],['Ejercicio 1: Revisa la figura: cantidad, capacidad de la cuadrícula, posiciones, etapas y descripción.'])
+        self.assertEqual(data['retry_url'],reverse('adaptations:source',args=[self.original.pk])+'?retry='+data['id'])
+        self.assertEqual(data['status'],'error')
+        provider.assert_called_once()
+        self.assertIsNone(ActivityAdaptation.objects.get(pk=data['id']).activity_id)
+
+    @override_settings(GEMINI_ENABLED=True,GEMINI_MODEL='test-model',GEMINI_BACKEND='developer',GEMINI_API_KEY='fake-test-key')
+    def test_failed_generation_immediately_offers_explicit_retry_without_another_call(self):
+        key=uuid4()
+        workspace=ActivityPreparation.objects.create(owner=self.teacher,source=self.original,stage=3,
+            configuration={**configuration(),'visual_mode':'text','request_key':str(key)})
+        url=reverse('adaptations:prepare',args=[self.original.pk])+'?stage=3'
+        with patch('adaptations.services.gemini.GeminiProvider.generate',
+                side_effect=ProviderFailure('timeout',unknown=True)) as provider:
+            response=self.client.post(url,{'action':'generate','workspace_revision':workspace.revision})
+            self.assertContains(response,'Preparar reintento explícito')
+            self.assertContains(response,'Estado: Error')
+            self.assertNotContains(response,'>Generar adaptación con Gemini</button>')
+            # Reenviar el POST anterior conserva su resultado y no llama otra vez.
+            replay=self.client.post(url,{'action':'generate','workspace_revision':workspace.revision})
+            self.assertContains(replay,'Preparar reintento explícito')
+            provider.assert_called_once()
+        workspace.refresh_from_db()
+        failed_id=workspace.adaptation_id
+        self.assertEqual(workspace.adaptation.status,'error')
+        self.assertIsNone(workspace.adaptation.activity_id)
+        with patch('adaptations.wizard.generate_adaptation') as generate:
+            response=self.client.post(url,{'action':'retry','workspace_revision':workspace.revision})
+            self.assertContains(response,'Nueva solicitud preparada')
+            self.assertContains(response,'>Generar adaptación con Gemini</button>')
+            generate.assert_not_called()
+        workspace.refresh_from_db()
+        self.assertIsNone(workspace.adaptation_id)
+        self.assertEqual(workspace.configuration['parent_id'],str(failed_id))
+        self.assertNotEqual(workspace.configuration['request_key'],str(key))
+        self.assertEqual(ActivityAdaptation.objects.count(),1)
+        with self.original.original_file.open('rb') as original:
+            self.assertEqual(original.read(),self.content)
+
     def test_guide_and_readable_summary_are_read_only(self):
         workspace=ActivityPreparation.objects.create(owner=self.teacher,source=self.original,stage=2,
             configuration={**configuration(),'visual_mode':'text','request_key':str(uuid4())})
@@ -107,3 +175,25 @@ class GuidedQualityTests(PackageFixture,SourceFixture):
         draft=ActivityAdaptation.objects.get(pk=job.adaptation_id)
         self.assertIsNone(draft.activity_id);self.assertEqual(draft.input_snapshot['reviewed_text'],configuration()['reviewed_text'])
         with self.original.original_file.open('rb') as original:self.assertEqual(original.read(),self.content)
+
+    def test_malformed_visual_response_is_error_instead_of_unknown_provider_failure(self):
+        registry_path = self.registry_root / 'registry.json'
+        registry = json.loads(registry_path.read_text())
+        registry['visual_version'] = '1.0.0'
+        for versions in registry['templates'].values():
+            versions['1.0.0']['visual_protocol'] = 1
+        registry_path.write_text(json.dumps(registry))
+        job = prepare_adaptation(user=self.teacher, source=self.original,
+            configuration={**configuration('elegir'), 'visual_mode': 'visual'}, request_key=uuid4(), simulated=True)
+        with patch.object(GeminiProvider, 'request_json', return_value=Proposal({'items': [None]}, 'test-model')) as call:
+            result, code = generate_adaptation(job.pk, user=self.teacher, provider=GeminiProvider())
+            replay, _ = generate_adaptation(job.pk, user=self.teacher, provider=GeminiProvider())
+        self.assertEqual((result.status, code), ('error', 'invalid_structure'))
+        self.assertEqual(replay.status, 'error')
+        call.assert_called_once()
+        draft = ActivityAdaptation.objects.get(pk=job.adaptation_id)
+        self.assertEqual(draft.status, 'error')
+        self.assertIsNone(draft.activity_id)
+        self.assertEqual(draft.input_snapshot['reviewed_text'], configuration()['reviewed_text'])
+        with self.original.original_file.open('rb') as original:
+            self.assertEqual(original.read(), self.content)

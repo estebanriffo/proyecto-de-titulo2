@@ -1,0 +1,230 @@
+{
+  "checked_at": "2026-12-20T17:10:27.762130+00:00",
+  "source": {
+    "bytes": 1658827,
+    "original_unchanged": true,
+    "chars": 18388,
+    "pdf_pages": 15,
+    "pdf_bytes": 1019848,
+    "extracted_images": 9
+  },
+  "published": {
+    "items": 2,
+    "template": "1.1.13",
+    "revision": 4,
+    "course_only": true
+  },
+  "metrics": {
+    "units_expected": 2,
+    "units_answered": 2,
+    "units_pending": 0,
+    "first_attempt_correct": 1,
+    "units_resolved": 2,
+    "correct_attempts": 2,
+    "incorrect_attempts": 3,
+    "hints_requested": 1,
+    "answered_fraction": {
+      "numerator": 2,
+      "denominator": 2,
+      "percent": 100.0
+    },
+    "first_correct_fraction": {
+      "numerator": 1,
+      "denominator": 2,
+      "percent": 50.0
+    },
+    "resolved_fraction": {
+      "numerator": 2,
+      "denominator": 2,
+      "percent": 100.0
+    },
+    "fully_resolved": true
+  },
+  "events": [
+    {
+      "kind": "answer",
+      "unit_key": "item_secuencia_2",
+      "is_correct": false,
+      "hint_index": null,
+      "sequence": 1
+    },
+    {
+      "kind": "answer",
+      "unit_key": "item_secuencia_2",
+      "is_correct": false,
+      "hint_index": null,
+      "sequence": 2
+    },
+    {
+      "kind": "answer",
+      "unit_key": "item_secuencia_2",
+      "is_correct": false,
+      "hint_index": null,
+      "sequence": 3
+    },
+    {
+      "kind": "hint",
+      "unit_key": "item_secuencia_2",
+      "is_correct": null,
+      "hint_index": 0,
+      "sequence": 4
+    },
+    {
+      "kind": "answer",
+      "unit_key": "item_secuencia_2",
+      "is_correct": true,
+      "hint_index": null,
+      "sequence": 5
+    },
+    {
+      "kind": "answer",
+      "unit_key": "item_secuencia_14",
+      "is_correct": true,
+      "hint_index": null,
+      "sequence": 6
+    }
+  ],
+  "report": {
+    "status": "reviewed",
+    "evidence_refs": [
+      "r1"
+    ],
+    "single_run": true,
+    "projection_without_identity": true
+  },
+  "permissions": {
+    "student": {
+      "material": 403,
+      "original": 403,
+      "pdf": 403,
+      "editor": 403,
+      "course": 403,
+      "report": 403,
+      "manage": 403,
+      "upload": 403,
+      "content": 200,
+      "cover": 200,
+      "progress": 200
+    },
+    "other": {
+      "material": 404,
+      "original": 404,
+      "pdf": 404,
+      "editor": 404,
+      "course": 404,
+      "report": 404
+    },
+    "teacher": {
+      "material": 200,
+      "original": 200,
+      "pdf": 200,
+      "course": 200,
+      "report": 200
+    },
+    "outside_course": {
+      "content": 404,
+      "cover": 404
+    }
+  },
+  "requests": [
+    {
+      "purpose": "adaptation",
+      "status": "unknown",
+      "error": "timeout",
+      "seconds": 76.505,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "purpose": "adaptation",
+      "status": "unknown",
+      "error": "timeout",
+      "seconds": 75.317,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "purpose": "adaptation",
+      "status": "error",
+      "error": "provider_unavailable",
+      "seconds": 3.143,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    {
+      "purpose": "adaptation",
+      "status": "succeeded",
+      "error": "",
+      "seconds": 23.437,
+      "input_tokens": 2050,
+      "output_tokens": 2067
+    },
+    {
+      "purpose": "analysis",
+      "status": "succeeded",
+      "error": "",
+      "seconds": 6.907,
+      "input_tokens": 636,
+      "output_tokens": 404
+    }
+  ],
+  "dates": [
+    "2026-12-19",
+    "2026-12-20"
+  ],
+  "tests": {
+    "django_full": {
+      "passed": 703,
+      "seconds": 346.182
+    },
+    "django_final_focused": {
+      "passed": 44,
+      "seconds": 5.674
+    },
+    "javascript_files_passed": 7,
+    "checks": true,
+    "dependencies": true,
+    "migrations_unchanged": true,
+    "diff_check": true
+  },
+  "browser": {
+    "default_row_canvases_px": [
+      [
+        48,
+        48
+      ],
+      [
+        96,
+        48
+      ],
+      [
+        144,
+        48
+      ]
+    ],
+    "mobile_viewport": [
+      320,
+      800
+    ],
+    "text_percent": [
+      100,
+      300
+    ],
+    "document_client_width": 305,
+    "document_scroll_width": 305,
+    "native_devices_tested": false,
+    "new_screen_reader_listening": false
+  },
+  "cleanup": {
+    "completed": true,
+    "temporary_users_removed": 5,
+    "temporary_files_removed": 36,
+    "local_mail_files": 0,
+    "qa_database_removed": true,
+    "test_database_absent": true,
+    "qa_storage_removed": true,
+    "original_unchanged": true,
+    "owned_server_stopped": true,
+    "docker_container_recheck": "not_available_daemon_stopped"
+  }
+}

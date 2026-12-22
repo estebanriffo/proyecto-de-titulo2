@@ -75,7 +75,7 @@ class AccessTests(TestCase):
                     for item in items:
                         assertion = self.assertContains if role == profile else self.assertNotContains
                         assertion(response, item, html=True)
-                self.assertEqual("Solo tutorial" in response.content.decode(), role in options)
+                self.assertNotContains(response, "Solo tutorial")
                 self.client.logout()
 
     def test_asignar_y_retirar_grupos_aplica_en_la_siguiente_solicitud(self):

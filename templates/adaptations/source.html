@@ -20,8 +20,8 @@
 <button type="submit" name="action" value="generate">Generar adaptación</button>
 {% if allow_simulated %}<button type="submit" name="action" value="simulate">Generar prueba simulada con contenido ficticio</button><p>La prueba simulada usa ejemplos fijos; permite comprobar el flujo y no adapta el contenido del Word.</p>{% endif %}
 </form>
-<p id="generation-status" role="status">{% if generation_message %}{{ generation_message }}{% endif %}</p>
+<div id="generation-status" role="status">{% if generation_message %}{{ generation_message }}{% endif %}</div>
 {% if prepared %}<section aria-live="polite"><h2>Configuración revisada</h2><p>{{ prepared.learning_objective }}</p><p>{{ prepared.educational_level }}. Formato: {{ prepared.activity_type }}.</p></section>{% endif %}
-{% load static %}<script src="{% static 'adaptations/generation.js' %}?v=spec08" defer></script>
+{% load static %}<script src="{% static 'adaptations/generation.js' %}?v=spec08-errors-2" defer></script>
 <p><a href="{% url 'adaptations:list' %}">Volver a materiales</a></p>
 {% endblock %}

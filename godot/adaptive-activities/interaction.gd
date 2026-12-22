@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal answer(selection: Variant, element_id: Variant)
+signal validation_error(message: String)
 @export var activity_kind: String = "elegir"
 var current: Dictionary = {}
 var ordered: Array = []
@@ -11,7 +12,7 @@ func _visual_card(element: Dictionary) -> Control:
 	var label := Label.new()
 	label.text = str(element.label)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 200
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not element.get("visual"):
 		return label
 	var card := VBoxContainer.new()
@@ -32,16 +33,20 @@ func configure(item: Dictionary) -> void:
 			if category.get("visual"):
 				add_child(_visual_card(category))
 		for element in elements:
-			var row: BoxContainer = VBoxContainer.new() if element.get("visual") else HBoxContainer.new()
+			var row := VBoxContainer.new()
 			row.add_child(_visual_card(element))
 			var options := OptionButton.new()
 			options.add_item("Elige un grupo", -1)
 			for category in categories:
 				options.add_item(category.label)
-			options.custom_minimum_size = Vector2(220, 48)
+			options.fit_to_longest_item = false
+			options.clip_text = true
+			options.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			options.custom_minimum_size.y = 48
 			row.add_child(options)
 			var button := Button.new()
 			button.text = "Comprobar"
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.custom_minimum_size.y = 48
 			button.pressed.connect(_submit_group.bind(options, categories, str(element.id)))
 			row.add_child(button)
@@ -53,17 +58,21 @@ func configure(item: Dictionary) -> void:
 				add_child(_visual_card(option))
 			var button := CheckBox.new()
 			button.text = option.label
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.button_group = group
 			button.set_meta("option_id", option.id)
 			button.custom_minimum_size.y = 48
 			add_child(button)
 		var submit := Button.new()
 		submit.text = "Comprobar respuesta"
+		submit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		submit.custom_minimum_size.y = 50
 		submit.pressed.connect(func():
 			var selected := group.get_pressed_button()
 			if selected:
-				answer.emit(selected.get_meta("option_id"), null))
+				answer.emit(selected.get_meta("option_id"), null)
+			else:
+				validation_error.emit("Elige una opción antes de comprobar."))
 		add_child(submit)
 	else:
 		ordered = item.elements.duplicate(true)
@@ -74,30 +83,37 @@ func _focus_first() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
 	var controls := find_children("*", "BaseButton", true, false)
-	if not controls.is_empty():
-		controls[0].grab_focus()
+	for control in controls:
+		if control.is_visible_in_tree() and not control.disabled and control.focus_mode != Control.FOCUS_NONE:
+			control.grab_focus()
+			return
 
 func _submit_group(options: OptionButton, categories: Array, element_id: String) -> void:
 	if options.selected > 0:
 		answer.emit(categories[options.selected - 1].id, element_id)
+	else:
+		validation_error.emit("Elige un grupo antes de comprobar.")
 
 func _draw_order() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 	for index in range(ordered.size()):
-		var row: BoxContainer = VBoxContainer.new() if ordered[index].get("visual") else HBoxContainer.new()
+		var row := VBoxContainer.new()
 		row.add_child(_visual_card(ordered[index]))
 		for delta in [-1, 1]:
 			var button := Button.new()
 			button.text = "Subir" if delta == -1 else "Bajar"
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.disabled = index + delta < 0 or index + delta >= ordered.size()
+			button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 			button.custom_minimum_size.y = 48
 			button.pressed.connect(_move.bind(index, delta))
 			row.add_child(button)
 		add_child(row)
 	var submit := Button.new()
 	submit.text = "Comprobar secuencia"
+	submit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	submit.custom_minimum_size.y = 50
 	submit.pressed.connect(func():
 		var ids: Array = []

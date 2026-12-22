@@ -55,17 +55,18 @@ class TutorialTests(TestCase):
 
     def test_progress_is_for_students_only(self):
         self.login("student")
-        self.assertContains(self.client.get(reverse("accounts:progress")), "todavía no muestra")
+        self.assertContains(self.client.get(reverse("accounts:progress")), "Todavía no tienes prácticas registradas.")
         self.login("teacher")
         self.assertEqual(self.client.get(reverse("accounts:progress")).status_code, 403)
 
-    def test_future_sections_only_have_tutorial_content_in_main(self):
+    def test_progress_has_own_summary_without_interactive_exercises(self):
         self.login("student")
         for name in ("progress",):
             with self.subTest(section=name):
                 response = self.client.get(reverse("accounts:" + name))
                 self.assertEqual(response.status_code, 200)
-                self.assertContains(response, "solo contiene su tutorial")
+                self.assertContains(response, "Tus prácticas recientes")
+                self.assertNotContains(response, "solo contiene su tutorial")
                 self.assertContains(response, "site-footer")
                 self.assertContains(response, "Navegación principal")
                 markup = MainMarkup(response.content.decode()).controls

@@ -122,6 +122,80 @@ class ActivityTests(TestCase):
             "image": cover_image(), "clarity": "on", "suitability": "on", "distractions": "on",
         }
 
+    def test_catalogo_pagina_solo_actividades_autorizadas_sin_duplicar_ni_perder(self):
+        visible = Activity.objects.bulk_create([Activity(owner=self.teacher, title=f"Visible {i}",
+            entrypoint="index.html", is_active=True) for i in range(25)])
+        hidden = Activity.objects.bulk_create([Activity(owner=self.teacher, title=f"Oculta {i}",
+            entrypoint="index.html", is_active=False) for i in range(14)])
+        for activity in visible + hidden:
+            activity.students.add(self.student)
+        Activity.objects.create(owner=self.teacher, title="Sin asignar", entrypoint="index.html", is_active=True)
+        self.client.force_login(self.student)
+        found = []
+        for number, size in ((1, 12), (2, 12), (3, 2)):
+            response = self.client.get(reverse("activities:list"), {"page": number})
+            self.assertEqual(response.context["page"].paginator.count, 26)
+            self.assertEqual(len(response.context["activities"]), size)
+            self.assertNotContains(response, "Oculta")
+            self.assertNotContains(response, "Sin asignar")
+            self.assertContains(response, 'aria-label="Páginas de actividades"')
+            found.extend(activity.pk for activity in response.context["activities"])
+        self.assertEqual(len(set(found)), 26)
+        self.assertEqual(set(found), {self.activity.pk, *(activity.pk for activity in visible)})
+        for value, expected in (("incorrecta", 1), ("99999", 3), ("-1", 3)):
+            response = self.client.get(reverse("activities:list"), {"page": value})
+            self.assertEqual(response.context["page"].number, expected)
+
+    def test_gestion_paginada_conserva_borradores_y_aislamiento_docente(self):
+        owned = Activity.objects.bulk_create([Activity(owner=self.teacher, title=f"Borrador {i}",
+            entrypoint="index.html") for i in range(12)])
+        foreign = Activity.objects.create(owner=self.make_user("foreign-teacher", "docente"),
+            title="Privada de otro docente", entrypoint="index.html")
+        self.client.force_login(self.teacher)
+        found = []
+        for page in (1, 2):
+            response = self.client.get(reverse("activities:manage"), {"page": page})
+            self.assertNotContains(response, foreign.title)
+            self.assertEqual(response.context["page"].paginator.count, 13)
+            found.extend(activity.pk for activity in response.context["activities"])
+        self.assertEqual(set(found), {self.activity.pk, *(activity.pk for activity in owned)})
+
+    def test_costo_de_consultas_del_catalogo_no_crece_con_el_total_de_tarjetas(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        self.client.force_login(self.student)
+        def measure():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(reverse("activities:list"))
+            return response, len(queries)
+        small, count = measure()
+        added = Activity.objects.bulk_create([Activity(owner=self.teacher, title=f"Carga {i}",
+            entrypoint="index.html", is_active=True) for i in range(70)])
+        for activity in added:
+            activity.students.add(self.student)
+        large, large_count = measure()
+        self.assertLessEqual(large_count, count + 1)  # una preconsulta de cursos para esta página
+        self.assertEqual(len(large.context["activities"]), 12)
+        self.assertEqual(large.context["page"].paginator.count, 71)
+
+    def test_optimizacion_de_roles_no_conserva_permisos_revocados_en_el_usuario(self):
+        from .access import visible_activities
+        from learning.access import can_record_results
+        self.assertTrue(can_record_results(self.student))
+        self.assertTrue(visible_activities(self.student).filter(pk=self.activity.pk).exists())
+        self.student.groups.add(Group.objects.get(name="docente"))
+        self.assertFalse(can_record_results(self.student))
+        self.assertFalse(visible_activities(self.student).exists())
+        self.student.groups.remove(Group.objects.get(name="docente"))
+        self.assertTrue(can_record_results(self.student))
+        EmailAddress.objects.filter(user=self.student).update(verified=False)
+        self.assertFalse(can_record_results(self.student))
+        self.assertFalse(visible_activities(self.student).exists())
+        EmailAddress.objects.filter(user=self.student).update(verified=True)
+        self.assertTrue(can_record_results(self.student))
+        self.activity.students.remove(self.student)
+        self.assertFalse(visible_activities(self.student).exists())
+
     def test_docente_publica_por_formulario_y_alumno_ve_tarjeta_y_jugador(self):
         self.client.force_login(self.teacher)
         response = self.client.post(reverse("activities:upload"), self.upload_data())

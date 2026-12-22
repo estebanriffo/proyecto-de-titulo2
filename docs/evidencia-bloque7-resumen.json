@@ -1,0 +1,33 @@
+{
+  "fecha":"2026-12-17",
+  "entorno":"Windows, PostgreSQL 18 local, datos ficticios",
+  "arranque_puerto_ocupado":{
+    "antes":{"codigo_salida":1,"anuncio_disponibilidad_incorrecto":true},
+    "despues":{"codigo_salida":2,"anuncio_disponibilidad_incorrecto":false},
+    "arranque_saludable_http":200,
+    "puertos_comprobados_cerrados":[8027,8127,8128]
+  },
+  "recuperacion":{
+    "cuentas_ficticias":3,"actividades":4,"archivos_privados":49,
+    "backup_segundos":1.730,"restauracion_segundos":22.729,"verificacion_segundos":1.800,
+    "restauracion_y_verificacion_total_segundos":26.874,
+    "archivos_hash_sha256_coincidentes":true,"original_hash_coincidente":true,
+    "catalogo_http":200,"progreso_http":200,"resultados_docentes_como_alumno_http":403,
+    "codigo_dependencias_y_plantillas_preexistentes":true,"rto_productivo_acreditado":false
+  },
+  "retencion":{
+    "consulta_sin_borrado":true,"ejecuciones_vencidas_retiradas":1,"eventos_retirados":2,
+    "informes_dependientes_retirados":1,"solicitudes_retiradas":1,"claves_retiradas":1,
+    "ejecucion_vigente_conservada":true,"original_y_actividades_conservados":true,
+    "soporte_vencido_retirado":1,"soporte_vigente_conservado":1,"segunda_limpieza_idempotente":true,
+    "trabajadores_ciclo_sin_pendientes_completado":true
+  },
+  "auditoria_despliegue":{
+    "advertencias_perfil_local":["security.W004","security.W008","security.W012","security.W016"],
+    "advertencias_perfil_https_simulado":["security.W004"],
+    "https_publico_y_hsts_pendientes":true
+  },
+  "pruebas":{"regresiones_nuevas":3,"suite_completa":700,"resultado":"OK","duracion_segundos":301.353,"migraciones_nuevas":false},
+  "limpieza_verificada":{"base_qa_retirada":true,"base_restaurada_retirada":true,"base_test_retirada":true,"fixture_retirada":true,"puertos_del_ensayo_cerrados":true,"respaldos_ficticios_conservados":true},
+  "gemini_real":false,"correos_reales":false,"despliegue_productivo":false
+}

@@ -144,6 +144,27 @@ Inicio docente → Adaptar actividades / Gestionar actividades / Revisar resulta
 El catálogo identifica publicaciones con registro y enlaza sus resultados mediante
 `?activity=<uuid>`. El backend vuelve a autorizar ese filtro. Los paquetes habituales
 sin instrumentación se muestran como no compatibles y no producen métricas.
-El módulo general «Mi progreso» del estudiante continúa fuera de esta SPEC.
+El módulo general «Mi progreso» no formaba parte de la SPEC 04. La corrección
+posterior lo conecta al historial propio vigente, con progreso por práctica,
+resumen y enlaces para continuar, sin mostrar narrativas docentes ni otros alumnos.
+Consultar [validación de Mi progreso](../docs/mi-progreso-del-alumno.md).
 
 Ver [validación técnica y límites de accesibilidad](../docs/validacion-spec04.md).
+
+## Concurrencia al iniciar una práctica
+
+El inicio toma primero la puerta compartida de asignaciones, después un bloqueo
+transaccional por estudiante/actividad y una lectura `FOR SHARE` de la publicación.
+Así alumnos distintos pueden leer la misma actividad al mismo tiempo, mientras
+sus cambios y su eliminación esperan. Los inicios del mismo alumno conservan una
+única ejecución abierta y sus claves idempotentes. La creación directa del modelo
+también fija la publicación con lectura compartida; PostgreSQL conserva el índice
+único por estudiante, actividad y revisión. No se mantienen estos bloqueos durante
+llamadas a IA. Consultar [pruebas de rendimiento](../docs/bloque-5-rendimiento-2026-12-17.md).
+
+La [optimización posterior con 100 alumnos](../docs/mejora-rendimiento-100-usuarios-2026-12-17.md)
+consulta la elegibilidad vigente mediante SQL y relaciona actividad/publicación en
+una lectura nueva. Actualizar únicamente el cursor conserva permisos, instantánea,
+caducidad, tipo, rango y monotonía; escribe solo el contador de la fila bloqueada.
+La creación y otros cambios mantienen la validación completa. Las señales y el
+rollback del evento junto con su cursor siguen activos; no hay caché de permisos.

@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-19",
+  "tool": "Lighthouse",
+  "version": "13.6.0",
+  "mode": "navigation",
+  "browser": "Microsoft Edge sin ventana, perfil QA independiente",
+  "profile": {
+    "form_factor": "desktop",
+    "screen": {
+      "width": 1350,
+      "height": 940
+    },
+    "categories": [
+      "accessibility"
+    ],
+    "authenticated_profiles": "cuentas ficticias; URL final comprobada"
+  },
+  "initial": {
+    "routes": 30,
+    "scores": {
+      "100": 29,
+      "96": 1
+    },
+    "issue": "aria-prohibited-attr",
+    "affected_template": "templates/adaptations/visual_widget.html",
+    "affected_nodes": 6
+  },
+  "final": {
+    "routes": 30,
+    "minimum_score": 100,
+    "maximum_score": 100,
+    "violations": 0,
+    "warnings": 0,
+    "rerun": "editor corregido; los otros 29 resultados no se repitieron tras el cambio semántico localizado"
+  },
+  "routes": [
+    {
+      "role": "public",
+      "case": "login",
+      "path": "/accounts/login/",
+      "score": 100,
+      "passed_audits": 22
+    },
+    {
+      "role": "public",
+      "case": "reset",
+      "path": "/accounts/password/reset/",
+      "score": 100,
+      "passed_audits": 21
+    },
+    {
+      "role": "public",
+      "case": "help",
+      "path": "/ayuda/",
+      "score": 100,
+      "passed_audits": 24
+    },
+    {
+      "role": "public",
+      "case": "map",
+      "path": "/mapa-del-sitio/",
+      "score": 100,
+      "passed_audits": 21
+    },
+    {
+      "role": "student",
+      "case": "home",
+      "path": "/accounts/home/",
+      "score": 100,
+      "passed_audits": 20
+    },
+    {
+      "role": "student",
+      "case": "catalogue",
+      "path": "/activities/",
+      "score": 100,
+      "passed_audits": 23
+    },
+    {
+      "role": "student",
+      "case": "progress",
+      "path": "/accounts/progress/",
+      "score": 100,
+      "passed_audits": 24
+    },
+    {
+      "role": "student",
+      "case": "support",
+      "path": "/accounts/support/",
+      "score": 100,
+      "passed_audits": 27
+    },
+    {
+      "role": "student",
+      "case": "relacionar",
+      "path": "/activities/<uuid>/",
+      "score": 100,
+      "passed_audits": 24
+    },
+    {
+      "role": "student",
+      "case": "clasificar",
+      "path": "/activities/<uuid>/",
+      "score": 100,
+      "passed_audits": 24
+    },
+    {
+      "role": "student",
+      "case": "elegir",
+      "path": "/activities/<uuid>/",
+      "score": 100,
+      "passed_audits": 27
+    },
+    {
+      "role": "student",
+      "case": "ordenar",
+      "path": "/activities/<uuid>/",
+      "score": 100,
+      "passed_audits": 24
+    },
+    {
+      "role": "teacher",
+      "case": "home",
+      "path": "/accounts/home/",
+      "score": 100,
+      "passed_audits": 20
+    },
+    {
+      "role": "teacher",
+      "case": "materials",
+      "path": "/activities/adaptations/",
+      "score": 100,
+      "passed_audits": 22
+    },
+    {
+      "role": "teacher",
+      "case": "source-upload",
+      "path": "/activities/adaptations/new/",
+      "score": 100,
+      "passed_audits": 21
+    },
+    {
+      "role": "teacher",
+      "case": "source",
+      "path": "/activities/adaptations/sources/<uuid>/",
+      "score": 100,
+      "passed_audits": 25
+    },
+    {
+      "role": "teacher",
+      "case": "prepare",
+      "path": "/activities/adaptations/sources/<uuid>/prepare/",
+      "score": 100,
+      "passed_audits": 22
+    },
+    {
+      "role": "teacher",
+      "case": "editor",
+      "path": "/activities/adaptations/drafts/<uuid>/edit/",
+      "score": 100,
+      "passed_audits": 27
+    },
+    {
+      "role": "teacher",
+      "case": "publish",
+      "path": "/activities/adaptations/<uuid>/publish/",
+      "score": 100,
+      "passed_audits": 23
+    },
+    {
+      "role": "teacher",
+      "case": "results",
+      "path": "/activities/results/",
+      "score": 100,
+      "passed_audits": 22
+    },
+    {
+      "role": "teacher",
+      "case": "report",
+      "path": "/activities/results/analyses/<uuid>/",
+      "score": 100,
+      "passed_audits": 25
+    },
+    {
+      "role": "teacher",
+      "case": "courses",
+      "path": "/courses/",
+      "score": 100,
+      "passed_audits": 20
+    },
+    {
+      "role": "teacher",
+      "case": "course-new",
+      "path": "/courses/new/",
+      "score": 100,
+      "passed_audits": 21
+    },
+    {
+      "role": "teacher",
+      "case": "course",
+      "path": "/courses/<uuid>/",
+      "score": 100,
+      "passed_audits": 22
+    },
+    {
+      "role": "teacher",
+      "case": "course-edit",
+      "path": "/courses/<uuid>/edit/",
+      "score": 100,
+      "passed_audits": 21
+    },
+    {
+      "role": "teacher",
+      "case": "invitations",
+      "path": "/accounts/invitations/",
+      "score": 100,
+      "passed_audits": 22
+    },
+    {
+      "role": "teacher",
+      "case": "manage",
+      "path": "/activities/manage/",
+      "score": 100,
+      "passed_audits": 23
+    },
+    {
+      "role": "admin",
+      "case": "home",
+      "path": "/admin/",
+      "score": 100,
+      "passed_audits": 22
+    },
+    {
+      "role": "admin",
+      "case": "users",
+      "path": "/admin/accounts/user/",
+      "score": 100,
+      "passed_audits": 30
+    },
+    {
+      "role": "admin",
+      "case": "user-form",
+      "path": "/admin/accounts/user/<id>/change/",
+      "score": 100,
+      "passed_audits": 27
+    }
+  ],
+  "reflow": {
+    "samples": 32,
+    "viewport": {
+      "width": 320,
+      "height": 800
+    },
+    "samples_with_font_300_percent": 25,
+    "samples_with_normal_font": 7,
+    "horizontal_overflow": 0,
+    "duplicate_ids": 0,
+    "broken_aria_references": 0,
+    "controls_outside_document": 0,
+    "visible_h1_per_sample": 1,
+    "main_per_sample": 1
+  },
+  "manual_cases": [
+    "salto al contenido",
+    "figura modal: foco, Escape y retorno",
+    "configuración: etiquetas, preferencias, Escape y retorno",
+    "soporte: error, enlace al campo y confirmación local",
+    "curso: error y enlace al campo",
+    "invitación: correo inválido y foco",
+    "informe: enlaces a secciones y foco",
+    "administración: búsqueda, estado y tabulación de grupos",
+    "acceso inválido: resumen y contraseña vacía",
+    "404: estructura y reflujo"
+  ],
+  "tests": {
+    "django_accessibility": 10,
+    "django_editor": 13,
+    "total": 23
+  },
+  "limits": [
+    "No certifica conformidad integral WCAG.",
+    "No se confirmó nueva escucha con Narrador; el usuario no podía escuchar.",
+    "No acredita dispositivos físicos, otras plataformas ni usabilidad con PIE.",
+    "Lighthouse comprobó el DOM; no los controles internos del Canvas.",
+    "No hubo llamadas a Gemini ni correo externo."
+  ]
+}

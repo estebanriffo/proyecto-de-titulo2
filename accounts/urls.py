@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 from support import views as support_views
+from learning import views as learning_views
 
 app_name = "accounts"
 
@@ -10,7 +11,7 @@ urlpatterns = [
     path("session/status/", views.form_session_status, name="form_session_status"),
     path("", views.entry, name="entry"),
     path("home/", views.authorized, name="authorized"),
-    path("progress/", views.tutorial_section, {"section": "progress"}, name="progress"),
+    path("progress/", learning_views.student_progress, name="progress"),
     path("support/", support_views.contact, name="support"),
     path("support/status/<uuid:request_key>/", support_views.status, name="support_status"),
     path("pending/", views.pending, name="pending"),

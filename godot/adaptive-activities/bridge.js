@@ -12,7 +12,17 @@
   window.addEventListener('message', event => {
     const data = event.data;
     if (event.source !== parent || !data || data.protocol !== 'aprendo.v1' || data.nonce !== nonce
-        || !['content', 'result','visual_resource'].includes(data.command) || JSON.stringify(data).length > (data.command==='visual_resource'?819200:270000)) return;
+        || !['content', 'result','visual_resource','viewport'].includes(data.command) || JSON.stringify(data).length > (data.command==='visual_resource'?819200:270000)) return;
+    if(data.command==='viewport'){
+      const p=data.payload;
+      if(!p||!Number.isInteger(p.width)||!Number.isInteger(p.height)||p.width<1||p.height<1||p.width>8192||p.height>8192)return;
+      const canvas=document.getElementById('canvas');
+      if(!canvas)return;
+      const scale=Math.min(window.devicePixelRatio||1,3);
+      canvas.style.width=p.width+'px';canvas.style.height=p.height+'px';
+      canvas.width=Math.round(p.width*scale);canvas.height=Math.round(p.height*scale);
+      return;
+    }
     if(data.command==='visual_resource'){
       const p=data.payload;
       if(!p||p.version!==1||typeof p.resource_key!=='string'||!/^[a-z][a-z0-9_]{0,39}$/.test(p.resource_key)

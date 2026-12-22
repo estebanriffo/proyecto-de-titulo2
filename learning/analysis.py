@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import F
 
 from activities.access import visible_activities
+from activities.assignments import assigned_to
 from adaptations.models import ActivityAdaptation
 from .access import can_record_results, visible_analyses
 from .metrics import run_metrics
@@ -50,7 +51,7 @@ def prepare_analysis(analysis_id):
         if report.status != "pending":
             raise ValidationError("El informe ya no admite nueva evidencia.")
         all_history = StudentActivityRun.objects.filter(student=report.student, status="completed", completed_at__lte=report.cutoff_at).exclude(pk=report.trigger_run_id)
-        allowed_activities = visible_activities(report.owner).filter(is_active=True, students=report.student)
+        allowed_activities = assigned_to(visible_activities(report.owner).filter(is_active=True), report.student_id)
         eligible = all_history.unexpired().filter(activity__in=allowed_activities)
         maximum = min(settings.LEARNING_ANALYSIS_HISTORY_LIMIT, 20)
         activity_limit = min(settings.LEARNING_ANALYSIS_ACTIVITY_LIMIT, 10)

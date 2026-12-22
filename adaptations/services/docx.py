@@ -10,6 +10,8 @@ from .archives import open_archive, read_entry
 
 MAX_UPLOAD = 10 * 1024 * 1024
 MAX_EXPANDED = 50 * 1024 * 1024
+MAX_XML_DEPTH = 128
+NESTED_TABLE_WARNING = "Las tablas anidadas se simplificaron en texto; revisa su distribución en el original o PDF."
 WORD_TYPES = {"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"}
 WORD_NAMESPACES = {"http://schemas.openxmlformats.org/wordprocessingml/2006/main", "http://purl.oclc.org/ooxml/wordprocessingml/main"}
 
@@ -20,9 +22,18 @@ def local(tag):
 
 def parse_xml(data):
     try:
-        return SafeXML.fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+        root = SafeXML.fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     except (SafeXML.ParseError, DefusedXmlException, ValueError):
         raise ValidationError("El documento contiene XML inválido, DTD o entidades no permitidas.") from None
+    # Evitar desbordar la pila al recorrer estructuras manipuladas. El límite se
+    # comprueba sin recursión y antes de extraer cualquier contenido del archivo.
+    pending = [(root, 1)]
+    while pending:
+        element, depth = pending.pop()
+        if depth > MAX_XML_DEPTH:
+            raise ValidationError("El documento tiene una estructura demasiado profunda. Simplifica el Word e inténtalo nuevamente.")
+        pending.extend((child, depth + 1) for child in element)
+    return root
 
 
 def inspect_docx(upload):
@@ -97,6 +108,30 @@ def normalized_text(content):
     return "\n".join(parts)
 
 
+def _table_rows(table, warnings):
+    rows = []
+    for row in table:
+        if local(row.tag) != "tr":
+            continue
+        cells = []
+        for cell in row:
+            if local(cell.tag) != "tc":
+                continue
+            parts = []
+            for block in cell:
+                if local(block.tag) == "p":
+                    text = _visible_text(block).strip()
+                    if text:
+                        parts.append(text)
+                elif local(block.tag) == "tbl":
+                    if NESTED_TABLE_WARNING not in warnings:
+                        warnings.append(NESTED_TABLE_WARNING)
+                    parts.extend("\t".join(values) for values in _table_rows(block, warnings))
+            cells.append("\n".join(parts))
+        rows.append(cells)
+    return rows
+
+
 def normalize_docx(upload):
     document, warnings = inspect_docx(upload)
     result = {"paragraphs": [], "tables": [], "order": [], "warnings": warnings}
@@ -114,13 +149,14 @@ def normalize_docx(upload):
                 result["order"].append({"kind": "paragraph", "index": len(result["paragraphs"])})
                 result["paragraphs"].append(text)
         elif kind == "tbl":
-            rows = [["\n".join(_visible_text(p).strip() for p in cell if local(p.tag) == "p").strip()
-                     for cell in row if local(cell.tag) == "tc"] for row in block if local(row.tag) == "tr"]
+            rows = _table_rows(block, warnings)
             if rows:
                 result["order"].append({"kind": "table", "index": len(result["tables"])})
                 result["tables"].append(rows)
         elif kind not in {"sectPr"}:
             warnings.append("Se omitieron bloques especiales; revisa que el texto extraído sea suficiente.")
+    if NESTED_TABLE_WARNING in warnings:
+        result["has_visual_content"] = True
     text = normalized_text(result)
     if not text.strip() and not result["has_visual_content"]:
         raise ValidationError("No se encontró texto educativo interpretable. Usa un Word con párrafos o tablas.")

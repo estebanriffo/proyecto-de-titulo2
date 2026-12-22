@@ -7,6 +7,7 @@ from django.core.files.base import ContentFile
 from PIL import Image, UnidentifiedImageError
 
 from .packages import inspect_package
+from courses.forms import CourseChoiceField
 
 
 class ActivityUploadForm(forms.Form):
@@ -14,13 +15,23 @@ class ActivityUploadForm(forms.Form):
     description = forms.CharField(label="Descripción breve", max_length=300, widget=forms.Textarea(attrs={"rows": 3}))
     image = forms.FileField(label="Imagen de portada", help_text="PNG, JPEG o WebP de hasta 8 MiB.", widget=forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp"}))
     package = forms.FileField(label="Actividad de Godot", help_text="ZIP de la exportación Web completa, de un solo hilo y sin PWA. Hasta 150 MiB.", widget=forms.ClearableFileInput(attrs={"accept": ".zip"}))
-    students = forms.ModelMultipleChoiceField(label="Alumnos autorizados", queryset=None, help_text="Selecciona los alumnos que podrán ver y abrir esta actividad.", widget=forms.CheckboxSelectMultiple)
+    students = forms.ModelMultipleChoiceField(label="Alumnos individuales", queryset=None, required=False, help_text="Selecciona destinatarios individuales o cursos.", widget=forms.CheckboxSelectMultiple)
+    courses = CourseChoiceField(label="Cursos", queryset=None, required=False, widget=forms.CheckboxSelectMultiple,
+        help_text="La actividad llegará también a quienes se incorporen después. Un curso vacío no habilita alumnos todavía.")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["students"].queryset = get_user_model().objects.filter(
             is_active=True, groups__name="estudiante"
         ).exclude(groups__name="docente").order_by("email")
+        from courses.access import assignable_courses
+        self.fields["courses"].queryset = assignable_courses(user.pk if user else None)
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("students") and not data.get("courses"):
+            self.add_error(None, "Selecciona al menos un alumno individual o un curso.")
+        return data
 
     def clean_package(self):
         upload = self.cleaned_data["package"]
@@ -47,6 +58,7 @@ class ActivityUploadForm(forms.Form):
 
 
 class ActivityReviewForm(forms.Form):
+    audience_token = forms.CharField(required=False, widget=forms.HiddenInput)
     clarity = forms.BooleanField(label="Revisé que las instrucciones sean claras.")
     suitability = forms.BooleanField(label="Revisé la pertinencia pedagógica para los alumnos seleccionados.")
     distractions = forms.BooleanField(label="Revisé los distractores, sonidos y animaciones.")

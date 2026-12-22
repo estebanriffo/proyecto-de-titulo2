@@ -8,3 +8,15 @@ const event={source:parent,data:{protocol:'aprendo.v1',nonce,command:'visual_res
 handler(event);assert.equal(received.length,1);
 for(const bad of [{...event,source:{}},{...event,data:{...event.data,nonce:'wrong'}},{...event,data:{...event.data,payload:{...payload,version:2}}},{...event,data:{...event.data,payload:{...payload,data:'!invalid'}}},{...event,data:{...event.data,payload:{...payload,data:'x'.repeat(819201)}}}])handler(bad);
 assert.equal(received.length,1);console.log('Canal visual: ventana, nonce, versión, formato y tamaño rechazados: OK');
+const canvas={style:{},width:300,height:150};
+ctx.document={getElementById:id=>id==='canvas'?canvas:null};
+ctx.window.devicePixelRatio=2;
+const viewport={source:parent,data:{protocol:'aprendo.v1',nonce,command:'viewport',payload:{width:206,height:597}}};
+handler(viewport);
+assert.equal(canvas.width,412);assert.equal(canvas.height,1194);
+assert.equal(canvas.style.width,'206px');assert.equal(canvas.style.height,'597px');
+for(const bad of [{...viewport,source:{}},{...viewport,data:{...viewport.data,nonce:'wrong'}},
+  ...[{width:0,height:597},{width:1.5,height:597},{width:9000,height:597},{width:206,height:-1}].map(payload=>({...viewport,data:{...viewport.data,payload}}))])handler(bad);
+assert.equal(canvas.width,412);assert.equal(canvas.height,1194);
+assert.equal(received.length,1,'Las dimensiones no son respuestas ni contenido educativo');
+console.log('Tamaño del marco: origen, nonce, límites y escala comprobados: OK');

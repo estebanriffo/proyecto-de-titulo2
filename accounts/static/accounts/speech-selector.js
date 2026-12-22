@@ -50,9 +50,11 @@
     }
     function stopSpeech() {
         run += 1;
+        const wasReading = read.hasAttribute("aria-busy");
         synthesis?.cancel();
         stop.hidden = !enabled;
         read.removeAttribute("aria-busy");
+        if (wasReading) feedback.textContent = "Lectura detenida.";
     }
     function setMode(active, returnFocus = false) {
         enabled = active;

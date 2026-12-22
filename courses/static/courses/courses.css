@@ -1,0 +1,21 @@
+.courses-page { max-width: 70rem; margin: auto; overflow-wrap: anywhere; }
+.course-heading, .course-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: start; justify-content: space-between; }
+.course-heading > div, .course-row > div { flex: 1 1 20rem; min-width: 0; }
+.course-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; margin: 1.5rem 0; }
+.course-row, .course-member { padding: 1.25rem 0; border-bottom: 1px solid #8b9eae; }
+.courses-page section { margin-top: 2rem; padding-top: 1rem; border-top: 2px solid #b4c3d2; }
+.courses-page h2, .courses-page h3 { margin-top: .5rem; }
+.courses-page form { max-width: 48rem; margin: 1rem 0; }
+.courses-page label { display: block; margin: .8rem 0 .4rem; }
+.courses-page input:not([type=hidden]), .courses-page select, .courses-page textarea { max-width: 100%; font: inherit; }
+.courses-page select, .courses-page textarea { display: block; width: 100%; padding: .7rem; border: 1px solid #667d93; border-radius: .35rem; background: #fff; color: #17334c; min-height: 44px; }
+.courses-page input[type=checkbox] { display: inline-block; width: 1.3rem; height: 1.3rem; vertical-align: middle; margin-right: .5rem; }
+.courses-page label:has(input[type=checkbox]) { min-height: 44px; padding: .35rem 0; }
+.courses-page button { margin-top: .6rem; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+.courses-page a { display: inline-flex; align-items: center; min-height: 44px; }
+.course-note { padding: 1rem; border-left: 4px solid #22635e; background: #eef4f8; color: #17334c; }
+.course-search { margin-top: 1.5rem; }
+.course-archive button { background: #8b2626; color: #fff; }
+.courses-page .error-summary { border: 2px solid #9b2c2c; padding: 1rem; }
+html[data-high-contrast=true] .course-note, html[data-simple-presentation=true] .course-note { background: var(--personal-body); color: var(--personal-body-text); border-color: currentColor; }
+@media(max-width: 40rem) { .course-heading, .course-row { display: block; } }

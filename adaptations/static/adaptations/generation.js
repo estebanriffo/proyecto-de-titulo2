@@ -28,8 +28,18 @@
           status.append(link); return;
         }
         status.textContent = result.message;
-        if (result.validation_diagnostics && result.validation_diagnostics.length) {
-          status.textContent += ' Revisa estos campos de la respuesta generada: ' + result.validation_diagnostics.map(item => item.path).join(', ') + '. Puedes ajustar la solicitud y crear un reintento desde Materiales.';
+        if (Array.isArray(result.validation_messages) && result.validation_messages.length) {
+          const list = document.createElement('ul');
+          for (const message of result.validation_messages) {
+            const item = document.createElement('li'); item.textContent = message; list.append(item);
+          }
+          status.append(list);
+        }
+        if (result.retry_url) {
+          const link = document.createElement('a');
+          link.className = 'action-link';
+          link.href = result.retry_url; link.textContent = 'Preparar reintento explícito';
+          status.append(link);
         }
       } catch (_) { status.textContent = 'No se pudo consultar el resultado. Conserva el formulario y vuelve a enviar para consultar la misma solicitud sin duplicarla.'; }
       finally { form.setAttribute('aria-busy', 'false'); }

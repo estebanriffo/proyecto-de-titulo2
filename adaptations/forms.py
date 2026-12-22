@@ -50,13 +50,25 @@ class SourceConfigurationForm(forms.Form):
 class PublicationPreparationForm(forms.Form):
     revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     image = forms.FileField(label="Portada de la copia", required=False, help_text="PNG, JPEG o WebP de hasta 8 MiB.")
-    students = forms.ModelMultipleChoiceField(label="Estudiantes autorizados", queryset=None, widget=forms.CheckboxSelectMultiple)
+    students = forms.ModelMultipleChoiceField(label="Alumnos individuales", queryset=None, required=False, widget=forms.CheckboxSelectMultiple)
+    from courses.forms import CourseChoiceField
+    courses = CourseChoiceField(label="Cursos", queryset=None, required=False, widget=forms.CheckboxSelectMultiple,
+        help_text="Todos los integrantes actuales y futuros tendrán acceso. Un curso vacío no habilita alumnos todavía.")
 
     def __init__(self, *args, draft, **kwargs):
         from django.contrib.auth import get_user_model
         super().__init__(*args, initial={"revision": draft.revision, "students": draft.publication_settings.get("student_ids", [])}, **kwargs)
         self.fields["students"].queryset = get_user_model().objects.filter(is_active=True, groups__name="estudiante",
             emailaddress__primary=True, emailaddress__verified=True).exclude(groups__name__in=["docente", "administrador"]).distinct().order_by("email")
+        from courses.access import assignable_courses
+        self.fields["courses"].queryset = assignable_courses(draft.owner_id)
+        self.initial["courses"] = draft.publication_settings.get("course_ids", [])
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("students") and not data.get("courses"):
+            self.add_error(None, "Selecciona al menos un alumno individual o un curso.")
+        return data
 
     def clean_image(self):
         from activities.forms import ActivityUploadForm

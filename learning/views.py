@@ -29,6 +29,24 @@ def _result_rows(page):
 @never_cache
 @require_safe
 @verified_email_required
+def student_progress(request):
+    from django.contrib.auth import get_user_model
+    from django.db.models import Count, Q
+    from .access import can_record_results, own_visible_runs
+    current = get_user_model().objects.get(pk=request.user.pk)
+    if not can_record_results(current):
+        raise PermissionDenied
+    runs = own_visible_runs(current).select_related("activity")
+    totals = runs.aggregate(completed=Count("pk", filter=Q(status="completed")),
+        in_progress=Count("pk", filter=Q(status="in_progress")))
+    page = Paginator(runs.order_by("-created_at", "id"), 10).get_page(request.GET.get("page"))
+    return render(request, "learning/student_progress.html", {"page": page,
+        "rows": _result_rows(page), "totals": totals})
+
+
+@never_cache
+@require_safe
+@verified_email_required
 def results(request):
     if not can_publish(request.user):
         raise PermissionDenied

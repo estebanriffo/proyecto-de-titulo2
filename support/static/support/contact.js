@@ -9,7 +9,11 @@
   const preview = document.getElementById("support-preview");
   const dialog = document.getElementById("support-success");
   const token = document.getElementById("id_request_token");
-  let busy = false, dirty = false, blob = null;
+  function hasDraft() {
+    return Boolean(form.elements.namedItem("category")?.value ||
+      form.elements.namedItem("message")?.value.trim() || image.files?.length);
+  }
+  let busy = false, dirty = hasDraft(), blob = null;
   function clearPreview() {
     if (blob) URL.revokeObjectURL(blob);
     blob = null; preview.hidden = true; preview.querySelector("img").removeAttribute("src");
@@ -25,7 +29,9 @@
     image.value = ""; clearPreview(); dirty = true; image.focus();
   });
   form.addEventListener("input", () => { dirty = true; });
-  window.addEventListener("beforeunload", event => { if (dirty) { event.preventDefault(); event.returnValue = ""; } });
+  window.addEventListener("beforeunload", event => {
+    if (busy || !check.hidden || (dirty && hasDraft())) { event.preventDefault(); event.returnValue = ""; }
+  });
   function close() { dialog.close(); send.focus(); }
   document.getElementById("support-close").addEventListener("click", close);
   dialog.addEventListener("close", () => { send.focus(); });
@@ -33,7 +39,7 @@
     if (!dialog.open && dialog.showModal) dialog.showModal();
     else if (!dialog.showModal) live.textContent = "Tu mensaje se envió correctamente al correo de soporte.";
   }
-  if (dialog.dataset.open === "true") openSuccess();
+  if (dialog.dataset.open === "true") { dirty = false; openSuccess(); }
   function errors(data) {
     form.querySelectorAll("[data-client-error], [data-error-summary], .form-field .errorlist").forEach(el => el.remove());
     form.querySelectorAll("[aria-invalid]").forEach(el => el.removeAttribute("aria-invalid"));
@@ -53,7 +59,8 @@
       if (field && field.type !== "hidden") {
         field.setAttribute("aria-invalid", "true");
         const link = document.createElement("a"); link.href = "#" + field.id;
-        link.textContent = (form.querySelector(`label[for="${field.id}"]`)?.textContent || name) + ": " + text;
+        const label = (form.querySelector(`label[for="${field.id}"]`)?.textContent || name).trim().replace(/:\s*$/, "");
+        link.textContent = label + ": " + text;
         li.append(link);
         const message = document.createElement("p"); message.id = field.id + "_client_error";
         message.dataset.clientError = ""; message.textContent = text; message.className = "errorlist";
