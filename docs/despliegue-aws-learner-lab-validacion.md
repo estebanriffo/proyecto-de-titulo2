@@ -1,12 +1,13 @@
-# Instalación y validación parcial en AWS Academy Learner Lab
+# Instalación y validación de infraestructura en AWS Academy Learner Lab
 
 ## Estado observado
 
-La plataforma está instalada en EC2 y respondió HTTP 200 en la comprobación
-interna de inicio de sesión. La apertura pública por HTTPS **sigue pendiente**:
-el certificado se emitió, pero la conexión sin SNI falló. Se corrigió el generador
-en el commit `d0a742d`; falta aplicar esa actualización en la instancia y repetir
-la comprobación pública. La sesión de AWS Academy venció antes de aplicarla.
+La plataforma está instalada en EC2 y abre públicamente por HTTPS en
+`https://44.214.143.135/accounts/login/`, dirección observada después de reanudar
+el laboratorio. El commit `d0a742d` se aplicó en la instancia: la conexión curl
+normal respondió HTTP 200 con `ssl_verify_result=0`, sin omitir validación TLS.
+La pantalla se abrió en Edge sin advertencias y permitió abrir y cerrar el
+panel Configuración. Los seis servicios permanecieron activos tras el reinicio.
 
 No se acredita todavía un recorrido completo con usuarios en AWS, envío de
 invitaciones, generación de IA ni capacidad para 100 usuarios simultáneos.
@@ -20,7 +21,7 @@ invitaciones, generación de IA ni capacidad para 100 usuarios simultáneos.
 | Sistema | Ubuntu Server 24.04 LTS, x86_64 |
 | Capacidad | t3.medium, 2 vCPU y 4 GiB; créditos CPU standard |
 | Disco | 30 GiB gp3 cifrado; eliminación al terminar la instancia |
-| Dirección observada | 13.222.96.203; puede cambiar al detener y arrancar |
+| Dirección observada | 44.214.143.135; anteriormente 13.222.96.203. Puede cambiar al detener y arrancar |
 | Acceso administrativo | Session Manager con LabInstanceProfile existente |
 | Grupo de seguridad | sg-0f490745d78b20739, aprendo-demo-web |
 | Puertos públicos | TCP 80 y 443; SSH y PostgreSQL cerrados |
@@ -45,9 +46,14 @@ con presupuesto y duración limitados por Learner Lab.
   material de usuario para esta comprobación.
 - `check --deploy` conservó únicamente W005 y W021, documentadas en la guía.
 - Las 13 pruebas de configuración pasaron en Windows y en EC2 antes del ajuste
-  SNI. Tras ese ajuste, las 13 pruebas volvieron a pasar en Windows.
+  SNI. Tras ese ajuste, las 13 pruebas volvieron a pasar tanto en Windows como
+  en la EC2 Linux.
+- Los diez recursos CSS y JavaScript del inicio de sesión respondieron HTTP 200
+  con los tipos MIME correspondientes. HSTS devolvió `max-age=3600`.
+- Las rutas `/.env`, `/private/` y `/media/` devolvieron 404. `/admin/` redirigió
+  al inicio de sesión; no se creó una cuenta para eludir el acceso.
 
-## HTTPS y corrección pendiente
+## HTTPS y corrección aplicada
 
 Caddy 2.11.9 se instaló desde el paquete oficial, comprobando SHA-256
 `bbea4aeaadc86b233c168cc33bad9daa1cbce756dc08949b783b45398f8e65cb`.
@@ -56,13 +62,18 @@ términos de Let's Encrypt. Caddy registró `certificate obtained successfully`.
 OpenSSL, enviando explícitamente la IP como SNI, mostró emisor Let's Encrypt YE1
 y vigencia del 22 de diciembre de 2026 al 29 de diciembre de 2026.
 
-La conexión normal con curl a la IP aún falló durante la sesión: el cliente
+La conexión normal con curl a la primera IP falló durante la sesión: el cliente
 omitía SNI. El commit `d0a742d` añade `default_sni` con la IP pública validada.
 No se desactivaron las comprobaciones TLS ni las cookies seguras.
-La redirección HTTP del DNS de EC2 a HTTPS de la IP sí respondió 301.
+Después de recuperar la sesión de AWS Academy se aplicó la corrección. AWS
+asignó la nueva IP `44.214.143.135`; el servicio de dirección actualizó el origen
+y Caddy emitió un certificado para ella. OpenSSL sin SNI explícito mostró emisor
+Let's Encrypt YE1, vigente del 22 de diciembre de 2026 a las 21:53:20 UTC al
+29 de diciembre de 2026 a las 13:53:19 UTC. La redirección HTTP desde
+`ec2-44-214-143-135.compute-1.amazonaws.com` respondió 301 hacia la nueva IP HTTPS.
 
-Cuando se recupere Session Manager, aplicar exclusivamente esta actualización
-en la instalación existente; no repetir la creación de usuarios, base o instancia:
+Esta fue la actualización aplicada en la instalación existente; no requiere
+repetir la creación de usuarios, base o instancia:
 
 ```bash
 sudo -u aprendo git -C /opt/aprendo/app pull --ff-only
@@ -73,23 +84,24 @@ sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl reload caddy
 ```
 
-Ejecutar los pasos en orden y detenerse si alguno falla. Después comprobar la
-dirección actual, el certificado sin omitir validación, los estáticos y la página
-real en el navegador. El servicio de dirección consulta IMDSv2 al arrancar y
+Para futuras actualizaciones, ejecutar los pasos en orden y detenerse si alguno
+falla. Volver a comprobar la dirección actual, el certificado, los estáticos y
+la página real en el navegador. El servicio de dirección consulta IMDSv2 al arrancar y
 actualiza el origen cuando AWS cambia la IP; su copia ejecutada como root está
 fuera del directorio modificable por el usuario web.
 
 ## Datos y funciones pendientes
 
-La base es nueva: no se trasladaron cuentas, documentos ni datos estudiantiles
-del equipo Windows. Tampoco se copiaron las claves de su `.env`.
+La base es nueva: la consulta comprobó **cero cuentas**. No se trasladaron
+cuentas, documentos ni datos estudiantiles del equipo Windows. Tampoco se
+copiaron las claves de su `.env`.
 `/etc/aprendo/production.env` tiene permisos root:aprendo 0640 y una SECRET_KEY
 generada en la instancia. Resend y Gemini no tienen claves configuradas;
 Gemini y el proveedor simulado permanecen deshabilitados.
 
-Después de comprobar HTTPS quedan la configuración privada de proveedores,
+Con HTTPS comprobado quedan la configuración privada de proveedores,
 la creación manual de la cuenta inicial y su verificación de correo, y el
 recorrido completo con datos ficticios. Las contraseñas y claves se introducen
 directamente en el entorno autorizado, sin guardarlas en este documento ni Git.
-Respaldos, alertas, reinicio completo, carga en AWS y validación pedagógica
+Respaldos, alertas, carga en AWS y validación pedagógica
 requieren comprobaciones propias; la instalación no acredita esos resultados.
