@@ -5,6 +5,9 @@ archivos de despliegue. La preparación local no crea recursos AWS ni acredita
 que la aplicación esté publicada. El repositorio actual es público; los secretos,
 cuentas, base de datos, material cargado y evidencias privadas permanecen fuera.
 
+La instalación realizada y sus comprobaciones parciales se registran por separado
+en [Validación de la instancia](despliegue-aws-learner-lab-validacion.md).
+
 ## Decisión de infraestructura
 
 Para la demostración adulta con datos ficticios se propone **una EC2 Ubuntu
@@ -34,13 +37,15 @@ Learner Lab como un entorno de aprendizaje con servicios seleccionados.
 3. Configura acceso mediante tu par de claves, o el mecanismo de conexión
    permitido. Si ese mecanismo requiere un perfil IAM, selecciona el perfil de
    laboratorio existente que indiquen sus instrucciones; no crear roles nuevos.
-4. En su grupo de seguridad, permite SSH 22 solo desde tu IP. Para HTTPS permite
-   443, y 80 para redirección y validación del certificado. **No abrir 5432, 8101,
+4. Si usas Session Manager, conserva SSH 22 cerrado. Solo si necesitas SSH,
+   permite 22 desde tu IP. Para HTTPS permite 443, y 80 para redirección y
+   validación del certificado. **No abrir 5432, 8101,
    8102 ni el daemon Docker**. [Referencia de grupos de seguridad de AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-rules-reference.html).
 5. Apunta un nombre DNS que controles a la IP pública de la instancia. Se necesita
    un origen HTTPS válido para cookies, invitaciones y verificación. No habilitar
    `DEBUG=True` para resolver un problema de certificado. Si aún no tienes DNS,
-   completar primero esa elección; una IP con HTTP no es el destino de esta guía.
+   usar la alternativa de IP con certificado descrita en el apartado 7;
+   una IP con HTTP no es el destino de esta guía.
 
 Conéctate como `ubuntu` por SSH o con el método admitido por el laboratorio.
 Los comandos siguientes son para **una instancia nueva**, no para tu PC Windows.
@@ -189,6 +194,9 @@ puede cambiar al arrancar una sesión; no se contrata un dominio ni una IP elás
 Let's Encrypt admite certificados de IP de 160 horas con renovación automática.
 Referencia: [anuncio oficial](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)
 y [perfil ACME en Caddy](https://caddyserver.com/docs/caddyfile/directives/tls).
+El generador fija `default_sni` a la IP validada para atender también a clientes
+que omiten SNI al conectar a una dirección IP, conforme a la
+[documentación de Caddy](https://caddyserver.com/docs/caddyfile/options#default-sni).
 El Caddy 2.6.2 de Ubuntu no cubre esta configuración; no usar un certificado
 autofirmado ni desactivar las comprobaciones TLS para reemplazarla.
 
