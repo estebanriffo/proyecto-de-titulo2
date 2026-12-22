@@ -60,6 +60,9 @@ def update_environment(content, address, hostname):
 def caddy_configuration(address, hostname):
     address, hostname = validate_address(address, hostname)
     return """# Dirección de esta EC2, actualizada al arrancar. Sin registros de acceso.
+{
+    default_sni %s
+}
 https://%s {
     tls {
         issuer acme {
@@ -82,7 +85,7 @@ https://%s {
 http://%s {
     redir https://%s{uri} permanent
 }
-""" % (address, hostname, address)
+""" % (address, address, hostname, address)
 
 
 def atomic_write(path, content):

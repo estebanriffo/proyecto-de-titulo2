@@ -39,6 +39,8 @@ class LearnerLabAddressTests(unittest.TestCase):
     def test_proxy_configuration_uses_public_ip_cert_and_authorized_backend(self):
         result = caddy_configuration(self.ip, self.dns)
         self.assertIn("https://" + self.ip + " {", result)
+        # Los clientes que abren una IP pueden omitir SNI; deben recibir su certificado.
+        self.assertIn("default_sni " + self.ip, result)
         self.assertIn("profile shortlived", result)
         self.assertIn("https://acme-v02.api.letsencrypt.org/directory", result)
         self.assertIn("reverse_proxy 127.0.0.1:8101 127.0.0.1:8102", result)
