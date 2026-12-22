@@ -1,6 +1,9 @@
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
 
-from deploy.learner_lab.configure_providers import update_configuration, validate_key
+from deploy.learner_lab.configure_providers import read_key, update_configuration, validate_key
 
 
 class ProviderConfigurationTests(unittest.TestCase):
@@ -36,6 +39,25 @@ class ProviderConfigurationTests(unittest.TestCase):
         self.assertIn("EMAIL_BACKEND=accounts.backends.resend.EmailBackend\n", result)
         self.assertIn("DEFAULT_FROM_EMAIL=Aprendo a mi Ritmo <onboarding@resend.dev>\n", result)
         self.assertIn("GEMINI_BACKEND=developer\n", result)
+
+    def test_swapped_provider_credentials_are_rejected(self):
+        with self.assertRaises(ValueError):
+            update_configuration("DEBUG=False\n", self.gemini, self.resend)
+
+    def test_wrong_provider_can_be_corrected_without_echoing_the_key(self):
+        output = StringIO()
+        with patch("deploy.learner_lab.configure_providers.getpass.getpass",
+                   side_effect=[self.gemini, self.resend]) as prompt, redirect_stdout(output):
+            self.assertEqual(read_key("RESEND_API_KEY", "re_"), self.resend)
+        self.assertEqual(prompt.call_count, 2)
+        self.assertIn("Vuelve a pegarla", output.getvalue())
+        self.assertNotIn(self.gemini, output.getvalue())
+        self.assertNotIn(self.resend, output.getvalue())
+
+    def test_cancel_during_correction_does_not_continue(self):
+        with patch("deploy.learner_lab.configure_providers.getpass.getpass",
+                   side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            read_key("RESEND_API_KEY", "re_")
 
 
 if __name__ == "__main__":

@@ -15,22 +15,32 @@ import warnings
 CONFIGURATION = Path("/etc/aprendo/production.env")
 
 
-def validate_key(value):
+def validate_key(value, prefix=None):
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{20,256}", value):
         raise ValueError("La clave debe contener solo su valor, sin espacios ni nombre de variable.")
+    if prefix is not None and not value.startswith(prefix):
+        raise ValueError("La clave de este proveedor debe empezar por " + prefix + ".")
     return value
+
+
+def read_key(label, prefix):
+    while True:
+        try:
+            return validate_key(getpass.getpass(label + " (empieza por " + prefix + ", entrada oculta): "), prefix)
+        except ValueError as error:
+            print(str(error) + " Vuelve a pegarla en este mismo paso.")
 
 
 def update_configuration(content, resend_key, gemini_key):
     changes = {
         "EMAIL_BACKEND": "accounts.backends.resend.EmailBackend",
-        "RESEND_API_KEY": validate_key(resend_key),
+        "RESEND_API_KEY": validate_key(resend_key, "re_"),
         "DEFAULT_FROM_EMAIL": "Aprendo a mi Ritmo <onboarding@resend.dev>",
         "SUPPORT_TO_EMAIL": "estebanalejandro.riffo.lara@gmail.com",
         "GEMINI_ENABLED": "True",
         "GEMINI_BACKEND": "developer",
         "GEMINI_MODEL": "gemini-3.5-flash",
-        "GEMINI_API_KEY": validate_key(gemini_key),
+        "GEMINI_API_KEY": validate_key(gemini_key, "AIza"),
         "GEMINI_THINKING_LEVEL": "low",
         "GEMINI_ANALYSIS_THINKING_LEVEL": "minimal",
         "ADAPTATION_ALLOW_SIMULATED_PROVIDER": "False",
@@ -65,8 +75,8 @@ def main():
     print("Pega solo cada valor. La entrada no se mostrará. Ctrl+C cancela sin guardar.")
     with warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)
-        resend_key = validate_key(getpass.getpass("RESEND_API_KEY (entrada oculta): "))
-        gemini_key = validate_key(getpass.getpass("GEMINI_API_KEY (entrada oculta): "))
+        resend_key = read_key("RESEND_API_KEY", "re_")
+        gemini_key = read_key("GEMINI_API_KEY", "AIza")
     updated = update_configuration(original, resend_key, gemini_key)
     temporary = None
     try:
