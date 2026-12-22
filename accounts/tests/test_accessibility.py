@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 from allauth.account.models import EmailAddress
 from django import forms
 from django.contrib.auth.models import Group
+from django.contrib.admin.helpers import Fieldset
 from django.template.loader import render_to_string
 from django.test import TestCase, SimpleTestCase, override_settings
 from django.urls import reverse
@@ -103,6 +104,39 @@ class AccessibilityNavigationTests(TestCase):
         self.assertEqual([user.is_active for user in response.context["cl"].result_list], [False, True])
 
 class AccessibleFormTests(SimpleTestCase):
+    def test_admin_group_errors_render_once_for_single_and_multiple_field_rows(self):
+        class Example(forms.Form):
+            roles = forms.MultipleChoiceField(label="Roles", choices=[("docente", "Docente")],
+                widget=forms.CheckboxSelectMultiple, help_text="Selecciona un rol.")
+            name = forms.CharField(label="Nombre")
+        for fields in (("roles",), (("roles", "name"),)):
+            with self.subTest(fields=fields):
+                form = Example({})
+                self.assertFalse(form.is_valid())
+                html = render_to_string("admin/includes/fieldset.html", {
+                    "fieldset": Fieldset(form, fields=fields)})
+                nodes = Markup(html).nodes
+                ids = [attrs["id"] for _, attrs in nodes if "id" in attrs]
+                self.assertEqual(ids.count("id_roles_error"), 1)
+                self.assertEqual(len(ids), len(set(ids)))
+                group = next(attrs for tag, attrs in nodes if tag == "fieldset"
+                             and "id_roles_error" in attrs.get("aria-describedby", "").split())
+                self.assertIn("id_roles_helptext", group["aria-describedby"].split())
+                if isinstance(fields[0], tuple):
+                    self.assertEqual(ids.count("id_name_error"), 1)
+
+    def test_admin_plain_field_errors_remain_present_once(self):
+        class Example(forms.Form):
+            name = forms.CharField(label="Nombre")
+        form = Example({})
+        self.assertFalse(form.is_valid())
+        html = render_to_string("admin/includes/fieldset.html", {
+            "fieldset": Fieldset(form, fields=("name",))})
+        nodes = Markup(html).nodes
+        self.assertEqual(sum(attrs.get("id") == "id_name_error" for _, attrs in nodes), 1)
+        field = next(attrs for tag, attrs in nodes if tag == "input" and attrs.get("name") == "name")
+        self.assertIn("id_name_error", field["aria-describedby"].split())
+
     def test_grouped_errors_and_help_are_associated(self):
         class Example(forms.Form):
             choices = forms.MultipleChoiceField(label="Estudiantes", choices=[("uno", "Persona uno")],
