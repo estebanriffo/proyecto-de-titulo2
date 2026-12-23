@@ -157,6 +157,7 @@ class Audit:
         from accounts.models import User
         from adaptations.models import AdaptationSource, ActivityAdaptation, review_keys
         from adaptations.schemas import SUPPORT_KEYS
+        from adaptations.services.godot import visual_template_version
         from courses.models import CourseMembership
         teacher = self.clients['teacher']
         if 'source_id' not in self.state:
@@ -188,7 +189,7 @@ class Audit:
                 source=source, activity_type='elegir', learning_objective=content['learning_objective'],
                 educational_level='Primero basico - prueba tecnica', supports=content['supports'],
                 input_snapshot=deepcopy(source.normalized_content), content=content, status='draft',
-                template_version='1.1.13', model_id='qa-fixed-example')
+                template_version=visual_template_version(), model_id='qa-fixed-example')
             self.state['draft_id'] = str(draft.pk); self.save()
         draft = ActivityAdaptation.objects.get(pk=self.state['draft_id'], owner_id=self.state['users']['teacher'])
         path = f'/activities/adaptations/{draft.pk}/publish/'

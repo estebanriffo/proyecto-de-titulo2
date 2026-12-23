@@ -3,7 +3,7 @@
 `godot-templates.zip` conserva solo las versiones seleccionadas por
 `default_version` y `visual_version` de
 [`templates.json`](../../godot/adaptive-activities/templates.json). Son 20 archivos
-de 1.0.2 y 1.1.13; el ZIP ocupa aproximadamente 19,46 MiB. La compresión permite
+de 1.0.2 y 1.1.14; el ZIP ocupa aproximadamente 19,46 MiB. La compresión permite
 distribuir las dos versiones sin incluir el resto del almacenamiento privado.
 
 `godot-templates.json` registra el SHA-256 del ZIP. El instalador contrasta también

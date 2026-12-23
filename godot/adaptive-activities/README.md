@@ -7,7 +7,7 @@ artefactos anteriores no se sobrescriben. El build ejecuta también
 `test_visuals.gd`, que carga los scripts gráficos y verifica posiciones y foco.
 Ver [validación de la SPEC 09](../../docs/spec-09-validacion.md).
 
-La revisión del interior de Godot utiliza ahora **1.1.13** para nuevas generaciones,
+La revisión del interior de Godot utiliza ahora **1.1.14** para nuevas generaciones,
 con o sin figuras. Ajusta el dibujo al tamaño interior real del iframe, conserva
 texto legible y permite desplazarse por las figuras ampliadas mediante teclado.
 Los controles deshabilitados se omiten al tabular; una selección vacía muestra
@@ -15,6 +15,14 @@ orientación y los resultados completos se desplazan a la vista tras ajustar sus
 líneas. El build ejecuta `test_scenes.gd`, `test_visuals.gd` y `test_layout.gd` antes
 de exportar e importar los cuatro ZIP. La última prueba incluye anchuras de 320 y
 200 px, diálogo, foco y PNG con hash válido e inválido.
+
+La revisión 1.1.14 añade el estado combinado `hover_pressed` al fondo y texto
+de botones y opciones. Evita que la respuesta seleccionada desaparezca bajo
+el puntero. La regresión consulta los estilos efectivos de un CheckBox dentro
+del motor y exige fondo opaco y contraste de texto de al menos 4,5:1 en los
+cuatro estados activos. Falló con la revisión anterior y pasó tras el cambio.
+La distinción entre `pressed` y `hover_pressed` está documentada en
+[Button](https://docs.godotengine.org/en/stable/classes/class_button.html#class-button-theme-style-hover-pressed).
 
 `canvas_resize_policy=0` deja el tamaño bajo control del contenedor. Este envía
 `viewport` al recibir `ready` y mediante `ResizeObserver`/`resize`; el puente exige

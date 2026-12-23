@@ -15,10 +15,9 @@ func _ready() -> void:
 	dialog_surface.bg_color = Color("#f2faff")
 	dialog_surface.set_content_margin_all(12)
 	activity_theme.set_stylebox("panel", "AcceptDialog", dialog_surface)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		activity_theme.set_color(state, "CheckBox", Color.WHITE)
-	for control in ["Button", "OptionButton"]:
-		for state in ["normal", "hover", "pressed"]:
+	for control in ["Button", "OptionButton", "CheckBox"]:
+		# Una opción seleccionada bajo el puntero usa hover_pressed, no pressed.
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			var background := StyleBoxFlat.new()
 			background.bg_color = Color("#24556b") if state == "normal" else Color("#173e52")
 			background.content_margin_left = 12
@@ -26,7 +25,7 @@ func _ready() -> void:
 			background.content_margin_top = 8
 			background.content_margin_bottom = 8
 			activity_theme.set_stylebox(state, control, background)
-		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			activity_theme.set_color(state, control, Color.WHITE)
 		var focus_style := StyleBoxFlat.new()
 		focus_style.bg_color = Color.TRANSPARENT

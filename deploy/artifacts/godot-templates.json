@@ -1,8 +1,8 @@
 {
-  "archive_sha256": "695726356326d18e3fc76d23a770bbdb12f7b7989f18fbbf4685fe4f8aecc97f",
+  "archive_sha256": "a3f0484704e64a7d9057b14097625113cc9ae001a176844c4b2ce76649c37f52",
   "versions": [
     "1.0.2",
-    "1.1.13"
+    "1.1.14"
   ],
   "files": 20,
   "contains_user_data": false
