@@ -140,8 +140,14 @@ las dos claves de proveedores autorizadas, según la comprobación anterior.
 generada en la instancia. Resend y Gemini están configurados; el proveedor
 simulado permanece deshabilitado.
 
-Con HTTPS, los proveedores y el acceso administrativo comprobados queda el
-recorrido completo con datos ficticios. Las contraseñas y claves se introducen
+La continuación completó 59 comprobaciones de cursos, roles, preparación,
+publicación y permisos, con una copia ficticia publicada y dos correcciones
+visuales desplegadas. El registro anterior describe la base inicial; el estado
+posterior y los límites están en [pruebas de cursos y publicación](pruebas-cursos-publicacion-aws.md).
+Tras reiniciar la misma instancia, la IP actual es `100.31.239.109`.
+Quedan los recorridos de invitación real a otra cuenta, generación educativa
+completa con Gemini y práctica estudiantil con informe en AWS.
+Las contraseñas y claves se introducen
 directamente en el entorno autorizado, sin guardarlas en este documento ni Git.
 Respaldos, alertas, carga en AWS y validación pedagógica
 requieren comprobaciones propias; la instalación no acredita esos resultados.

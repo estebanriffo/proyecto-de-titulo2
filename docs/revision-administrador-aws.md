@@ -62,3 +62,7 @@ cuentas, crear y gestionar cursos, subir y adaptar un documento en el recorrido
 web de AWS, aprobar y publicar, asignar la actividad, completarla como alumno
 y revisar su informe. El envío y aceptación de una invitación a otra cuenta
 también requiere ese recorrido; el remitente Resend actual es de pruebas.
+
+La continuación con escrituras ficticias ya comprobó roles, cursos y publicación:
+[59 comprobaciones y correcciones desplegadas](pruebas-cursos-publicacion-aws.md).
+El estado vacío anterior corresponde exclusivamente a esta revisión inicial.
